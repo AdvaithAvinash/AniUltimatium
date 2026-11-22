@@ -124,7 +124,7 @@ test('TheSportsDB badges: found by name, remembered, only accepted when the team
 
 test('source choice is saved and validated; matches from other sources are kept in the same shape and filters', () => {
   const mem = {}, store = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } }; let p = UI.createPrefs(store);
-  assert.strictEqual(p.src(), 'matchora'); p.setSrc('streamcenter'); p = UI.createPrefs(store); assert.strictEqual(p.src(), 'streamcenter'); p.setSrc('evil'); assert.strictEqual(p.src(), 'streamcenter'); mem.ea_sp_src = 'x'; assert.strictEqual(UI.createPrefs(store).src(), 'matchora');
+  assert.strictEqual(p.src(), 'sportsrc', 'new installs start on the source with the fewest pop-ups'); p.setSrc('streamcenter'); p = UI.createPrefs(store); assert.strictEqual(p.src(), 'streamcenter'); p.setSrc('evil'); assert.strictEqual(p.src(), 'streamcenter'); mem.ea_sp_src = 'x'; assert.strictEqual(UI.createPrefs(store).src(), 'sportsrc');
   p.setSport('Soccer'); const ev = SP.parse.sportsrc(fx('sportsrc_live.json')).events.concat(SP.parse.streamcenter(fx('streamcenter_matches.json'), {}).events);
   const fl = M.applyFilters(ev, { sport: M.effectiveSport(p.sport(), M.sportsOf(ev)), withChannels: true }); assert.ok(fl.length && fl.every(e => e.sport === 'Soccer' && M.hasFeeds(e)), 'the saved sport filter applies to every source');
   assert.match(UI.cardHtml(ev[0], NOW, false), /Streams available/); assert.match(UI.cardHtml(ev[0], NOW, false), /LIVE <em>2nd half<\/em>/);
