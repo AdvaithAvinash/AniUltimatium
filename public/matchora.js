@@ -200,11 +200,32 @@
   }
   // The saved choice is kept as it is; it simply does not apply on a day that has no such sport.
   function effectiveSport(saved, sports) { if (!saved || saved === 'all') return 'all'; for (var i = 0; i < sports.length; i++) if (sports[i].name === saved) return saved; return 'all'; }
+  // Popular competitions first (the league picker shows these before the rest). The index in this list is the rank; anything else ranks last.
+  // [pattern, country the name must also mention when it carries one ("Serie A · Italy")]. Women's, youth and reserve competitions never count as the headline league.
+  var TOP_LEAGUES = [[/^(?!.*premier league ?2).*((english|england).*premier|premier league.*(england|english)|^premier league$)/i], [/champions league/i], [/^(?!.*(segunda|2\b)).*la ?liga|(spanish|spain).*primera/i, /spain|spanish/i],
+    [/^(?!.*brazil).*serie a\b/i, /ital/i], [/^(?!.*\b2\.? ?bundesliga)(?!.*bundesliga ?2).*bundesliga/i, /german/i], [/ligue 1/i, /franc|french/i], [/europa league/i], [/conference league/i],
+    [/fa cup|efl cup|carabao|(english|england).*(championship|league cup)/i], [/eredivisie/i], [/primeira liga|(portuguese|portugal).*primeira/i, /portug/i], [/major league soccer|^mls\b/i],
+    [/world cup|euro(pean)? championship|nations league|copa america|africa cup|asian cup/i], [/libertadores|sudamericana/i], [/saudi.*(pro )?league/i],
+    [/\bnba\b|\bnfl\b|\bnhl\b|\bmlb\b|\bufc\b|formula 1|\bf1\b|motogp|\batp\b|\bwta\b|nitto|grand prix/i]];
+  var MINOR = /women|frauen|f[eé]min|femenin|\bu ?(1\d|2\d)\b|youth|reserve|\bii\b|amateur/i;
+  function leagueRank(name) {
+    name = name || ''; if (MINOR.test(name)) return 999;
+    for (var i = 0; i < TOP_LEAGUES.length; i++) if (TOP_LEAGUES[i][0].test(name) && (!TOP_LEAGUES[i][1] || name.indexOf(' · ') < 0 || TOP_LEAGUES[i][1].test(name))) return i;
+    return 999;
+  }
+  function leaguesOf(events) {
+    var map = {}, out = [], i, k;
+    for (i = 0; i < events.length; i++) { k = events[i].league || 'Other'; if (!map[k]) { map[k] = { name: k, n: 0, rank: leagueRank(k), live: 0 }; out.push(map[k]); } map[k].n++; if (events[i].live) map[k].live++; }
+    out.sort(function (a, b) { return a.rank - b.rank || b.n - a.n || (a.name < b.name ? -1 : 1); });
+    return out;
+  }
+  function effectiveLeague(saved, leagues) { if (!saved || saved === 'all') return 'all'; for (var i = 0; i < leagues.length; i++) if (leagues[i].name === saved) return saved; return 'all'; }
   function applyFilters(events, f) {
     f = f || {}; var out = [];
     for (var i = 0; i < events.length; i++) {
       var e = events[i];
       if (f.sport && f.sport !== 'all' && e.sport !== f.sport) continue;
+      if (f.league && f.league !== 'all' && (e.league || 'Other') !== f.league) continue;
       if (f.live && !e.live) continue;
       if (f.withChannels && !hasFeeds(e)) continue;
       out.push(e);
@@ -335,7 +356,7 @@
     normEvent: normEvent, normChannel: normChannel, parseList: parseList, parseOne: parseOne, parseScore: parseScore,
     weekDays: weekDays, inDay: inDay, fmtClock: fmtClock, statusInfo: statusInfo, localKey: localKey, utcKey: utcKey,
     feedsOf: feedsOf, channelTerms: channelTerms, normName: normName, nameScore: nameScore,
-    sportsOf: sportsOf, effectiveSport: effectiveSport, applyFilters: applyFilters, groupByLeague: groupByLeague, mergeLive: mergeLive, sortEvents: sortEvents,
+    sportsOf: sportsOf, effectiveSport: effectiveSport, leaguesOf: leaguesOf, leagueRank: leagueRank, effectiveLeague: effectiveLeague, applyFilters: applyFilters, groupByLeague: groupByLeague, mergeLive: mergeLive, sortEvents: sortEvents,
     createClient: createClient, createFetcher: createFetcher, hasFeeds: hasFeeds, PENALTY_MS: PENALTY_MS };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Matchora = api;
 })(typeof window !== 'undefined' ? window : this);

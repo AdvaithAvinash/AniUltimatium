@@ -49,6 +49,8 @@
       setLiveOnly: function (b) { set('ea_sp_live', !!b); },
       withChannels: function () { return get('ea_sp_ch', true) !== false; },
       setWithChannels: function (b) { set('ea_sp_ch', !!b); },
+      league: function () { var s = get('ea_sp_league', 'all'); return typeof s === 'string' && s.length < 90 ? s : 'all'; },
+      setLeague: function (s) { set('ea_sp_league', s || 'all'); },
       src: function () { var v = get('ea_sp_src', 'matchora'); return SP.ORDER.indexOf(v) >= 0 ? v : 'matchora'; },
       setSrc: function (v) { if (SP.ORDER.indexOf(v) >= 0) set('ea_sp_src', v); }
     };
@@ -106,7 +108,8 @@
   function onTick() { if (active()) { refresh(false); } else if (state.tab === 'sports' && (state.view === 'sportssheet') && S.list.length) { /* sheet open: keep the list as it is */ } }
 
   // ---------------------------------------------------------------- list
-  function visible() { var f = { sport: M.effectiveSport(prefs.sport(), M.sportsOf(S.list)), withChannels: prefs.withChannels() }; return M.applyFilters(S.list, f); }
+  function sportFiltered() { return M.applyFilters(S.list, { sport: M.effectiveSport(prefs.sport(), M.sportsOf(S.list)) }); }
+  function visible() { var f = { sport: M.effectiveSport(prefs.sport(), M.sportsOf(S.list)), league: M.effectiveLeague(prefs.league(), M.leaguesOf(sportFiltered())), withChannels: prefs.withChannels() }; return M.applyFilters(S.list, f); }
   function chip(label, d, on, extra) { var b = mk('button', 'sp-chip focusable' + (on ? ' on' : '') + (extra ? ' ' + extra : ''), label, d); return b; }
   function paintStatus() {
     var s = $('spStatus'); if (!s) return;
@@ -130,6 +133,11 @@
     bar.appendChild(chip('All Sports', { a: 'sport', v: 'all' }, cur === 'all'));
     sports.forEach(function (s) { bar.appendChild(chip(esc(s.name) + ' <i>' + s.n + '</i>', { a: 'sport', v: s.name }, cur === s.name)); });
     var saved = prefs.sport(); if (saved !== 'all' && cur === 'all') bar.appendChild(mk('span', 'sp-note', 'Saved filter “' + esc(saved) + '” has no matches in this list', null));
+    var lb = $('spLeagues'); lb.innerHTML = '<span class="sp-srclabel">League</span>';
+    var lgs = M.leaguesOf(sportFiltered()), lcur = M.effectiveLeague(prefs.league(), lgs), shown = 0, lmore = false;
+    lb.appendChild(chip('All leagues', { a: 'lg', v: 'all' }, lcur === 'all'));
+    lgs.forEach(function (l) { if (shown < 9 || l.name === lcur) { lb.appendChild(chip(esc(l.name) + ' <i>' + l.n + '</i>', { a: 'lg', v: l.name }, lcur === l.name)); shown++; } else lmore = true; });
+    if (lmore) lb.appendChild(chip('More leagues ▾', { a: 'lgmore' }, false));
     var db = $('spDays'); db.innerHTML = '';
     db.appendChild(chip('<b class="sp-dot"></b>Live Now', { a: 'live' }, liveOnly, 'sp-livechip'));
     days().forEach(function (d, i) { db.appendChild(chip(esc(d.label) + ' <i>' + esc(d.sub) + '</i>', { a: 'day', v: i }, !liveOnly && S.dayIdx === i)); });
@@ -178,7 +186,7 @@
   }
   function build() {
     if (S.built) return; S.built = true;
-    var v = $('viewSports'); v.innerHTML = '<div id="spHead"></div><div id="spSrc" class="sp-bar"></div><div id="spSports" class="sp-bar"></div><div id="spDays" class="sp-bar sp-days"></div><div id="spBody"></div><div id="spHint">OK open · Red ↻ refresh · Green Live Now · Yellow next source · Blue channels filter · Back to home</div>';
+    var v = $('viewSports'); v.innerHTML = '<div id="spHead"></div><div id="spSrc" class="sp-bar"></div><div id="spSports" class="sp-bar"></div><div id="spLeagues" class="sp-bar"></div><div id="spDays" class="sp-bar sp-days"></div><div id="spBody"></div><div id="spHint">OK open · Red ↻ refresh · Green Live Now · Yellow next source · Blue channels filter · Back to home</div>';
     tick = setInterval(onTick, 60000);
   }
   function show(focusContent) {
@@ -201,6 +209,16 @@
     state.view = 'sportssheet'; paintSheet();
     sheetEl().className = ''; var f = sheetEl().querySelector('.focusable'); if (f) setFocus(f, true);
     loadStreams(ev);
+  }
+  // The full league list (every competition of the current sport filter), popular ones first
+  function openLeagues() {
+    var box = $('spSheetBox'), lgs = M.leaguesOf(sportFiltered()), cur = M.effectiveLeague(prefs.league(), lgs);
+    S.retFocus = state.focusEl; S.ev = null; state.view = 'sportssheet'; box.innerHTML = '';
+    box.appendChild(mk('h4', '', 'Choose a league'));
+    box.appendChild(mk('button', 'sp-row focusable' + (cur === 'all' ? ' best' : ''), '<span class="sp-rn">All leagues</span><span class="sp-rw">' + S.list.length + ' matches</span>', { a: 'lg', v: 'all' }));
+    lgs.slice(0, 200).forEach(function (l) { box.appendChild(mk('button', 'sp-row focusable' + (cur === l.name ? ' best' : ''), '<span class="sp-rn">' + esc(l.name) + '</span><span class="sp-rt">' + (l.live ? l.live + ' live' : '') + '</span><span class="sp-rw">' + l.n + (l.n === 1 ? ' match' : ' matches') + '</span>', { a: 'lg', v: l.name })); });
+    box.appendChild(mk('button', 'sp-row focusable close', '<span class="sp-rn">◄ Back to matches</span>', { a: 'close' }));
+    sheetEl().className = ''; box.scrollTop = 0; var f = box.querySelector('.focusable'); if (f) setFocus(f, true);
   }
   function loadStreams(ev, force) {                                                                  // fresh channels (and dead flags) for this one match; lazy sources only list streams now
     if (ev.src === 'ex') return;
@@ -342,6 +360,8 @@
       case 'sport': prefs.setSport(d.v); S.shown = PAGE; paint(); break;
       case 'live': prefs.setLiveOnly(true); S.shown = PAGE; S.list = []; S.at = 0; S.loading = true; paint(); refresh(false); break;
       case 'day': prefs.setLiveOnly(false); S.dayIdx = d.v; S.shown = PAGE; S.list = []; S.at = 0; S.loading = true; paint(); refresh(false); break;
+      case 'lg': prefs.setLeague(d.v); S.shown = PAGE; if (state.view === 'sportssheet') closeSheet(); paint(); break;
+      case 'lgmore': openLeagues(); break;
       case 'ch': prefs.setWithChannels(!prefs.withChannels()); S.shown = PAGE; paint(); break;
       case 'more': S.shown += PAGE; paint(); break;
       case 'card': openSheet(e.__ev); break;
