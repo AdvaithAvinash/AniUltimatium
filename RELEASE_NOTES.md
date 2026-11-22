@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.28
+# Aniultimatium — Stable v1.29
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## New: Live Sports (the Sports tab; not in Lite)
+## What is new in v1.29
+- **Sports → "Having trouble? Check this TV"** runs every step Sports needs on your own TV (device and engine, whether a click inside players is possible, each source's list, the hosted player page, Matchora's player host) and shows OK / FAILED with timings, so a problem can be read off the screen.
+- **Safety net on the TV apps:** if the TV refuses to open the hosted player page, the app now plays the stream inside the app after 4 seconds instead of doing nothing.
+- Team crests that came from `es.matchora.pro` (which does not answer for many viewers) load from `matchora.pro`.
+- Release workflow builds the APK with Java 17 (the runner's Java 25 broke it).
+
+## Live Sports (the Sports tab; not in Lite)
 - **Matches** with league-grouped cards, team crests, scores, a LIVE badge with the minute, viewers and channel counts; sport chips, **Live Now**, a 7-day picker in your time zone, **Only with channels**, a **League** row (English Premier League, La Liga, ... plus a full list), manual refresh and a quiet automatic refresh every minute. Your choices are remembered.
 - **Choose the source:** Matchora, SportSRC (football), StreamCenter and EmbedSportex. TheSportsDB supplies missing team crests. If a source fails, the error screen offers the others. New installs start on StreamCenter on a TV (no click needed) and on SportSRC elsewhere.
 - **Two ways to play:** the source's own embedded player, or (Matchora matches) a search of your own Stremio / Nuvio add-ons for the same TV channels, played in the normal player.

@@ -201,7 +201,7 @@ test('TV player page: frames only safe https addresses, a remote-driven pointer 
 
 test('TV hand-over: the app opens the hosted player page, remembers the match and reopens it on return; the Android shell lets only that page replace the app', () => {
   const s = read('public/sports.js'), java = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java');
-  assert.match(s, /if \(onFile\(root\.location\.protocol\)\) \{ openPage\(ev, i, url\); return; \}/); assert.match(s, /store\.set\('ea_sp_ret', \{ id: ev\.id, src: prefs\.src\(\), at: Date\.now\(\) \}\)/);
+  assert.match(s, /if \(onFile\(root\.location\.protocol\) && !S\.noPage\) \{ openPage\(ev, i, url\); return; \}/); assert.match(s, /store\.set\('ea_sp_ret', \{ id: ev\.id, src: prefs\.src\(\), at: Date\.now\(\) \}\)/);
   assert.match(s, /root\.location\.href = playerPage\(EA\.apiBase\(\), list\.slice\(0, 40\), start,/); assert.match(s, /root\.addEventListener\('pageshow'/); assert.match(s, /S\.reopen = String\(ret\.id\)/); assert.match(s, /if \(hit && state\.view === 'sports'\) openSheet\(hit\)/);
   assert.match(java, /PLAYER_HOST = "aniultimatium\.advaithavinash404\.workers\.dev"/); assert.match(java, /if \(isPlayerPage\(request\.getUrl\(\)\)\) return false;/);
   assert.match(java, /"https"\.equals\(u\.getScheme\(\)\) && PLAYER_HOST\.equals\(u\.getHost\(\)\) && u\.getPath\(\) != null && u\.getPath\(\)\.startsWith\("\/player"\)/);
@@ -237,4 +237,11 @@ test('Android shell blocks the pop-under / ad networks the players load, on the 
 test('TV default source and the click note', () => {
   const s = read('public/sports.js'); assert.match(s, /createPrefs\(store, onFile\(root\.location\.protocol\) \? 'streamcenter' : 'sportsrc'\)/); assert.match(s, /starts only after a click on its play button/);
   assert.match(read('public/providers.js'), /its player starts only after a click/);
+});
+
+test('TV safety nets: fallback to the in-app frame when the player page cannot be opened; "Check this TV" tests every step on the device', () => {
+  const s = read('public/sports.js');
+  assert.match(s, /setTimeout\(function \(\) \{[\s\S]{0,400}token !== navToken[\s\S]{0,300}S\.noPage = true; playFeed\(i\);/); assert.match(s, /case 'diag': openDiag\(\)/);
+  for (const need of ["'Matchora list'", "'StreamCenter list'", "'EmbedSportex list'", "'SportSRC list (through the server)'", "'Hosted player page'", "'Matchora player host'", 'Click inside players']) assert.ok(s.includes(need), need);
+  assert.strictEqual(M.safeBadge('https://es.matchora.pro/img?k=abcdefghijk'), 'https://matchora.pro/img?k=abcdefghijk', 'crests from the es. host (which does not answer) load from matchora.pro');
 });
