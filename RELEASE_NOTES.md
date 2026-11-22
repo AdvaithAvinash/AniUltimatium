@@ -1,32 +1,18 @@
-# Aniultimatium — Stable v1.09
+# Aniultimatium — Stable v1.28
 
-Files: **`aniultimatium.wgt`** (Samsung Tizen 4.0+, install with Apps2Samsung, custom wgt) and **`aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV). **Redeploy the Cloudflare Worker** (movie sources, add-ons, debrid, CinePro).
+Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
+**Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## Start-up, profiles and looks
-- **Opening animation** with the logo (skipped on Tizen 4 and 5, any key skips it, Settings → Opening animation turns it off).
-- **Choose your profile:** 12 original character avatars (anime and movie archetypes), up to 6 profiles. Each profile has its own list, history, progress and AniList link. Your existing data becomes the first profile.
-- **4-digit lock** (optional, per profile; Settings → Profile lock turns it off). It is a family lock, not security.
-- **Connect to your list!** An optional step that links AniList (also available later under Account).
-- **Choose your look:** *Classic* ("For low-end devices", the default on Tizen 4 / 5) or *Modern* ("For a better looking UI"): a side rail, flat surfaces, one accent colour and a plain white focus ring. Switch any time in Settings → Look.
-
-## Stability (Samsung and Android)
-- **Safe mode:** three starts in a row that never finished loading switch the app to Classic + Lite mode and explain why.
-- A clear **"The app could not start"** screen (Try again / Safe mode) instead of a black page if a file fails to load.
-- Every server call has a **time limit** and gets **one automatic retry** after a dropped connection or a 502/503/504.
-- Full storage drops caches instead of failing silently; Android trims caches when the system is short of memory.
-- Android: rotation / split-screen never reload the page, landscape in both directions, notch support, soft keyboard pans the page, playback pauses when you leave the app, recovery from a killed WebView, adaptive icon, large heap, game-controller A / B.
-- Samsung **AVPlay** engine (Settings → Player engine; Auto = AVPlay on Tizen 4) with automatic fallback to the standard player.
-
-## Sources and Settings → Extra sources (all optional)
-- **Debrid** (Real-Debrid, AllDebrid, Premiumize, TorBox): your own account turns torrent entries from add-ons into direct links that play in our own player. Cached files only; the key stays on the device and is never stored by the server.
-- **Stremio / Nuvio add-ons** (up to 8) and a **CinePro Core** server address. Nuvio's own scraper-plugin format is not supported. All of it can be typed on the TV or sent from a phone.
-- **VidLink** is an optional source (never used by Auto) and carries the **Ads** tag. The too-old-browser message on Tizen 4–6 has an add-on box in it.
-- **SimplStream's server list was removed again:** the player sites it relies on (VidSrc, 111Movies, GoDrive) did not answer from the build machine, and it was reported not to work.
-
-## Files renamed
-Release files are now `aniultimatium.wgt` and `aniultimatium.apk` (the older generic names are retired). README and About page have the Downloader code placeholder (`DOWNLOADER-CODE-HERE`) and the Send Files to TV steps.
+## New: Live Sports (the Sports tab; not in Lite)
+- **Matches** with league-grouped cards, team crests, scores, a LIVE badge with the minute, viewers and channel counts; sport chips, **Live Now**, a 7-day picker in your time zone, **Only with channels**, a **League** row (English Premier League, La Liga, ... plus a full list), manual refresh and a quiet automatic refresh every minute. Your choices are remembered.
+- **Choose the source:** Matchora, SportSRC (football), StreamCenter and EmbedSportex. TheSportsDB supplies missing team crests. If a source fails, the error screen offers the others. New installs start on StreamCenter on a TV (no click needed) and on SportSRC elsewhere.
+- **Two ways to play:** the source's own embedded player, or (Matchora matches) a search of your own Stremio / Nuvio add-ons for the same TV channels, played in the normal player.
+- **On the TV apps** the player runs on a hosted https page (the apps are a local file, which many players refuse to load under) with channel switching and Back, and a **mouse pointer you move with the remote** (arrows move, OK clicks, CH+/CH- or Red/Green change channel, Blue reloads). On **Android TV** a click inside the player is a real tap injected by the app; the page says "Tap sent" or "Tap not sent". The Android app also refuses pop-up windows, and an **Ad block** switch blocks the ad networks the players load (off by default: some players wait for their ads).
+- Fixes found on the way: `es.matchora.pro` (does not answer for many viewers) is rewritten to `matchora.pro`; SportSRC leagues carry their country (Serie A of Brazil and Italy were mixed); no Sports frame is sandboxed (every player refuses it).
 
 ## Honest limits
-- The Android app, AVPlay, debrid, add-ons, CinePro and the animation timing were tested in a desktop browser and against mock servers; there was no TV, phone or emulator here.
-- Avatars are original archetypes, not existing characters (official art cannot be bundled).
-- Hosted movie players still cannot run on Tizen 4 itself; use an add-on / debrid there.
+- **Ads:** these free players earn through pop-ups and overlays. Every one of them refuses to run in a sandbox, so pop-ups cannot be blocked that way. SportSRC and StreamCenter showed the fewest pop-ups in testing; Matchora and EmbedSportex more.
+- **SportSRC's player starts only after a click on its play button.** On Android TV use the pointer (OK). **On a Samsung with a normal D-pad remote nothing can click inside a player** (no web API allows it); use another source, or a Magic Remote (point and click).
+- Whether a stream plays depends on the provider; "Channel unavailable" comes from their side.
+- Tested in a desktop browser against the real APIs, with the Android shell compiled; **not tested on a real TV or phone**. Samsung's behaviour when going Back from the hosted player page to the app is unverified (a second Back opens the web version if it cannot return).
+- VIPStreams is not included: its live catalogue is disabled and it has no match list.

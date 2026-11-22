@@ -39,7 +39,7 @@
       + '<div class="sp-foot"><span class="sp-lg">' + esc(ev.league || ev.sport) + '</span>' + (feeds ? '<span class="sp-ch on">' + feeds + (feeds === 1 ? ' channel' : ' channels') + '</span>' : ev.lazy ? '<span class="sp-ch on">Streams available</span>' : '<span class="sp-ch">No channels yet</span>') + '</div>';
   }
   // Saved choices (the sport filter survives restarts; a sport that is not on today's list simply does not apply, it is not forgotten).
-  function createPrefs(store) {
+  function createPrefs(store, defSrc) {
     function get(k, d) { try { var v = store.get(k, d); return v === undefined || v === null ? d : v; } catch (e) { return d; } }
     function set(k, v) { try { store.set(k, v); } catch (e) { /* ignore */ } }
     return {
@@ -51,7 +51,7 @@
       setWithChannels: function (b) { set('ea_sp_ch', !!b); },
       league: function () { var s = get('ea_sp_league', 'all'); return typeof s === 'string' && s.length < 90 ? s : 'all'; },
       setLeague: function (s) { set('ea_sp_league', s || 'all'); },
-      src: function () { var v = get('ea_sp_src', 'sportsrc'); return SP.ORDER.indexOf(v) >= 0 ? v : 'sportsrc'; },
+      src: function () { var d = SP.ORDER.indexOf(defSrc) >= 0 ? defSrc : 'sportsrc', v = get('ea_sp_src', d); return SP.ORDER.indexOf(v) >= 0 ? v : d; },
       setSrc: function (v) { if (SP.ORDER.indexOf(v) >= 0) set('ea_sp_src', v); }
     };
   }
@@ -73,7 +73,7 @@
 
   // ====================================================================== the tab
   var $ = EA.$, el = EA.el, KEY = EA.KEY, state = EA.state, store = EA.store, toast = EA.toast, setFocus = EA.setFocus;
-  var prefs = createPrefs(store), client = M.createClient(), prov = SP.create({ apiBase: EA.apiBase, matchora: client }), badges = SP.createBadges({ store: store }), PAGE = 48, PEN = {};
+  var prefs = createPrefs(store, onFile(root.location.protocol) ? 'streamcenter' : 'sportsrc'), client = M.createClient(), prov = SP.create({ apiBase: EA.apiBase, matchora: client }), badges = SP.createBadges({ store: store }), PAGE = 48, PEN = {};
   var S = { liveList: [], list: [], days: [], dayIdx: 0, seq: 0, at: 0, error: null, loading: false, shown: PAGE, built: false, ev: null, feeds: [], fi: 0, cands: null, busy: false, retFocus: null, lastRefresh: 0 };
   var barTimer = null, loadTimer = null, tick = null, repaintT = null;
   function P() { return prov[prefs.src()]; }
@@ -244,6 +244,7 @@
       + (ev.away ? '<div class="sp-sh-r"><b>' + esc(ev.away) + '</b>' + badgeHtml(ev.badges.away, ev.away, 'big') + '</div>' : '')));
     if (notice) box.appendChild(mk('p', 'sp-sh-note', esc(notice)));
     box.appendChild(mk('h4', '', ev.src ? 'Watch · ' + esc(provOf(ev).name) : 'Watch in the Matchora player'));
+    if (ev.src === 'ss' && onFile(root.location.protocol)) box.appendChild(mk('p', 'sp-sh-note', 'This player starts only after a click on its play button: with the Android app use the pointer (OK); with a normal Samsung remote use another source (StreamCenter or EmbedSportex).'));
     if (S.feeds.length) {
       if (ev.embed) box.appendChild(mk('button', 'sp-row focusable best', '<span class="sp-rn">Matchora player · all channels</span><span class="sp-rt">Pick the channel inside the player</span><span class="sp-rw">▶ Play</span>', { a: 'match' }));
       S.feeds.slice(0, 14).forEach(function (f, i) { box.appendChild(feedRow(f, i, ev)); });
