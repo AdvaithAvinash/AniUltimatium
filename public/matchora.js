@@ -47,7 +47,7 @@
   function safeEmbed(u) {
     var m = EMBED_RE.exec(typeof u === 'string' ? u.replace(/^\s+|\s+$/g, '') : '');
     if (!m) return null;
-    return 'https://' + m[1].toLowerCase().replace(/\.to$/, '.pro') + m[2] + (m[3] || '');
+    return 'https://' + m[1].toLowerCase().replace(/^[a-z]{2}\./, '').replace(/\.to$/, '.pro') + m[2] + (m[3] || '');                 // es.matchora.pro does not answer for many viewers; the same path on matchora.pro does
   }
   function embedHost(u) { var m = /^https:\/\/([^\/?#]+)/.exec(u || ''); return m ? m[1] : ''; }
   var BADGE_RE = /^https:\/\/(?:[a-z]{2}\.)?matchora\.pro\/img\?k=[A-Za-z0-9_-]{8,600}$/;

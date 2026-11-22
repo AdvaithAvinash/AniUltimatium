@@ -92,8 +92,8 @@ test('dead channels never appear; a channel that failed is only moved down for a
 });
 
 test('embed hosts: matchora.pro and its language sub-domains pass; matchora.to is rewritten to .pro; everything else is refused', () => {
-  const ok = { 'https://matchora.pro/embed/channel/1917231': 'https://matchora.pro/embed/channel/1917231', 'https://es.matchora.pro/embed/match/2506': 'https://es.matchora.pro/embed/match/2506',
-    'https://matchora.to/embed/channel/1547292': 'https://matchora.pro/embed/channel/1547292', 'https://ES.matchora.to/embed/channel/5': 'https://es.matchora.pro/embed/channel/5', 'https://matchora.pro/embed/match/esc1561': 'https://matchora.pro/embed/match/esc1561' };
+  const ok = { 'https://matchora.pro/embed/channel/1917231': 'https://matchora.pro/embed/channel/1917231', 'https://es.matchora.pro/embed/match/2506': 'https://matchora.pro/embed/match/2506',
+    'https://matchora.to/embed/channel/1547292': 'https://matchora.pro/embed/channel/1547292', 'https://ES.matchora.to/embed/channel/5': 'https://matchora.pro/embed/channel/5', 'https://matchora.pro/embed/match/esc1561': 'https://matchora.pro/embed/match/esc1561' };
   for (const k in ok) assert.strictEqual(M.safeEmbed(k), ok[k], k);
   for (const bad of ['http://matchora.pro/embed/channel/1', 'https://matchora.pro.evil.com/embed/channel/1', 'https://evil.com/embed/channel/1', 'https://evilmatchora.pro/embed/channel/1',
     'https://matchora.pro@evil.com/embed/channel/1', 'https://matchora.pro:8443/embed/channel/1', 'https://matchora.pro/api/v1/live', 'https://matchora.pro/embed/../x', 'javascript:alert(1)', 'https://matchora.pro/embed/channel/1"onload="x', '', null, undefined, 42, {}])
@@ -101,8 +101,10 @@ test('embed hosts: matchora.pro and its language sub-domains pass; matchora.to i
   const e = M.parseList(fx('channels.json') && { events: [] }).events; assert.deepStrictEqual(e, []);
   const real = fx('channels.json').channels.map(c => c.feeds.map(f => M.safeEmbed(f.embed_url))).flat();     // real /channels data uses matchora.to
   assert.ok(real.length && real.every(u => /^https:\/\/matchora\.pro\/embed\/channel\/\d+$/.test(u)));
-  const es = M.parseList(SCHED).events.filter(x => x.channels.some(c => /^https:\/\/es\.matchora\.pro\//.test(c.embed || '')));
-  assert.ok(es.length > 0, 'real data has the es. host and it is accepted');
+  const raw = SCHED.events.filter(x => x.channels.some(c => /^https:\/\/es\.matchora\.pro\//.test(c.embed_url)));
+  assert.ok(raw.length > 0, 'real data has es.matchora.pro addresses');
+  M.parseList(SCHED).events.forEach(x => x.channels.forEach(c => { if (c.embed) assert.ok(!/\/\/es\./.test(c.embed), 'es.matchora.pro (refuses to connect for many viewers) is rewritten to matchora.pro'); }));
+  assert.ok(M.parseList(SCHED).events.some(x => raw.some(r => r.id === x.id) && x.channels.some(c => /^https:\/\/matchora\.pro\/embed\/channel\//.test(c.embed || ''))), 'and those channels stay playable')
 });
 
 test('team badges: only Matchora image-proxy addresses are drawn; everything else becomes initials', () => {

@@ -56,6 +56,9 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
 
   function place() { cur.style.left = cx + 'px'; cur.style.top = cy + 'px'; }
   function showBar() { bar.className = 'on'; clearTimeout(hideT); hideT = setTimeout(function () { bar.className = ''; }, 7000); }
+  function flash(msg) { ts.textContent = msg; showBar(); clearTimeout(flashT); flashT = setTimeout(function () { if (at >= 0) ts.textContent = label(); }, 2500); }
+  function label() { return feeds[at].n + (feeds.length > 1 ? '  (' + (at + 1) + '/' + feeds.length + ')' : ''); }
+  var flashT = null;
   function open(n, note) {
     at = (n + feeds.length) % feeds.length; block = blockFor(feeds[at].u); paintBlock();
     if (frame) document.body.removeChild(frame);
@@ -69,7 +72,7 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
       if (loads === 2 && block && f === frame && +new Date() - t0 < 9000) { setBlock(u0, false); open(at, 'This player does not run with pop-up block, so it was turned off for it'); }
     });
     frame.src = feeds[at].u; document.body.insertBefore(frame, bar);
-    tb.textContent = title; ts.textContent = note || (feeds[at].n + (feeds.length > 1 ? '  (' + (at + 1) + '/' + feeds.length + ')' : '')); showBar();
+    tb.textContent = title; ts.textContent = note || label(); showBar();
   }
   var tried = false;
   function leave() {                                                                                 // back to the app page; if the engine does not allow it (it is a local file), a second press opens the web version
@@ -88,8 +91,11 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
     cur.className = 'hit'; setTimeout(function () { cur.className = ''; }, 120);
     var t = document.elementFromPoint ? document.elementFromPoint(cx, cy) : null;
     if (t && t !== frame && (bar.contains(t) || t === bar)) { if (t.click) t.click(); return; }
-    if (window.AniNative && window.AniNative.tap) { var r = window.devicePixelRatio || 1; window.AniNative.tap(cx * r, cy * r); return; }   // Android app: a real tap at the pointer
-    ts.textContent = 'Clicking inside the player needs the Android app (or a Magic Remote pointer)'; showBar();
+    if (window.AniNative && window.AniNative.tap) {                                                    // Android app: a real tap at the pointer
+      var r = window.devicePixelRatio || 1, sent = false; try { sent = window.AniNative.tap(cx * r, cy * r) !== false; } catch (e) { sent = false; }
+      flash(sent ? 'Tap sent' : 'Tap not sent'); return;
+    }
+    flash('This TV app cannot click inside the player. Use a Magic Remote (point and click), another channel, or the Android app.');
   }
   // one place for every key: the page's own key events, and window.EA_key (the Android shell calls it, also while the player's frame has the keyboard)
   function press(k) {
