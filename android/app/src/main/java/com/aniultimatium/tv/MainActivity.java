@@ -9,7 +9,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -182,11 +184,24 @@ public class MainActivity extends Activity {
             return true;
         }
         int mapped = mapKey(e.getKeyCode());
+        if (mapped == 0 && onPlayerPage()) mapped = padKey(e.getKeyCode());          // on the hosted player page the arrows and OK drive the pointer, even while the player's frame has the keyboard
         if (mapped != 0) {                                                // keys WebView does not hand to the page: sent as the codes the app already uses
             if (e.getAction() == KeyEvent.ACTION_DOWN) js("window.EA_key&&window.EA_key(" + mapped + ")");
             return true;
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    /** D-pad -> web key codes, used only on the hosted player page (public/player.html moves its pointer with them). */
+    private static int padKey(int k) {
+        switch (k) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: return 37;
+            case KeyEvent.KEYCODE_DPAD_UP: return 38;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return 39;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return 40;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER: return 13;
+            default: return 0;
+        }
     }
 
     /** Android key code -> the key code the web app knows (Samsung remote codes: it was written for those first). 0 = let WebView handle it. */
@@ -258,6 +273,21 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
+        /** A real tap at (x, y) in view pixels: the player page's pointer clicks inside a player frame with it (JavaScript cannot click inside another site's frame). Only while the hosted player page is shown. */
+        @JavascriptInterface public void tap(final float x, final float y) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (web == null || !onPlayerPage() || x < 0 || y < 0 || x > web.getWidth() || y > web.getHeight()) return;
+                long t = SystemClock.uptimeMillis();
+                MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+                web.dispatchTouchEvent(d); d.recycle();
+                final float fx = x, fy = y, down = t;
+                web.postDelayed(new Runnable() { public void run() {
+                    MotionEvent u = MotionEvent.obtain((long) down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, fx, fy, 0);
+                    if (web != null) web.dispatchTouchEvent(u);
+                    u.recycle();
+                } }, 70);
+            } });
+        }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 }
