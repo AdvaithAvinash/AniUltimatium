@@ -41,6 +41,12 @@ jobs:
           python3 tools/build_wgt.py --lite
           unzip -l AniultimatiumLite.wgt | tail -1
 
+      - name: Java 17 for Gradle (the runner's default JDK is too new for Gradle 8.14: "Unsupported class file major version")
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Build Aniultimatium.apk (Android TV / Fire TV)
         continue-on-error: true            # a Gradle or SDK hiccup must not block the Samsung release
         run: |
