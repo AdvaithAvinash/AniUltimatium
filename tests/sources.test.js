@@ -167,7 +167,7 @@ function runPlayer(search, opts) {
     createElement: mkEl, addEventListener(t, f) { this.listeners[t] = f; }, elementFromPoint(x, y) { doc.lastPoint = [x, y]; return opts.target ? opts.target(doc) : doc.body.children.find(c => c.tag === 'iframe'); } };
   const calls = { back: 0, taps: [] }, loc = { search, hostname: 'site.example', href: '' }, ctx = { document: doc, location: loc, history: { length: 3, back() { calls.back++; } }, setTimeout() { return 1; }, clearTimeout() {},
     decodeURIComponent, JSON, parseInt, RegExp, Array, String, Math, Error, Date, innerWidth: 1000, innerHeight: 600, devicePixelRatio: opts.dpr || 2 };
-  ctx.window = ctx; if (!opts.noNative) ctx.AniNative = { tap(x, y) { calls.taps.push([x, y]); } };
+  ctx.window = ctx; if (!opts.noNative) ctx.AniNative = Object.assign({ tap(x, y) { calls.taps.push([x, y]); } }, opts.native || {});
   vm.runInNewContext(js, ctx);
   const elById = id => { const f = n => n.id === id ? n : (n.children || []).reduce((r, c) => r || f(c), null); return f(doc.body); };
   return { doc, loc, calls, ctx, elById, frame: () => doc.body.children.find(c => c.tag === 'iframe'), key: (k) => { let pd = false; doc.listeners.keydown({ keyCode: k, preventDefault() { pd = true; } }); return pd; } };
@@ -191,6 +191,9 @@ test('TV player page: frames only safe https addresses, a remote-driven pointer 
   const pb = r.elById('bar').children[3]; assert.match(pb.textContent, /Pop-up block: off/); assert.ok(!('sandbox' in r.frame().attrs));
   pb.click(); assert.match(pb.textContent, /Pop-up block: ON/); assert.strictEqual(r.frame().attrs.sandbox, 'allow-scripts allow-same-origin allow-forms allow-presentation', 'pop-ups and redirects are refused by the browser itself'); assert.ok(!/allow-popups|allow-top-navigation/.test(r.frame().attrs.sandbox));
   r.ctx.EA_popup('popup'); r.ctx.EA_popup('redirect'); assert.match(pb.textContent, /2 stopped/); pb.click(); assert.ok(!('sandbox' in r.frame().attrs));
+  const rl = r.elById('bar').children[4]; assert.match(rl.textContent, /Reload/); const before = r.frame(); rl.click(); assert.notStrictEqual(r.frame(), before, 'Reload builds the frame again'); r.ctx.EA_key(406); assert.ok(r.frame());
+  assert.ok(!r.elById('bar').children.some(c => /Ad block/.test(c.textContent)), 'no ad-block button without the app switch');
+  let ad = false; const withAd = runPlayer(enc([['One', A]]), { native: { adBlock: () => ad, setAdBlock: v => { ad = v; } } }); const ab = withAd.elById('bar').children[5]; assert.match(ab.textContent, /Ad block: off/); ab.click(); assert.strictEqual(ad, true); assert.match(ab.textContent, /Ad block: ON/);
   for (const bad of ['', '?f=nope', '?f=' + encodeURIComponent('[["x","http://a.example/x"]]'), '?f=' + encodeURIComponent('{"a":1}')]) assert.match(runPlayer(bad).doc.body.innerHTML, /not accepted/, bad);
   assert.strictEqual(runPlayer(enc(Array.from({ length: 60 }, (_, n) => ['c' + n, 'https://p.example/' + n]), 0)).doc.body.children.filter(c => c.tag === 'iframe').length, 1);
 });
@@ -224,7 +227,7 @@ test('league filter: leagues are listed with popular ones first, the filter appl
 
 test('Android shell blocks the pop-under / ad networks the players load, on the player page only', () => {
   const java = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java');
-  assert.match(java, /public WebResourceResponse shouldInterceptRequest[\s\S]{0,200}playerShown && isAdHost\(request\.getUrl\(\)\.getHost\(\)\)/); assert.match(java, /playerShown = url != null && isPlayerPage\(/);
+  assert.match(java, /public WebResourceResponse shouldInterceptRequest[\s\S]{0,200}playerShown && adBlockOn && isAdHost\(request\.getUrl\(\)\.getHost\(\)\)/); assert.match(java, /getBoolean\("adblock", false\)/, 'ad network blocking is a choice, off by default'); assert.match(java, /playerShown = url != null && isPlayerPage\(/);
   const list = /AD_HOSTS = \{([\s\S]*?)\};/.exec(java)[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1));
   for (const h of ['clearonclick.com', 'tonicgoverness.com', 'omg10.com', 'adsco.re', 'xadsmart.com']) assert.ok(list.includes(h), h + ' (seen in the players)');
   for (const keep of ['histats.com', 'googlesyndication.com', 'matchora.pro', 'football77.org', 'esportex.site', 'streamec.st', 'hls.embedsrc.cfd']) assert.ok(!list.some(a => keep === a || keep.endsWith('.' + a)), keep + ' must not be blocked');
