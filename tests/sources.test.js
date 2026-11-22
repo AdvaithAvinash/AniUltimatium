@@ -157,23 +157,37 @@ test('wiring: scripts load in order, source chips and remote keys exist, compat 
 });
 
 // ---- TV player page (public/player.html): run its script against a tiny fake DOM
-function runPlayer(search, hostname) {
+function runPlayer(search, opts) {
+  opts = opts || {};
   const vm = require('node:vm'), html = read('public/player.html'), js = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
-  const mkEl = tag => ({ tag, children: [], attrs: {}, style: {}, className: '', textContent: '', appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener() {}, focus() { this.focused = true; } });
-  const doc = { listeners: {}, body: Object.assign(mkEl('body'), { innerHTML: '', removeChild(c) { this.children = this.children.filter(x => x !== c); }, insertBefore(c) { this.children.unshift(c); return c; } }),
-    createElement: mkEl, addEventListener(t, f) { this.listeners[t] = f; } };
-  const calls = { back: 0 }, loc = { search, hostname: hostname || 'site.example', href: '' };
-  vm.runInNewContext(js, { document: doc, location: loc, history: { length: 3, back() { calls.back++; } }, setTimeout() { return 1; }, clearTimeout() {}, decodeURIComponent, JSON, parseInt, RegExp, Array, String, Math, Error });
-  return { doc, loc, calls, frame: () => doc.body.children.find(c => c.tag === 'iframe'), key: (k) => { let pd = false; doc.listeners.keydown({ keyCode: k, preventDefault() { pd = true; } }); return pd; } };
+  const mkEl = tag => ({ tag, children: [], attrs: {}, style: {}, className: '', textContent: '', clicks: 0, innerHTML: '',
+    appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { (this.l = this.l || {})[t] = f; }, click() { this.clicks++; if (this.l && this.l.click) this.l.click(); }, focus() { this.focused = true; },
+    contains(x) { return x === this || this.children.some(c => c.contains && c.contains(x)); } });
+  const doc = { listeners: {}, body: Object.assign(mkEl('body'), { removeChild(c) { this.children = this.children.filter(x => x !== c); }, insertBefore(c) { this.children.unshift(c); return c; } }),
+    createElement: mkEl, addEventListener(t, f) { this.listeners[t] = f; }, elementFromPoint(x, y) { doc.lastPoint = [x, y]; return opts.target ? opts.target(doc) : doc.body.children.find(c => c.tag === 'iframe'); } };
+  const calls = { back: 0, taps: [] }, loc = { search, hostname: 'site.example', href: '' }, ctx = { document: doc, location: loc, history: { length: 3, back() { calls.back++; } }, setTimeout() { return 1; }, clearTimeout() {},
+    decodeURIComponent, JSON, parseInt, RegExp, Array, String, Math, Error, Date, innerWidth: 1000, innerHeight: 600, devicePixelRatio: opts.dpr || 2 };
+  ctx.window = ctx; if (!opts.noNative) ctx.AniNative = { tap(x, y) { calls.taps.push([x, y]); } };
+  vm.runInNewContext(js, ctx);
+  const elById = id => { const f = n => n.id === id ? n : (n.children || []).reduce((r, c) => r || f(c), null); return f(doc.body); };
+  return { doc, loc, calls, ctx, elById, frame: () => doc.body.children.find(c => c.tag === 'iframe'), key: (k) => { let pd = false; doc.listeners.keydown({ keyCode: k, preventDefault() { pd = true; } }); return pd; } };
 }
-test('TV player page: frames only safe https addresses, switches channel, Back goes back (and a second Back opens the web version)', () => {
+test('TV player page: frames only safe https addresses, a remote-driven pointer clicks (real tap on Android), channel keys switch, Back goes back', () => {
   const enc = (feeds, i, t) => '?f=' + encodeURIComponent(JSON.stringify(feeds)) + '&i=' + (i || 0) + '&t=' + encodeURIComponent(t || 'A v B');
   const A = 'https://matchora.pro/embed/channel/1', B = 'https://football77.org/embed/?id=x&source=y';
   const r = runPlayer(enc([['One', A], ['Two', B], ['Bad', 'http://evil.example/x'], ['Local', 'https://127.0.0.1/x'], ['Self', 'https://site.example/x'], ['JS', 'javascript:alert(1)']], 1));
   assert.strictEqual(r.frame().src, B, 'starts with the chosen feed'); assert.strictEqual(r.frame().attrs.referrerpolicy, 'origin'); assert.ok(!('sandbox' in r.frame().attrs)); assert.match(r.frame().attrs.allow, /autoplay; fullscreen/);
-  r.key(39); assert.strictEqual(r.frame().src, A, 'Right: next (wraps round; only the 2 valid feeds exist)'); r.key(428); assert.strictEqual(r.frame().src, B); r.key(427); assert.strictEqual(r.frame().src, A);
-  assert.strictEqual(r.key(13), true); assert.strictEqual(r.frame().focused, true, 'OK selects the player');
-  assert.strictEqual(r.key(10009), true); assert.strictEqual(r.calls.back, 1, 'Back leaves through the history'); r.doc.listeners.tizenhwkey({ keyName: 'back' }); r.key(27); assert.strictEqual(r.loc.href, '/', 'if going back does not work, the next Back opens the web version');
+  r.key(427); assert.strictEqual(r.frame().src, A, 'CH+ : next (wraps; only the 2 valid feeds exist)'); r.key(428); assert.strictEqual(r.frame().src, B); r.ctx.EA_key(404); assert.strictEqual(r.frame().src, A, 'Green: next'); r.ctx.EA_key(403); assert.strictEqual(r.frame().src, B, 'Red: previous');
+  const cur = r.elById('cur'); assert.strictEqual(cur.style.left, '500px'); assert.strictEqual(cur.style.top, '300px', 'the pointer starts in the middle');
+  r.key(39); assert.strictEqual(cur.style.left, '514px', 'Right moves it'); r.key(40); assert.strictEqual(cur.style.top, '321px', 'quick presses speed it up (14, then 21 px)'); r.key(37); r.key(38); r.key(38);
+  for (let n = 0; n < 40; n++) r.ctx.EA_key(39); assert.strictEqual(cur.style.left, '998px', 'it stops at the screen edge'); for (let n = 0; n < 40; n++) r.ctx.EA_key(38); assert.strictEqual(cur.style.top, '0px');
+  r.ctx.EA_key(40); r.ctx.EA_key(37); const x = parseInt(cur.style.left, 10), y = parseInt(cur.style.top, 10);
+  assert.strictEqual(r.key(13), true); assert.deepStrictEqual(r.calls.taps.at(-1), [x * 2, y * 2], 'OK over the player: a real tap at the pointer, in device pixels (the Android app injects it)'); assert.deepStrictEqual(r.doc.lastPoint, [x, y]);
+  const back = r.elById('bar').children[0]; const onBar = runPlayer(enc([['One', A]]), { target: d => d.body.children.find(c => c.id === 'bar').children[2] }); onBar.key(13);
+  assert.strictEqual(onBar.calls.taps.length, 0, 'OK over a button of this page is a normal click'); assert.strictEqual(onBar.frame().src, A);
+  const nb = runPlayer(enc([['One', A], ['Two', B]]), { noNative: true }); nb.key(13); assert.match(nb.elById('info').children[1].textContent, /needs the Android app/, 'no way to click inside a frame without the app: it says so');
+  assert.strictEqual(r.key(10009), true); assert.strictEqual(r.calls.back, 1, 'Back leaves through the history'); r.doc.listeners.tizenhwkey({ keyName: 'back' }); r.key(27); assert.strictEqual(r.loc.href, '/', 'if going back does not work, the next Back opens the web version'); void back;
+  r.doc.listeners.mousemove({ isTrusted: true }); assert.strictEqual(cur.className, 'off', 'a real pointer (Magic Remote) hides the drawn one'); r.key(39); assert.strictEqual(cur.className, '', 'and a D-pad press brings it back');
   for (const bad of ['', '?f=nope', '?f=' + encodeURIComponent('[["x","http://a.example/x"]]'), '?f=' + encodeURIComponent('{"a":1}')]) assert.match(runPlayer(bad).doc.body.innerHTML, /not accepted/, bad);
   assert.strictEqual(runPlayer(enc(Array.from({ length: 60 }, (_, n) => ['c' + n, 'https://p.example/' + n]), 0)).doc.body.children.filter(c => c.tag === 'iframe').length, 1);
 });
@@ -184,6 +198,8 @@ test('TV hand-over: the app opens the hosted player page, remembers the match an
   assert.match(s, /root\.location\.href = playerPage\(EA\.apiBase\(\), list\.slice\(0, 40\), start,/); assert.match(s, /root\.addEventListener\('pageshow'/); assert.match(s, /S\.reopen = String\(ret\.id\)/); assert.match(s, /if \(hit && state\.view === 'sports'\) openSheet\(hit\)/);
   assert.match(java, /PLAYER_HOST = "aniultimatium\.advaithavinash404\.workers\.dev"/); assert.match(java, /if \(isPlayerPage\(request\.getUrl\(\)\)\) return false;/);
   assert.match(java, /"https"\.equals\(u\.getScheme\(\)\) && PLAYER_HOST\.equals\(u\.getHost\(\)\) && u\.getPath\(\) != null && u\.getPath\(\)\.startsWith\("\/player"\)/);
-  assert.match(java, /if \(onPlayerPage\(\) && web\.canGoBack\(\)\) web\.goBack\(\);/); assert.match(java, /notifyPopup\("redirect"\)/, 'every other page is still refused');
+  assert.match(java, /if \(onPlayerPage\(\) && web\.canGoBack\(\)\) web\.goBack\(\);/);
+  assert.match(java, /@JavascriptInterface public void tap\(final float x, final float y\)/); assert.match(java, /!onPlayerPage\(\) \|\| x < 0/, 'taps only while the player page is shown'); assert.match(java, /MotionEvent\.ACTION_DOWN[\s\S]*ACTION_UP/);
+  assert.match(java, /if \(mapped == 0 && onPlayerPage\(\)\) mapped = padKey\(e\.getKeyCode\(\)\);/); assert.match(java, /KEYCODE_DPAD_CENTER[\s\S]{0,120}return 13/); assert.match(java, /notifyPopup\("redirect"\)/, 'every other page is still refused');
   assert.match(read('tools/build_wgt.py'), /"player\.html"/); assert.ok(read('public/config.xml').includes('<tizen:allow-navigation>*</tizen:allow-navigation>'), 'the Samsung app may open the https page');
 });
