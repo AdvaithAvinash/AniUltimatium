@@ -176,7 +176,7 @@ test('TV player page: frames only safe https addresses, a remote-driven pointer 
   const enc = (feeds, i, t) => '?f=' + encodeURIComponent(JSON.stringify(feeds)) + '&i=' + (i || 0) + '&t=' + encodeURIComponent(t || 'A v B');
   const A = 'https://matchora.pro/embed/channel/1', B = 'https://football77.org/embed/?id=x&source=y';
   const r = runPlayer(enc([['One', A], ['Two', B], ['Bad', 'http://evil.example/x'], ['Local', 'https://127.0.0.1/x'], ['Self', 'https://site.example/x'], ['JS', 'javascript:alert(1)']], 1));
-  assert.strictEqual(r.frame().src, B, 'starts with the chosen feed'); assert.strictEqual(r.frame().attrs.referrerpolicy, 'origin'); assert.ok(!('sandbox' in r.frame().attrs)); assert.match(r.frame().attrs.allow, /autoplay; fullscreen/);
+  assert.strictEqual(r.frame().src, B, 'starts with the chosen feed'); assert.strictEqual(r.frame().attrs.referrerpolicy, 'origin'); assert.ok(!('sandbox' in r.frame().attrs)); assert.match(r.frame().attrs.allow, /autoplay/); assert.ok(!/fullscreen/.test(r.frame().attrs.allow) && !('allowfullscreen' in r.frame().attrs), 'no frame fullscreen: it would cover the pointer');
   r.key(427); assert.strictEqual(r.frame().src, A, 'CH+ : next (wraps; only the 2 valid feeds exist)'); r.key(428); assert.strictEqual(r.frame().src, B); r.ctx.EA_key(404); assert.strictEqual(r.frame().src, A, 'Green: next'); r.ctx.EA_key(403); assert.strictEqual(r.frame().src, B, 'Red: previous');
   const cur = r.elById('cur'); assert.strictEqual(cur.style.left, '500px'); assert.strictEqual(cur.style.top, '300px', 'the pointer starts in the middle');
   r.key(39); assert.strictEqual(cur.style.left, '514px', 'Right moves it'); r.key(40); assert.strictEqual(cur.style.top, '321px', 'quick presses speed it up (14, then 21 px)'); r.key(37); r.key(38); r.key(38);
@@ -187,7 +187,10 @@ test('TV player page: frames only safe https addresses, a remote-driven pointer 
   assert.strictEqual(onBar.calls.taps.length, 0, 'OK over a button of this page is a normal click'); assert.strictEqual(onBar.frame().src, A);
   const nb = runPlayer(enc([['One', A], ['Two', B]]), { noNative: true }); nb.key(13); assert.match(nb.elById('info').children[1].textContent, /needs the Android app/, 'no way to click inside a frame without the app: it says so');
   assert.strictEqual(r.key(10009), true); assert.strictEqual(r.calls.back, 1, 'Back leaves through the history'); r.doc.listeners.tizenhwkey({ keyName: 'back' }); r.key(27); assert.strictEqual(r.loc.href, '/', 'if going back does not work, the next Back opens the web version'); void back;
-  r.doc.listeners.mousemove({ isTrusted: true }); assert.strictEqual(cur.className, 'off', 'a real pointer (Magic Remote) hides the drawn one'); r.key(39); assert.strictEqual(cur.className, '', 'and a D-pad press brings it back');
+  r.doc.listeners.mousemove({ isTrusted: true }); assert.ok(!/off/.test(cur.className), 'the drawn pointer is never hidden (a real pointer, a tap, a fullscreen request: it stays)'); assert.ok(!/\.off|display:none/.test(read('public/player.html').replace(/\/\*[\s\S]*?\*\//g, '').split('<script>')[0].match(/#cur[^}]*}/g).join('')));
+  const pb = r.elById('bar').children[3]; assert.match(pb.textContent, /Pop-up block: off/); assert.ok(!('sandbox' in r.frame().attrs));
+  pb.click(); assert.match(pb.textContent, /Pop-up block: ON/); assert.strictEqual(r.frame().attrs.sandbox, 'allow-scripts allow-same-origin allow-forms allow-presentation', 'pop-ups and redirects are refused by the browser itself'); assert.ok(!/allow-popups|allow-top-navigation/.test(r.frame().attrs.sandbox));
+  r.ctx.EA_popup('popup'); r.ctx.EA_popup('redirect'); assert.match(pb.textContent, /2 stopped/); pb.click(); assert.ok(!('sandbox' in r.frame().attrs));
   for (const bad of ['', '?f=nope', '?f=' + encodeURIComponent('[["x","http://a.example/x"]]'), '?f=' + encodeURIComponent('{"a":1}')]) assert.match(runPlayer(bad).doc.body.innerHTML, /not accepted/, bad);
   assert.strictEqual(runPlayer(enc(Array.from({ length: 60 }, (_, n) => ['c' + n, 'https://p.example/' + n]), 0)).doc.body.children.filter(c => c.tag === 'iframe').length, 1);
 });
@@ -202,4 +205,27 @@ test('TV hand-over: the app opens the hosted player page, remembers the match an
   assert.match(java, /@JavascriptInterface public void tap\(final float x, final float y\)/); assert.match(java, /!onPlayerPage\(\) \|\| x < 0/, 'taps only while the player page is shown'); assert.match(java, /MotionEvent\.ACTION_DOWN[\s\S]*ACTION_UP/);
   assert.match(java, /if \(mapped == 0 && onPlayerPage\(\)\) mapped = padKey\(e\.getKeyCode\(\)\);/); assert.match(java, /KEYCODE_DPAD_CENTER[\s\S]{0,120}return 13/); assert.match(java, /notifyPopup\("redirect"\)/, 'every other page is still refused');
   assert.match(read('tools/build_wgt.py'), /"player\.html"/); assert.ok(read('public/config.xml').includes('<tizen:allow-navigation>*</tizen:allow-navigation>'), 'the Samsung app may open the https page');
+});
+
+test('league filter: leagues are listed with popular ones first, the filter applies on top of the sport filter, the choice is saved; SportSRC leagues carry their country', () => {
+  const ss = SP.parse.sportsrc(JSON.parse(JSON.stringify(fx('sportsrc_live.json')))); const names = ss.events.map(e => e.league); assert.ok(names.every(n => / · /.test(n)), 'name + country: ' + names[0]);
+  assert.ok(/K League 2 · South Korea/.test(names.join('|')) || names.some(n => /South Korea/.test(n)), 'hyphens in country names become spaces');
+  const mk = (league, sport, live) => M.normEvent({ id: String(Math.random()).slice(2, 9), home: 'A', away: 'B', league, sport, status: live ? 'LIVE' : 'NS', kickoff: 1795246200 });
+  const evs = [mk('Serie A · Brazil', 'Soccer'), mk('Serie A · Italy', 'Soccer'), mk('Premier League · England', 'Soccer', true), mk('Premier League · England', 'Soccer'), mk('English Premier League', 'Soccer'), mk('Spanish La Liga 2', 'Soccer'), mk('UEFA Champions League', 'Soccer'), mk('NBA', 'Basketball'), mk('Obscure Cup', 'Soccer'), mk('Obscure Cup', 'Soccer')];
+  const lgs = M.leaguesOf(evs); assert.deepStrictEqual(lgs.slice(0, 3).map(l => l.name), ['Premier League · England', 'English Premier League', 'UEFA Champions League'], 'same rank: the one with more matches first');
+  assert.ok(M.leagueRank('English Premier League') < M.leagueRank('UEFA Champions League') && M.leagueRank('UEFA Champions League') < M.leagueRank('Serie A · Italy') && M.leagueRank('Serie A · Italy') < M.leagueRank('Obscure Cup'));
+  assert.strictEqual(M.leagueRank('Serie A · Brazil'), 999, 'Brazilian Serie A is not the Italian one'); assert.strictEqual(M.leagueRank('Brazilian Serie A'), 999); assert.strictEqual(M.leagueRank('Bundesliga · Austria'), 999, 'Austria is not Germany'); assert.ok(M.leagueRank('Bundesliga · Germany') < 999); assert.strictEqual(M.leagueRank('Serie A Women · Italy'), 999); assert.strictEqual(M.leagueRank('Premier League 2 · England'), 999); assert.strictEqual(M.leagueRank('La Liga · Spain') < 999, true); assert.strictEqual(M.leagueRank('Ligue 1 · France') < 999, true); assert.strictEqual(M.leagueRank('Ligue 1 · Cameroon'), 999); assert.strictEqual(M.leagueRank('Italian Serie A') < 999, true); assert.strictEqual(M.leagueRank('Serie A'), 3); assert.strictEqual(M.leagueRank('Spanish La Liga 2'), 999); assert.ok(M.leagueRank('Spanish La Liga') < 999); assert.ok(M.leagueRank('Bundesliga') < 999 && M.leagueRank('2. Bundesliga') === 999);
+  assert.deepStrictEqual(lgs.find(l => l.name === 'Premier League · England'), { name: 'Premier League · England', n: 2, rank: 0, live: 1 }); assert.ok(lgs[lgs.length - 1].n >= 1);
+  assert.strictEqual(M.applyFilters(evs, { league: 'Obscure Cup' }).length, 2); assert.strictEqual(M.applyFilters(evs, { league: 'Premier League · England', sport: 'Soccer' }).length, 2); assert.strictEqual(M.applyFilters(evs, { league: 'Premier League · England', sport: 'Basketball' }).length, 0);
+  assert.strictEqual(M.effectiveLeague('Obscure Cup', lgs), 'Obscure Cup'); assert.strictEqual(M.effectiveLeague('Gone League', lgs), 'all', 'a league that is not in this list does not apply'); assert.strictEqual(M.effectiveLeague(undefined, lgs), 'all');
+  const mem = {}, store = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } }; let p = UI.createPrefs(store); assert.strictEqual(p.league(), 'all'); p.setLeague('Premier League · England'); p = UI.createPrefs(store); assert.strictEqual(p.league(), 'Premier League · England'); mem.ea_sp_league = { x: 1 }; assert.strictEqual(UI.createPrefs(store).league(), 'all');
+  const s = read('public/sports.js'); assert.match(s, /id=\"spLeagues\"/); assert.match(s, /case 'lg':/); assert.match(s, /case 'lgmore': openLeagues\(\)/); assert.match(s, /More leagues/);
+});
+
+test('Android shell blocks the pop-under / ad networks the players load, on the player page only', () => {
+  const java = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java');
+  assert.match(java, /public WebResourceResponse shouldInterceptRequest[\s\S]{0,200}playerShown && isAdHost\(request\.getUrl\(\)\.getHost\(\)\)/); assert.match(java, /playerShown = url != null && isPlayerPage\(/);
+  const list = /AD_HOSTS = \{([\s\S]*?)\};/.exec(java)[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1));
+  for (const h of ['clearonclick.com', 'tonicgoverness.com', 'omg10.com', 'adsco.re', 'xadsmart.com']) assert.ok(list.includes(h), h + ' (seen in the players)');
+  for (const keep of ['histats.com', 'googlesyndication.com', 'matchora.pro', 'football77.org', 'esportex.site', 'streamec.st', 'hls.embedsrc.cfd']) assert.ok(!list.some(a => keep === a || keep.endsWith('.' + a)), keep + ' must not be blocked');
 });

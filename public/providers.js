@@ -67,7 +67,8 @@
     var out = [], skipped = 0, seen = {};
     doc.data.forEach(function (lg) {
       if (!lg || !(lg.matches instanceof Array)) { skipped++; return; }
-      var L = lg.league || {}, name = str(L.name) + (L.country ? '' : '');
+      var L = lg.league || {}, name = str(L.name), ctry = str(L.country).replace(/-/g, ' ');
+      if (name && ctry && name.toLowerCase().indexOf(ctry.toLowerCase()) < 0) name += ' \u00B7 ' + ctry;                // "Serie A" of Brazil and of Italy are different leagues
       lg.matches.forEach(function (m) {
         var id = m && safeId(m.id), t = m && m.teams || {}, h = str(t.home && t.home.name), a = str(t.away && t.away.name);
         if (!id || (!h && !a) || seen[id]) { skipped++; return; }

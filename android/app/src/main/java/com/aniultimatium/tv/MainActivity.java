@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.webkit.WebResourceResponse;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,6 +37,7 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private static final String START_URL = "file:///android_asset/index.html";
     private static final String PLAYER_HOST = "aniultimatium.advaithavinash404.workers.dev";      // the website: only its /player page may replace the app page (Live Sports player, see public/player.html)
+    private volatile boolean playerShown;                              // the hosted player page is the current page (read on WebView's network thread)
     private WebView web;
     private FrameLayout root;
     private View customView;
@@ -75,6 +77,17 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AniNative");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                playerShown = url != null && isPlayerPage(android.net.Uri.parse(url));
+            }
+            /** On the hosted player page only: requests to the pop-under / ad networks the stream players load are answered with nothing (the page and the stream are untouched). */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (playerShown && isAdHost(request.getUrl().getHost()))
+                    return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                return null;
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;              // pages inside the movie players may navigate freely
@@ -141,6 +154,18 @@ public class MainActivity extends Activity {
     /** Only the website's own /player page may replace the app page (public/player.html: Live Sports players that refuse to load under a file:// page). */
     private static boolean isPlayerPage(android.net.Uri u) {
         return "https".equals(u.getScheme()) && PLAYER_HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/player");
+    }
+
+    // Seen loading from the Live Sports players (Matchora, SportSRC, StreamCenter, EmbedSportex): pop-under and ad networks. Analytics / anti-adblock probes (histats, googlesyndication) are left alone:
+    // some players react badly when those are blocked.
+    private static final String[] AD_HOSTS = { "clearonclick.com", "tonicgoverness.com", "omg10.com", "adsco.re", "xadsmart.com", "rapidadexchange.com", "usrpubtrck.com", "al5sm.com",
+        "rtmark.net", "255md.com", "acscdn.com", "enteringlacquergiant.com", "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "exosrv.com", "juicyads.com", "clickadu.com",
+        "hilltopads.net", "adsterra.com", "highperformanceformat.com", "profitablecpmrate.com", "effectivegatecpm.com", "onclickads.net", "adcash.com" };
+    static boolean isAdHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase();
+        for (String a : AD_HOSTS) if (h.equals(a) || h.endsWith("." + a)) return true;
+        return false;
     }
 
     private boolean onPlayerPage() {

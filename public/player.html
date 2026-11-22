@@ -7,7 +7,7 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
 #bar button{margin-right:10px;padding:10px 16px;font:700 16px sans-serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:10px;cursor:pointer}
 #info{flex:1;margin-left:6px;min-width:0}#info b{display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#info span{font-size:14px;color:#aab}
 #hint{font-size:13px;color:#99a;margin-left:16px}p{padding:2rem}
-#cur{position:fixed;z-index:99;left:0;top:0;width:30px;height:30px;pointer-events:none;transition:transform .08s}#cur.hit{transform:scale(.7)}#cur.off{display:none}</style></head>
+#cur{position:fixed;z-index:2147483647;left:0;top:0;width:30px;height:30px;pointer-events:none;transition:transform .08s}#cur.hit{transform:scale(.7)}</style></head>
 <body><script>
 /* Live Sports player page for the TV apps (Samsung .wgt, Android TV .apk). Those apps run from a local file, and a stream player that sends "frame-ancestors *" refuses to load under a
    file:// page (Matchora's, SportSRC's and others do), and several also need a referrer. So on a TV the app opens THIS page (a normal https page) and the players are framed here.
@@ -15,7 +15,7 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
    A MOUSE POINTER you drive with the remote (the players show ads and "click to play" overlays): arrows move it (a longer press is faster), OK clicks. A click on this page's own buttons is a
    normal click; a click inside the player is a real tap that the Android app injects at that spot (AniNative.tap): JavaScript cannot click inside another site's frame. The Android shell also
    hands the arrow and OK keys to window.EA_key, because after a tap the player's frame owns the keyboard. CH+/CH- or Red/Green change channel. With a Samsung Magic Remote the real pointer works
-   by itself (the drawn one steps aside). Without the Android app a D-pad remote cannot click inside a frame (no web API does): the page says so. ES5 for old TVs. */
+   by itself (the drawn pointer stays too, it is always there). Without the Android app a D-pad remote cannot click inside a frame (no web API does): the page says so. ES5 for old TVs. */
 (function () {
   var SAFE = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)(\/[A-Za-z0-9_\-.~%\/?=&#+:,;@!*]{0,500})?$/i;
   function ok(u) {
@@ -33,13 +33,17 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
   function mkBtn(label) { var b = document.createElement('button'); b.textContent = label; return b; }
   var bar = document.createElement('div'); bar.id = 'bar';
   var back = mkBtn('◄ Back'), prevB = mkBtn('◄ Channel'), nextB = mkBtn('Channel ►');
-  bar.appendChild(back); bar.appendChild(prevB); bar.appendChild(nextB);
+  var pbB = mkBtn(''); bar.appendChild(back); bar.appendChild(prevB); bar.appendChild(nextB); bar.appendChild(pbB);
   var info = document.createElement('div'); info.id = 'info'; var tb = document.createElement('b'), ts = document.createElement('span'); info.appendChild(tb); info.appendChild(ts); bar.appendChild(info);
   var hint = document.createElement('div'); hint.id = 'hint'; hint.textContent = 'Arrows move the pointer · OK click · CH +/- or Red/Green change channel · Back leave'; bar.appendChild(hint);
   document.body.appendChild(bar);
   var cur = document.createElement('div'); cur.id = 'cur';
   cur.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   document.body.appendChild(cur);
+  var block = false; try { block = localStorage.getItem('pb') === '1'; } catch (e) { /* ignore */ }
+  var popups = 0;
+  function paintBlock() { pbB.textContent = 'Pop-up block: ' + (block ? 'ON' : 'off') + (popups ? ' \u00B7 ' + popups + ' stopped' : ''); }
+  paintBlock();
   var W = window.innerWidth || 1280, H = window.innerHeight || 720, cx = Math.round(W / 2), cy = Math.round(H / 2), speed = 14, lastMove = 0;
 
   function place() { cur.style.left = cx + 'px'; cur.style.top = cy + 'px'; }
@@ -48,7 +52,9 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
     at = (n + feeds.length) % feeds.length;
     if (frame) document.body.removeChild(frame);
     frame = document.createElement('iframe');
-    frame.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture'); frame.setAttribute('allowfullscreen', ''); frame.setAttribute('referrerpolicy', 'origin');
+    // No fullscreen for the player: this page already fills the screen, and a frame in fullscreen would cover the pointer (and the Android app would hide the whole page).
+    frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture'); frame.setAttribute('referrerpolicy', 'origin');
+    if (block) frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');          // no pop-ups, no top-level redirects: the browser itself refuses them
     frame.src = feeds[at].u; document.body.insertBefore(frame, bar);
     tb.textContent = title; ts.textContent = feeds[at].n + (feeds.length > 1 ? '  (' + (at + 1) + '/' + feeds.length + ')' : ''); showBar();
   }
@@ -80,6 +86,10 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
     else showBar();
   }
   window.EA_key = press;
+  window.EA_popup = function () { popups++; paintBlock(); };                                          // the Android app tells us when it stopped a pop-up or an ad redirect
+  pbB.addEventListener('click', function () {                                                          // some players refuse to run in a sandbox: the switch is yours, the channel is reloaded
+    block = !block; try { localStorage.setItem('pb', block ? '1' : '0'); } catch (e) { /* ignore */ } paintBlock(); open(at);
+  });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (k === 10009 || k === 27 || k === 8 || k === 166 || k === 461 || k === 10182 || k === 413) { e.preventDefault(); leave(); }
@@ -87,7 +97,7 @@ iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background
   });
   document.addEventListener('tizenhwkey', function (e) { if (e.keyName === 'back') leave(); });          // Samsung hardware Back and the Android app's Back (it sends this same event)
   back.addEventListener('click', leave); prevB.addEventListener('click', function () { open(at - 1); }); nextB.addEventListener('click', function () { open(at + 1); });
-  document.addEventListener('mousemove', function (e) { if (e.isTrusted !== false) { cur.className = 'off'; showBar(); } });   // a real pointer (Magic Remote, mouse) is in use: the drawn one steps aside
+  document.addEventListener('mousemove', showBar);                                                    // a real pointer (Magic Remote, mouse): show the bar; the drawn pointer is never hidden
   place();
   open(Math.min(Math.max(idx, 0), feeds.length - 1));
 })();
