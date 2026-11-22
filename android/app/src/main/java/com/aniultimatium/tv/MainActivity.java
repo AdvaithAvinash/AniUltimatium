@@ -33,6 +33,7 @@ import android.widget.FrameLayout;
  */
 public class MainActivity extends Activity {
     private static final String START_URL = "file:///android_asset/index.html";
+    private static final String PLAYER_HOST = "aniultimatium.advaithavinash404.workers.dev";      // the website: only its /player page may replace the app page (Live Sports player, see public/player.html)
     private WebView web;
     private FrameLayout root;
     private View customView;
@@ -77,6 +78,7 @@ public class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;              // pages inside the movie players may navigate freely
                 String u = request.getUrl().toString();
                 if (u.startsWith("file:///android_asset/")) return false;
+                if (isPlayerPage(request.getUrl())) return false;          // the hosted Live Sports player page; Back returns to the app
                 notifyPopup("redirect");                                  // the top page is never allowed to leave the app (ad redirects)
                 return true;
             }
@@ -134,6 +136,16 @@ public class MainActivity extends Activity {
         if (web != null) web.post(new Runnable() { public void run() { web.evaluateJavascript(code, null); } });
     }
 
+    /** Only the website's own /player page may replace the app page (public/player.html: Live Sports players that refuse to load under a file:// page). */
+    private static boolean isPlayerPage(android.net.Uri u) {
+        return "https".equals(u.getScheme()) && PLAYER_HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/player");
+    }
+
+    private boolean onPlayerPage() {
+        String u = web == null ? null : web.getUrl();
+        return u != null && isPlayerPage(android.net.Uri.parse(u));
+    }
+
     private void notifyPopup(String kind) {
         js("window.EA_popup&&window.EA_popup('" + kind + "')");
     }
@@ -158,8 +170,10 @@ public class MainActivity extends Activity {
                 if (e.getAction() == KeyEvent.ACTION_UP && web != null) chrome.onHideCustomView();
                 return true;
             }
-            if (e.getAction() == KeyEvent.ACTION_UP)
-                js("(function(){var e=document.createEvent('Event');e.initEvent('tizenhwkey',true,true);e.keyName='back';document.dispatchEvent(e);})()");
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                if (onPlayerPage() && web.canGoBack()) web.goBack();       // the hosted player page cannot go back to the app page by itself (local file): the shell does it
+                else js("(function(){var e=document.createEvent('Event');e.initEvent('tizenhwkey',true,true);e.keyName='back';document.dispatchEvent(e);})()");
+            }
             return true;
         }
         if (e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {                // game controller: B = Back

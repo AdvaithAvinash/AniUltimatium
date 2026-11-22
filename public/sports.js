@@ -53,13 +53,18 @@
       setSrc: function (v) { if (SP.ORDER.indexOf(v) >= 0) set('ea_sp_src', v); }
     };
   }
-  // Which frame restrictions an embed gets. Matchora's own player refuses to run in a sandboxed frame (checked), so only its validated hosts go without; every other source's player
-  // is sandboxed (no pop-ups, no top-level redirects) unless the viewer turned pop-up blocking off in Settings.
-  var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
-  function frameRules(url, popBlock) { var mt = !!M.safeEmbed(url); return { sandbox: mt || popBlock === false ? '' : SANDBOX, referrer: mt ? 'origin' : 'no-referrer' }; }
+  // Frame rules. NO source's player runs inside a sandboxed frame (each one shows "sandbox not allowed" and stops, found on the TV apps), so no sandbox is ever set on the Sports frame.
+  // Safety comes from the address checks below (https only, a real host name, EmbedSportex only on its own domain, Matchora only on its own hosts), from `allow` being set for that address only,
+  // and from the Android app refusing pop-ups and top-level redirects (MainActivity); a browser's own pop-up blocker applies on the web.
+  var SANDBOX = '';
+  function frameRules(url) { return { sandbox: SANDBOX, referrer: 'origin' }; }                     // players need to see a referrer ("Missing referrer" otherwise)
+  // The TV apps (Samsung .wgt, Android .apk) run from a local file. Players that send "frame-ancestors *" refuse to load under a file:// page and several need a referrer, so on a TV the
+  // feeds are played on the website's own player page (https): the app navigates there and Back returns. On the web (https) the frame is used directly.
+  function onFile(protocol) { return !/^https?:$/.test(protocol); }
+  function playerPage(base, feeds, index, title) { return String(base || '').replace(/\/+$/, '') + '/player.html?f=' + encodeURIComponent(JSON.stringify(feeds)) + '&i=' + index + '&t=' + encodeURIComponent(title || ''); }
   // The address a feed may be opened with, or null: Matchora feeds on Matchora hosts, other sources' feeds as https on a real host (EmbedSportex only on its own domain).
   function embedFor(ev, url) { return ev && ev.src ? SP.safeHttps(url, ev.src === 'ex' ? SP.ES_HOST : null) : M.safeEmbed(url); }
-  var pure = { frameRules: frameRules, embedFor: embedFor, SANDBOX: SANDBOX, initials: initials, hueOf: hueOf, badgeHtml: badgeHtml, cardHtml: cardHtml, createPrefs: createPrefs, esc: esc };
+  var pure = { onFile: onFile, playerPage: playerPage, frameRules: frameRules, embedFor: embedFor, SANDBOX: SANDBOX, initials: initials, hueOf: hueOf, badgeHtml: badgeHtml, cardHtml: cardHtml, createPrefs: createPrefs, esc: esc };
   if (typeof module === 'object' && module.exports) module.exports = pure;
   var EA = root.EA;
   if (!EA || !root.document || !M) return;
@@ -72,7 +77,6 @@
   function P() { return prov[prefs.src()]; }
   function provOf(ev) { return ev.src === 'ss' ? prov.sportsrc : ev.src === 'sc' ? prov.streamcenter : ev.src === 'ex' ? prov.embedsportex : prov.matchora; }
   function repaintSoon() { clearTimeout(repaintT); repaintT = setTimeout(function () { if (active()) paint(); }, 500); }
-  function popBlock() { return store.get('ea_popblock', true) !== false; }
 
   function clock12() { var s = store.get('ea_live_set', {}); return !!(s && s.clock12); }
   function active() { return state.tab === 'sports' && state.view === 'sports' && !root.document.hidden; }
@@ -93,6 +97,7 @@
       S.list = liveOnly ? main.data.events : M.mergeLive(main.data.events, live ? live.data.events.filter(function (e) { return M.inDay(e, day); }) : []);
       S.at = main.at; S.error = main.error || null; S.loading = false; S.first = false;
       paint(); badges.fill(visible().slice(0, 24), repaintSoon);
+      if (S.reopen) { var want = S.reopen, hit = null, k; S.reopen = ''; for (k = 0; k < S.list.length; k++) if (S.list[k].id === want) hit = S.list[k]; if (hit && state.view === 'sports') openSheet(hit); }   // back from the TV player page: the match sheet again
     }, function (e) {
       if (seq !== S.seq) return;
       S.loading = false; S.error = e; S.first = false; if (!S.list.length) S.list = []; paint();
@@ -283,12 +288,13 @@
     var f = S.feeds[i], ev = S.ev; if (!f && i !== -1) return;
     var url = i === -1 ? M.safeEmbed(ev.embed) : embedFor(ev, f.embed);                             // checked again right before it is used
     if (!url) { toast('That player address was not accepted (' + (ev.src ? 'not a safe https address' : 'not on a trusted Matchora host') + '), so it was not opened'); return; }
-    S.fi = i; var fr = embedFrame();
+    S.fi = i;
+    if (onFile(root.location.protocol)) { openPage(ev, i, url); return; }
+    var fr = embedFrame();
     $('spPlayer').className = ''; state.view = 'sportsplay';
-    // Matchora's player refuses to run in a sandboxed frame (checked), so only its validated hosts go without; other sources' players are sandboxed (no pop-ups, no top-level redirects).
-    // The Android app also refuses pop-ups and redirects (MainActivity). The sandbox attribute is set before the address.
-    var rules = frameRules(url, popBlock());
-    if (rules.sandbox) fr.setAttribute('sandbox', rules.sandbox); else fr.removeAttribute('sandbox');
+    // No sandbox on any source's player (they refuse it, see frameRules); the attribute is removed before the address is set, in case an earlier player left one.
+    var rules = frameRules(url);
+    fr.removeAttribute('sandbox');
     fr.setAttribute('referrerpolicy', rules.referrer);
     fr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');                // permissions are granted to the validated address only
     $('spLoad').className = 'sp-load'; $('spLoadTxt').textContent = 'Opening ' + (i === -1 ? 'the player' : f.name) + '…';
@@ -296,11 +302,20 @@
     clearTimeout(loadTimer);
     loadTimer = setTimeout(function () {
       if (state.view !== 'sportsplay') return;
-      if (i !== -1 && f) PEN[f.id] = Date.now() + M.PENALTY_MS;                                                      // only moves it down this list for a few minutes
+      if (i !== -1 && f) PEN[f.id] = Date.now() + M.PENALTY_MS;                                      // only moves it down this list for a few minutes
       $('spLoadTxt').textContent = 'This channel is slow to open. Press ◄ ► for another channel.'; showBar();
     }, 25000);
     fr.src = url;
     paintBar(); showBar();
+  }
+  // TV apps: remember the match, then go to the hosted player page (all of this match's valid feeds, starting with the chosen one).
+  function openPage(ev, i, url) {
+    var list = [], start = 0;
+    if (i === -1) { list.push(['All channels', url]); }
+    else S.feeds.forEach(function (f, n) { var u = embedFor(ev, f.embed); if (u) { if (n === i) start = list.length; list.push([f.name, u]); } });
+    store.set('ea_sp_ret', { id: ev.id, src: prefs.src(), at: Date.now() });
+    toast('Opening the player…');
+    root.location.href = playerPage(EA.apiBase(), list.slice(0, 40), start, ev.away ? ev.home + ' v ' + ev.away : ev.home);
   }
   function paintBar() {
     var ev = S.ev, f = S.fi === -1 ? null : S.feeds[S.fi]; if (!ev) return;
@@ -381,6 +396,12 @@
 
   EA.sports = { show: show, key: onKey, activate: activate, back: back, onFocus: onFocus, afterPlayer: afterPlayer, refresh: refresh,
     _debug: function () { return { S: S, client: client, prefs: prefs }; } };
+  function returned() {                                                                             // came back from the TV player page (a page of the website): open Sports on the same match
+    var ret = store.get('ea_sp_ret', null);
+    if (ret && typeof ret === 'object') { store.set('ea_sp_ret', null); if (ret.id && Date.now() - (ret.at || 0) < 30 * 60000) { S.reopen = String(ret.id); S.dayIdx = 0; EA.showTab('sports', false); if (S.list.length) refresh(false); } }
+  }
+  returned();
+  root.addEventListener('pageshow', function (e) { if (e.persisted) returned(); });                  // the engine kept the page when going back: no reload, same hand-over
   if (EA.paintTabs) EA.paintTabs();                                                                  // the tab exists now
   if (state.tab === 'sports') show(false);                                                          // "Start on: Sports"
 })(typeof window !== 'undefined' ? window : this);

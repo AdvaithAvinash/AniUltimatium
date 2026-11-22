@@ -72,13 +72,13 @@ test('embed and image address checks', () => {
   assert.strictEqual(SP.sportName('football'), 'Soccer'); assert.strictEqual(SP.sportName('race'), 'Motorsport'); assert.strictEqual(SP.sportName('fight'), 'Fight'); assert.strictEqual(SP.sportName('amfootball'), 'American Football');
 });
 
-test('frame rules: Matchora hosts get no sandbox (it refuses one); other sources are sandboxed unless pop-up blocking is off; their feeds need a safe https address', () => {
-  assert.deepStrictEqual(UI.frameRules('https://matchora.pro/embed/channel/1', true), { sandbox: '', referrer: 'origin' });
-  assert.deepStrictEqual(UI.frameRules('https://football77.org/embed/?id=x', true), { sandbox: UI.SANDBOX, referrer: 'no-referrer' });
-  assert.strictEqual(UI.frameRules('https://football77.org/embed/?id=x', false).sandbox, '');
-  assert.ok(!/allow-popups|allow-top-navigation/.test(UI.SANDBOX));
-  assert.strictEqual(UI.embedFor({ src: 'ss' }, 'https://football77.org/e'), 'https://football77.org/e'); assert.strictEqual(UI.embedFor({ src: 'ss' }, 'http://x.example/e'), null);
-  assert.strictEqual(UI.embedFor({ src: 'ex' }, 'https://evil.example/e'), null); assert.strictEqual(UI.embedFor({}, 'https://matchora.pro/embed/channel/1'), 'https://matchora.pro/embed/channel/1'); assert.strictEqual(UI.embedFor({}, 'https://football77.org/e'), null, 'a Matchora match never opens a foreign address');
+test('frame rules: no source gets a sandbox (their players refuse it); every feed still needs a safe address', () => {
+  assert.deepStrictEqual(UI.frameRules('https://matchora.pro/embed/channel/1'), { sandbox: '', referrer: 'origin' });
+  assert.deepStrictEqual(UI.frameRules('https://football77.org/embed/?id=x'), { sandbox: '', referrer: 'origin' }, 'players refuse to start without a referrer');
+  const U = 'https://football77.org/embed/?id=a&s=b'; assert.strictEqual(UI.onFile('file:'), true); assert.strictEqual(UI.onFile('https:'), false); assert.strictEqual(UI.onFile('http:'), false);
+  const pu = UI.playerPage('https://site.example/', [['Stream 1', U], ['Stream 2', U + '2']], 1, 'A v B'); assert.match(pu, /^https:\/\/site\.example\/player\.html\?f=/); assert.match(pu, /&i=1&t=A%20v%20B$/);
+  assert.deepStrictEqual(JSON.parse(decodeURIComponent(/f=([^&]+)/.exec(pu)[1])), [['Stream 1', U], ['Stream 2', U + '2']]);
+  const s = read('public/sports.js'); assert.ok(!/setAttribute\('sandbox'/.test(s), 'the Sports frame never gets a sandbox attribute'); assert.match(s, /fr\.removeAttribute\('sandbox'\)/);
 });
 
 test('providers over a stubbed network: day cut, merge of live, lazy detail, stale on error, one request shared', async () => {
@@ -154,4 +154,36 @@ test('wiring: scripts load in order, source chips and remote keys exist, compat 
   assert.match(s, /fr\.setAttribute\('referrerpolicy', rules\.referrer\)/); assert.ok(!/localStorage|ea_sp_dead/.test(s));
   const strip = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/'(?:\\.|[^'\\\n])*'/g, "''");
   assert.ok(!/=>|`|\blet |\bconst |AbortController|URLSearchParams/.test(strip(read('public/providers.js'))), 'providers.js is ES5');
+});
+
+// ---- TV player page (public/player.html): run its script against a tiny fake DOM
+function runPlayer(search, hostname) {
+  const vm = require('node:vm'), html = read('public/player.html'), js = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  const mkEl = tag => ({ tag, children: [], attrs: {}, style: {}, className: '', textContent: '', appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener() {}, focus() { this.focused = true; } });
+  const doc = { listeners: {}, body: Object.assign(mkEl('body'), { innerHTML: '', removeChild(c) { this.children = this.children.filter(x => x !== c); }, insertBefore(c) { this.children.unshift(c); return c; } }),
+    createElement: mkEl, addEventListener(t, f) { this.listeners[t] = f; } };
+  const calls = { back: 0 }, loc = { search, hostname: hostname || 'site.example', href: '' };
+  vm.runInNewContext(js, { document: doc, location: loc, history: { length: 3, back() { calls.back++; } }, setTimeout() { return 1; }, clearTimeout() {}, decodeURIComponent, JSON, parseInt, RegExp, Array, String, Math, Error });
+  return { doc, loc, calls, frame: () => doc.body.children.find(c => c.tag === 'iframe'), key: (k) => { let pd = false; doc.listeners.keydown({ keyCode: k, preventDefault() { pd = true; } }); return pd; } };
+}
+test('TV player page: frames only safe https addresses, switches channel, Back goes back (and a second Back opens the web version)', () => {
+  const enc = (feeds, i, t) => '?f=' + encodeURIComponent(JSON.stringify(feeds)) + '&i=' + (i || 0) + '&t=' + encodeURIComponent(t || 'A v B');
+  const A = 'https://matchora.pro/embed/channel/1', B = 'https://football77.org/embed/?id=x&source=y';
+  const r = runPlayer(enc([['One', A], ['Two', B], ['Bad', 'http://evil.example/x'], ['Local', 'https://127.0.0.1/x'], ['Self', 'https://site.example/x'], ['JS', 'javascript:alert(1)']], 1));
+  assert.strictEqual(r.frame().src, B, 'starts with the chosen feed'); assert.strictEqual(r.frame().attrs.referrerpolicy, 'origin'); assert.ok(!('sandbox' in r.frame().attrs)); assert.match(r.frame().attrs.allow, /autoplay; fullscreen/);
+  r.key(39); assert.strictEqual(r.frame().src, A, 'Right: next (wraps round; only the 2 valid feeds exist)'); r.key(428); assert.strictEqual(r.frame().src, B); r.key(427); assert.strictEqual(r.frame().src, A);
+  assert.strictEqual(r.key(13), true); assert.strictEqual(r.frame().focused, true, 'OK selects the player');
+  assert.strictEqual(r.key(10009), true); assert.strictEqual(r.calls.back, 1, 'Back leaves through the history'); r.doc.listeners.tizenhwkey({ keyName: 'back' }); r.key(27); assert.strictEqual(r.loc.href, '/', 'if going back does not work, the next Back opens the web version');
+  for (const bad of ['', '?f=nope', '?f=' + encodeURIComponent('[["x","http://a.example/x"]]'), '?f=' + encodeURIComponent('{"a":1}')]) assert.match(runPlayer(bad).doc.body.innerHTML, /not accepted/, bad);
+  assert.strictEqual(runPlayer(enc(Array.from({ length: 60 }, (_, n) => ['c' + n, 'https://p.example/' + n]), 0)).doc.body.children.filter(c => c.tag === 'iframe').length, 1);
+});
+
+test('TV hand-over: the app opens the hosted player page, remembers the match and reopens it on return; the Android shell lets only that page replace the app', () => {
+  const s = read('public/sports.js'), java = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java');
+  assert.match(s, /if \(onFile\(root\.location\.protocol\)\) \{ openPage\(ev, i, url\); return; \}/); assert.match(s, /store\.set\('ea_sp_ret', \{ id: ev\.id, src: prefs\.src\(\), at: Date\.now\(\) \}\)/);
+  assert.match(s, /root\.location\.href = playerPage\(EA\.apiBase\(\), list\.slice\(0, 40\), start,/); assert.match(s, /root\.addEventListener\('pageshow'/); assert.match(s, /S\.reopen = String\(ret\.id\)/); assert.match(s, /if \(hit && state\.view === 'sports'\) openSheet\(hit\)/);
+  assert.match(java, /PLAYER_HOST = "aniultimatium\.advaithavinash404\.workers\.dev"/); assert.match(java, /if \(isPlayerPage\(request\.getUrl\(\)\)\) return false;/);
+  assert.match(java, /"https"\.equals\(u\.getScheme\(\)\) && PLAYER_HOST\.equals\(u\.getHost\(\)\) && u\.getPath\(\) != null && u\.getPath\(\)\.startsWith\("\/player"\)/);
+  assert.match(java, /if \(onPlayerPage\(\) && web\.canGoBack\(\)\) web\.goBack\(\);/); assert.match(java, /notifyPopup\("redirect"\)/, 'every other page is still refused');
+  assert.match(read('tools/build_wgt.py'), /"player\.html"/); assert.ok(read('public/config.xml').includes('<tizen:allow-navigation>*</tizen:allow-navigation>'), 'the Samsung app may open the https page');
 });
