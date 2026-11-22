@@ -1,4 +1,8 @@
+
 # Aniultimatium — free IPTV player (M3U & Xtream), Movie, TV show  and anime app for Samsung Tizen, Android TV and Fire TV
+![Android](https://img.shields.io/badge/Android-Supported-3DDC84?logo=android&logoColor=white)
+![Tizen](https://img.shields.io/badge/Samsung-Tizen-1428A0?logo=samsung&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android-TV-3DDC84?logo=androidtv&logoColor=white)
 
 > **A free, open-source TV app with a fast IPTV player.** Add your own M3U playlist or Xtream login (from your phone, with a QR code), browse 50,000+ channels without the screen freezing,
 > use a TV guide, favorites and fast zapping, and also watch English sub & dub anime, movies and TV shows. Runs on **Samsung Tizen 3.0+ (2017 and newer)**, **Android TV**, **Fire TV** and in any browser.
