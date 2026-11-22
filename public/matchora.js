@@ -51,7 +51,7 @@
   }
   function embedHost(u) { var m = /^https:\/\/([^\/?#]+)/.exec(u || ''); return m ? m[1] : ''; }
   var BADGE_RE = /^https:\/\/(?:[a-z]{2}\.)?matchora\.pro\/img\?k=[A-Za-z0-9_-]{8,600}$/;
-  function safeBadge(u) { return typeof u === 'string' && BADGE_RE.test(u) ? u : ''; }                // team crests are only drawn from Matchora's own image proxy
+  function safeBadge(u) { return typeof u === 'string' && BADGE_RE.test(u) ? u.replace(/^https:\/\/[a-z]{2}\.matchora\.pro/, 'https://matchora.pro') : ''; }       // es.matchora.pro does not answer for many viewers                // team crests are only drawn from Matchora's own image proxy
 
   // ---------------------------------------------------------------- normalising what the API sends
   function normChannel(c) {

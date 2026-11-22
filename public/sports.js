@@ -75,7 +75,7 @@
   var $ = EA.$, el = EA.el, KEY = EA.KEY, state = EA.state, store = EA.store, toast = EA.toast, setFocus = EA.setFocus;
   var prefs = createPrefs(store, onFile(root.location.protocol) ? 'streamcenter' : 'sportsrc'), client = M.createClient(), prov = SP.create({ apiBase: EA.apiBase, matchora: client }), badges = SP.createBadges({ store: store }), PAGE = 48, PEN = {};
   var S = { liveList: [], list: [], days: [], dayIdx: 0, seq: 0, at: 0, error: null, loading: false, shown: PAGE, built: false, ev: null, feeds: [], fi: 0, cands: null, busy: false, retFocus: null, lastRefresh: 0 };
-  var barTimer = null, loadTimer = null, tick = null, repaintT = null;
+  var barTimer = null, loadTimer = null, tick = null, repaintT = null, navToken = 0;
   function P() { return prov[prefs.src()]; }
   function provOf(ev) { return ev.src === 'ss' ? prov.sportsrc : ev.src === 'sc' ? prov.streamcenter : ev.src === 'ex' ? prov.embedsportex : prov.matchora; }
   function repaintSoon() { clearTimeout(repaintT); repaintT = setTimeout(function () { if (active()) paint(); }, 500); }
@@ -143,6 +143,7 @@
     days().forEach(function (d, i) { db.appendChild(chip(esc(d.label) + ' <i>' + esc(d.sub) + '</i>', { a: 'day', v: i }, !liveOnly && S.dayIdx === i)); });
     db.appendChild(chip((prefs.withChannels() ? '✓ ' : '') + 'Only with channels', { a: 'ch' }, prefs.withChannels(), 'sp-chonly'));
     paintStatus();
+    var dg = $('spDiag'); dg.innerHTML = ''; dg.appendChild(mk('button', 'sp-chip focusable', 'Having trouble? Check this TV', { a: 'diag' }));
     var body = $('spBody'); body.innerHTML = '';
     var list = visible();
     if (S.loading && !S.list.length && !S.error) { skeleton(body); }
@@ -186,7 +187,7 @@
   }
   function build() {
     if (S.built) return; S.built = true;
-    var v = $('viewSports'); v.innerHTML = '<div id="spHead"></div><div id="spSrc" class="sp-bar"></div><div id="spSports" class="sp-bar"></div><div id="spLeagues" class="sp-bar"></div><div id="spDays" class="sp-bar sp-days"></div><div id="spBody"></div><div id="spHint">OK open · Red ↻ refresh · Green Live Now · Yellow next source · Blue channels filter · Back to home</div>';
+    var v = $('viewSports'); v.innerHTML = '<div id="spHead"></div><div id="spSrc" class="sp-bar"></div><div id="spSports" class="sp-bar"></div><div id="spLeagues" class="sp-bar"></div><div id="spDays" class="sp-bar sp-days"></div><div id="spBody"></div><div id="spDiag"></div><div id="spHint">OK open · Red ↻ refresh · Green Live Now · Yellow next source · Blue channels filter · Back to home</div>';
     tick = setInterval(onTick, 60000);
   }
   function show(focusContent) {
@@ -219,6 +220,24 @@
     lgs.slice(0, 200).forEach(function (l) { box.appendChild(mk('button', 'sp-row focusable' + (cur === l.name ? ' best' : ''), '<span class="sp-rn">' + esc(l.name) + '</span><span class="sp-rt">' + (l.live ? l.live + ' live' : '') + '</span><span class="sp-rw">' + l.n + (l.n === 1 ? ' match' : ' matches') + '</span>', { a: 'lg', v: l.name })); });
     box.appendChild(mk('button', 'sp-row focusable close', '<span class="sp-rn">◄ Back to matches</span>', { a: 'close' }));
     sheetEl().className = ''; box.scrollTop = 0; var f = box.querySelector('.focusable'); if (f) setFocus(f, true);
+  }
+  // "Check this TV": runs each step Sports needs on THIS device and shows the result, so a failure can be read off the screen
+  function openDiag() {
+    var box = $('spSheetBox'), rows = {};
+    S.retFocus = state.focusEl; S.ev = null; state.view = 'sportssheet'; box.innerHTML = '';
+    box.appendChild(mk('h4', '', 'Check this TV'));
+    function line(id, label, text) { if (!rows[id]) { rows[id] = mk('p', 'sp-sh-note', ''); box.insertBefore(rows[id], box.lastChild); } rows[id].textContent = label + ': ' + text; }
+    box.appendChild(mk('button', 'sp-row focusable close', '<span class="sp-rn">◄ Back to matches</span>', { a: 'close' }));
+    sheetEl().className = ''; var f0 = box.querySelector('.focusable'); if (f0) setFocus(f0, true);
+    var ua = String(root.navigator.userAgent), cm = /Chrom(?:e|ium)\/(\d+)/.exec(ua), nat = root.AniNative;
+    line('d1', 'Device', (/Tizen/.test(ua) ? 'Samsung Tizen' : nat ? 'Android app' : 'browser') + ', engine Chrome ' + (cm ? cm[1] : '?') + ', page ' + root.location.protocol + ', screen ' + root.innerWidth + 'x' + root.innerHeight);
+    line('d2', 'Click inside players', nat && nat.tap ? 'yes (Android pointer tap)' : 'no (only a Magic Remote pointer can click inside a player)');
+    line('d3', 'Server', EA.apiBase());
+    function test(id, label, fn) { line(id, label, 'checking…'); var t0 = Date.now(); fn().then(function (n) { line(id, label, 'OK' + (n != null ? ' (' + n + ')' : '') + ' ' + (Date.now() - t0) + ' ms'); }, function (e) { line(id, label, 'FAILED — ' + ((e && e.message) || e)); }); }
+    var live = function (p) { return function () { return p.live({ force: true }).then(function (r) { return r.data.events.length + ' live'; }); }; };
+    test('t1', 'Matchora list', live(prov.matchora)); test('t2', 'StreamCenter list', live(prov.streamcenter)); test('t3', 'EmbedSportex list', live(prov.embedsportex)); test('t4', 'SportSRC list (through the server)', live(prov.sportsrc));
+    test('t5', 'Hosted player page', function () { return root.fetch(EA.apiBase() + '/player.html', { mode: 'no-cors' }).then(function () { return null; }); });
+    test('t6', 'Matchora player host', function () { return root.fetch('https://matchora.pro/embed/channel/1', { mode: 'no-cors' }).then(function () { return null; }); });
   }
   function loadStreams(ev, force) {                                                                  // fresh channels (and dead flags) for this one match; lazy sources only list streams now
     if (ev.src === 'ex') return;
@@ -308,7 +327,7 @@
     var url = i === -1 ? M.safeEmbed(ev.embed) : embedFor(ev, f.embed);                             // checked again right before it is used
     if (!url) { toast('That player address was not accepted (' + (ev.src ? 'not a safe https address' : 'not on a trusted Matchora host') + '), so it was not opened'); return; }
     S.fi = i;
-    if (onFile(root.location.protocol)) { openPage(ev, i, url); return; }
+    if (onFile(root.location.protocol) && !S.noPage) { openPage(ev, i, url); return; }
     var fr = embedFrame();
     $('spPlayer').className = ''; state.view = 'sportsplay';
     // No sandbox on any source's player (they refuse it, see frameRules); the attribute is removed before the address is set, in case an earlier player left one.
@@ -334,7 +353,13 @@
     else S.feeds.forEach(function (f, n) { var u = embedFor(ev, f.embed); if (u) { if (n === i) start = list.length; list.push([f.name, u]); } });
     store.set('ea_sp_ret', { id: ev.id, src: prefs.src(), at: Date.now() });
     toast('Opening the player…');
+    var token = ++navToken;
     root.location.href = playerPage(EA.apiBase(), list.slice(0, 40), start, ev.away ? ev.home + ' v ' + ev.away : ev.home);
+    setTimeout(function () {                                                                         // still here: this TV refused to open the player page. Use the in-app frame instead.
+      if (token !== navToken || !root.document.body.contains($('spSheet'))) return;
+      store.set('ea_sp_ret', null); toast('The player page could not be opened here — playing inside the app');
+      S.noPage = true; playFeed(i);
+    }, 4000);
   }
   function paintBar() {
     var ev = S.ev, f = S.fi === -1 ? null : S.feeds[S.fi]; if (!ev) return;
@@ -363,6 +388,7 @@
       case 'day': prefs.setLiveOnly(false); S.dayIdx = d.v; S.shown = PAGE; S.list = []; S.at = 0; S.loading = true; paint(); refresh(false); break;
       case 'lg': prefs.setLeague(d.v); S.shown = PAGE; if (state.view === 'sportssheet') closeSheet(); paint(); break;
       case 'lgmore': openLeagues(); break;
+      case 'diag': openDiag(); break;
       case 'ch': prefs.setWithChannels(!prefs.withChannels()); S.shown = PAGE; paint(); break;
       case 'more': S.shown += PAGE; paint(); break;
       case 'card': openSheet(e.__ev); break;
