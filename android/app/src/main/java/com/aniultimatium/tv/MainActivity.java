@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.webkit.WebResourceResponse;
 import android.view.MotionEvent;
@@ -37,6 +38,7 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private static final String START_URL = "file:///android_asset/index.html";
     private static final String PLAYER_HOST = "aniultimatium.advaithavinash404.workers.dev";      // the website: only its /player page may replace the app page (Live Sports player, see public/player.html)
+    private volatile boolean adBlockOn;                                // viewer's choice on the player page (default off: some players wait for their own ads and then fail)
     private volatile boolean playerShown;                              // the hosted player page is the current page (read on WebView's network thread)
     private WebView web;
     private FrameLayout root;
@@ -52,6 +54,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
 
+        adBlockOn = getSharedPreferences("aniu", MODE_PRIVATE).getBoolean("adblock", false);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0B0B12"));
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -84,7 +87,7 @@ public class MainActivity extends Activity {
             /** On the hosted player page only: requests to the pop-under / ad networks the stream players load are answered with nothing (the page and the stream are untouched). */
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (playerShown && isAdHost(request.getUrl().getHost()))
+                if (playerShown && adBlockOn && isAdHost(request.getUrl().getHost()))
                     return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
                 return null;
             }
@@ -303,16 +306,21 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() {
                 if (web == null || !onPlayerPage() || x < 0 || y < 0 || x > web.getWidth() || y > web.getHeight()) return;
                 long t = SystemClock.uptimeMillis();
+                web.requestFocus();
                 MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+                d.setSource(InputDevice.SOURCE_TOUCHSCREEN);                  // without a source WebView may ignore the touch
                 web.dispatchTouchEvent(d); d.recycle();
                 final float fx = x, fy = y, down = t;
                 web.postDelayed(new Runnable() { public void run() {
                     MotionEvent u = MotionEvent.obtain((long) down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, fx, fy, 0);
+                    u.setSource(InputDevice.SOURCE_TOUCHSCREEN);
                     if (web != null) web.dispatchTouchEvent(u);
                     u.recycle();
                 } }, 70);
             } });
         }
+        @JavascriptInterface public boolean adBlock() { return adBlockOn; }
+        @JavascriptInterface public void setAdBlock(boolean on) { adBlockOn = on; getSharedPreferences("aniu", MODE_PRIVATE).edit().putBoolean("adblock", on).apply(); }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 }
