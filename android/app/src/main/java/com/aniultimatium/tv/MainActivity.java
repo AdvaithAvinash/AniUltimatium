@@ -171,6 +171,15 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /** One finger on the touch screen, with full pointer properties (a bare MotionEvent can be ignored by WebView, most of all on TV boxes without a touch screen). */
+    private static MotionEvent touch(int action, long downTime, long eventTime, float x, float y) {
+        MotionEvent.PointerProperties[] pp = new MotionEvent.PointerProperties[] { new MotionEvent.PointerProperties() };
+        pp[0].id = 0; pp[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords[] pc = new MotionEvent.PointerCoords[] { new MotionEvent.PointerCoords() };
+        pc[0].x = x; pc[0].y = y; pc[0].pressure = action == MotionEvent.ACTION_UP ? 0f : 1f; pc[0].size = 1f;
+        return MotionEvent.obtain(downTime, eventTime, action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+    }
+
     private boolean onPlayerPage() {
         String u = web == null ? null : web.getUrl();
         return u != null && isPlayerPage(android.net.Uri.parse(u));
@@ -301,23 +310,24 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
-        /** A real tap at (x, y) in view pixels: the player page's pointer clicks inside a player frame with it (JavaScript cannot click inside another site's frame). Only while the hosted player page is shown. */
-        @JavascriptInterface public void tap(final float x, final float y) {
+        /** A real tap at (x, y) in view pixels: the player page's pointer clicks inside a player frame with it (JavaScript cannot click inside another site's frame). Only while the hosted player page is shown.
+         *  Returns false when nothing was sent, so the page can say so. */
+        @JavascriptInterface public boolean tap(final float x, final float y) {
+            if (web == null || !playerShown) return false;
             runOnUiThread(new Runnable() { public void run() {
                 if (web == null || !onPlayerPage() || x < 0 || y < 0 || x > web.getWidth() || y > web.getHeight()) return;
-                long t = SystemClock.uptimeMillis();
+                final long down = SystemClock.uptimeMillis();
                 web.requestFocus();
-                MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
-                d.setSource(InputDevice.SOURCE_TOUCHSCREEN);                  // without a source WebView may ignore the touch
+                MotionEvent d = touch(MotionEvent.ACTION_DOWN, down, down, x, y);
                 web.dispatchTouchEvent(d); d.recycle();
-                final float fx = x, fy = y, down = t;
+                final float fx = x, fy = y;
                 web.postDelayed(new Runnable() { public void run() {
-                    MotionEvent u = MotionEvent.obtain((long) down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, fx, fy, 0);
-                    u.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                    if (web != null) web.dispatchTouchEvent(u);
-                    u.recycle();
-                } }, 70);
+                    if (web == null) return;
+                    MotionEvent u = touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), fx, fy);
+                    web.dispatchTouchEvent(u); u.recycle();
+                } }, 90);
             } });
+            return true;
         }
         @JavascriptInterface public boolean adBlock() { return adBlockOn; }
         @JavascriptInterface public void setAdBlock(boolean on) { adBlockOn = on; getSharedPreferences("aniu", MODE_PRIVATE).edit().putBoolean("adblock", on).apply(); }
