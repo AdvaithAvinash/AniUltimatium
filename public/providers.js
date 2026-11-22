@@ -144,12 +144,12 @@
 
     P.matchora = (function () {
       var c = env.matchora || M.createClient({ fetch: env.fetch, now: env.now, timeout: env.timeout, retryDelay: env.retryDelay, wait: env.wait });
-      return { id: 'matchora', name: 'Matchora', note: 'All sports · channels listed', embedTrust: 'matchora', client: c,
+      return { id: 'matchora', name: 'Matchora', note: 'All sports · channels listed · pop-up ads are common', embedTrust: 'matchora', client: c,
         live: function (o) { return c.live(o); }, day: function (d, o) { return c.day(d, o); },
         event: function (ev, o) { return c.event(ev.id, o).then(function (r) { return wrap(r, r.data); }); } };
     })();
 
-    P.sportsrc = { id: 'sportsrc', name: 'SportSRC', note: 'Football · needs the app server', embedTrust: 'provider',
+    P.sportsrc = { id: 'sportsrc', name: 'SportSRC', note: 'Football · needs the app server · few pop-ups', embedTrust: 'provider',
       live: function (o) { return ssF.get('ss:live', ssUrl('type=matches&sport=football&status=inprogress'), TTL.ss_live, o && o.force, ssParse).then(function (r) { return wrap(r, r.data); }); },
       day: function (day, o) {
         return Promise.all(day.utc.map(function (k) { return ssF.get('ss:day:' + k, ssUrl('type=matches&sport=football&date=' + k), TTL.ss_day, o && o.force, ssParse); })).then(function (rs) {
@@ -164,7 +164,7 @@
 
     function scAll(o) { return scF.get('sc:all', SC + '/api/matches/all', TTL.sc_all, o && o.force, function (d) { return listOf(d); }); }
     function scLive(o) { return scF.get('sc:live', SC + '/api/matches/live', TTL.sc_live, o && o.force, function (d) { return listOf(d); }); }
-    P.streamcenter = { id: 'streamcenter', name: 'StreamCenter', note: 'All sports · streams found when you open a match', embedTrust: 'provider',
+    P.streamcenter = { id: 'streamcenter', name: 'StreamCenter', note: 'All sports · streams found when you open a match · few pop-ups', embedTrust: 'provider',
       live: function (o) { return scLive(o).then(function (r) { var ids = {}; r.data.forEach(function (m) { if (m && m.id) ids[m.id] = 1; }); return wrap(r, scParse(r.data, ids)); }); },
       day: function (day, o) {
         return Promise.all([scAll(o), scLive(o).then(function (r) { return r; }, function () { return { data: [], at: 0 }; })]).then(function (rs) {
@@ -189,7 +189,7 @@
       } };
 
     function esAll(o) { return esF.get('es:all', 'https://api.esportex.site/api/streams', TTL.es, o && o.force, function (d) { return esParse(d, now()); }); }
-    P.embedsportex = { id: 'embedsportex', name: 'EmbedSportex', note: 'Football, basketball, racing... · iframe servers listed', embedTrust: 'provider',
+    P.embedsportex = { id: 'embedsportex', name: 'EmbedSportex', note: 'Football, basketball, racing... · pop-up ads are common', embedTrust: 'provider',
       live: function (o) { return esAll(o).then(function (r) { return wrap(r, { events: r.data.events.filter(function (e) { return e.live; }), skipped: r.data.skipped }); }); },
       day: function (day, o) { return esAll(o).then(function (r) { return wrap(r, { events: r.data.events.filter(function (e) { return M.inDay(e, day); }), skipped: r.data.skipped }); }); },
       event: function (ev) { return Promise.resolve({ data: ev, at: now(), cached: true, stale: false, error: null }); } };      // its servers are listed with the match: nothing to look up

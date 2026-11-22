@@ -51,7 +51,7 @@
       setWithChannels: function (b) { set('ea_sp_ch', !!b); },
       league: function () { var s = get('ea_sp_league', 'all'); return typeof s === 'string' && s.length < 90 ? s : 'all'; },
       setLeague: function (s) { set('ea_sp_league', s || 'all'); },
-      src: function () { var v = get('ea_sp_src', 'matchora'); return SP.ORDER.indexOf(v) >= 0 ? v : 'matchora'; },
+      src: function () { var v = get('ea_sp_src', 'sportsrc'); return SP.ORDER.indexOf(v) >= 0 ? v : 'sportsrc'; },
       setSrc: function (v) { if (SP.ORDER.indexOf(v) >= 0) set('ea_sp_src', v); }
     };
   }
