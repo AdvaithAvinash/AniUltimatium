@@ -125,6 +125,7 @@ test('TheSportsDB badges: found by name, remembered, only accepted when the team
 test('source choice is saved and validated; matches from other sources are kept in the same shape and filters', () => {
   const mem = {}, store = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } }; let p = UI.createPrefs(store);
   assert.strictEqual(p.src(), 'sportsrc', 'new installs start on the source with the fewest pop-ups'); p.setSrc('streamcenter'); p = UI.createPrefs(store); assert.strictEqual(p.src(), 'streamcenter'); p.setSrc('evil'); assert.strictEqual(p.src(), 'streamcenter'); mem.ea_sp_src = 'x'; assert.strictEqual(UI.createPrefs(store).src(), 'sportsrc');
+  assert.strictEqual(UI.createPrefs({ get: (k, d) => d, set() {} }, 'streamcenter').src(), 'streamcenter', 'on a TV (no click possible on every remote) the app starts on the source that needs no click'); assert.strictEqual(UI.createPrefs({ get: (k, d) => d, set() {} }, 'nope').src(), 'sportsrc');
   p.setSport('Soccer'); const ev = SP.parse.sportsrc(fx('sportsrc_live.json')).events.concat(SP.parse.streamcenter(fx('streamcenter_matches.json'), {}).events);
   const fl = M.applyFilters(ev, { sport: M.effectiveSport(p.sport(), M.sportsOf(ev)), withChannels: true }); assert.ok(fl.length && fl.every(e => e.sport === 'Soccer' && M.hasFeeds(e)), 'the saved sport filter applies to every source');
   assert.match(UI.cardHtml(ev[0], NOW, false), /Streams available/); assert.match(UI.cardHtml(ev[0], NOW, false), /LIVE <em>2nd half<\/em>/);
@@ -231,4 +232,9 @@ test('Android shell blocks the pop-under / ad networks the players load, on the 
   const list = /AD_HOSTS = \{([\s\S]*?)\};/.exec(java)[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1));
   for (const h of ['clearonclick.com', 'tonicgoverness.com', 'omg10.com', 'adsco.re', 'xadsmart.com']) assert.ok(list.includes(h), h + ' (seen in the players)');
   for (const keep of ['histats.com', 'googlesyndication.com', 'matchora.pro', 'football77.org', 'esportex.site', 'streamec.st', 'hls.embedsrc.cfd']) assert.ok(!list.some(a => keep === a || keep.endsWith('.' + a)), keep + ' must not be blocked');
+});
+
+test('TV default source and the click note', () => {
+  const s = read('public/sports.js'); assert.match(s, /createPrefs\(store, onFile\(root\.location\.protocol\) \? 'streamcenter' : 'sportsrc'\)/); assert.match(s, /starts only after a click on its play button/);
+  assert.match(read('public/providers.js'), /its player starts only after a click/);
 });

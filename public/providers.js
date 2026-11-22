@@ -149,7 +149,7 @@
         event: function (ev, o) { return c.event(ev.id, o).then(function (r) { return wrap(r, r.data); }); } };
     })();
 
-    P.sportsrc = { id: 'sportsrc', name: 'SportSRC', note: 'Football · needs the app server · few pop-ups', embedTrust: 'provider',
+    P.sportsrc = { id: 'sportsrc', name: 'SportSRC', note: 'Football · its player starts only after a click · few pop-ups', embedTrust: 'provider',
       live: function (o) { return ssF.get('ss:live', ssUrl('type=matches&sport=football&status=inprogress'), TTL.ss_live, o && o.force, ssParse).then(function (r) { return wrap(r, r.data); }); },
       day: function (day, o) {
         return Promise.all(day.utc.map(function (k) { return ssF.get('ss:day:' + k, ssUrl('type=matches&sport=football&date=' + k), TTL.ss_day, o && o.force, ssParse); })).then(function (rs) {
