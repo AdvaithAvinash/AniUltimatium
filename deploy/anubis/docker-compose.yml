@@ -1,0 +1,29 @@
+# Anubis + Caddy in front of the AniUltimatium Worker. See docs/ANUBIS.md.   Usage:  cp .env.example .env  (fill it in)  &&  docker compose up -d
+services:
+  anubis:
+    image: ghcr.io/techarohq/anubis:latest
+    restart: unless-stopped
+    environment:
+      BIND: ":8923"
+      TARGET: "${ORIGIN_URL}"                       # the Worker, e.g. https://aniultimatium.advaithavinash404.workers.dev
+      TARGET_HOST: "${ORIGIN_HOST}"                 # its host name, sent as the Host header
+      TARGET_SNI: "auto"                            # TLS name for the HTTPS origin
+      DIFFICULTY: "4"
+      COOKIE_DOMAIN: "${COOKIE_DOMAIN}"             # your registered domain, e.g. example.com
+      ED25519_PRIVATE_KEY_HEX: "${ED25519_PRIVATE_KEY_HEX}"
+      POLICY_FNAME: /data/cfg/botPolicies.yaml
+    volumes:
+      - ./botPolicies.yaml:/data/cfg/botPolicies.yaml:ro
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [anubis]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: "${DOMAIN}"
+      ANUBIS_SECRET: "${ANUBIS_SECRET}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:

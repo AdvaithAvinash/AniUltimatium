@@ -80,3 +80,10 @@ test('Player upgrade: cross-browser fullscreen, Safari native HLS, mute / speed 
   assert.match(css, /\.pbtn\.hf\{/); assert.match(main, /if \(!video\.paused && !\(state\.hudIdx >= 0\)\) hud\(false\)/, 'the bar stays while a button is focused');
   for (const k of ['k === 74', 'k === 76', 'k === 188', 'k === 190', 'k === 84']) assert.ok(main.includes(k), k);
 });
+
+test('Subtitle layers (beta): the front layer (AniUltimatium\'s) can be removed in hosted players; saved; off by default', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
+  assert.match(main, /label: 'Subtitle layers \(beta\)'/); assert.match(main, /store\.get\('ea_ovl_off', false\) === true/); assert.match(main, /store\.set\('ea_ovl_off', state\.hideOv\)/);
+  assert.match(main, /\|\| hideOverlay\(\)\) \{ if \(box\.textContent\) box\.textContent = ''; return; \}/, 'the overlay is cleared and not drawn while removed');
+  assert.match(main, /function menuRows\(\) \{[\s\S]{0,120}var rows = menuRows0\(\);[\s\S]{0,260}rows\.splice\(at, 0, layerRow\(\)\)/, 'the row is in the hosted-player menu, after Subtitles');
+});

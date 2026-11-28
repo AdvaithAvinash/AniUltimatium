@@ -1,0 +1,7 @@
+# TLS terminator: visitors -> Caddy -> Anubis -> the Worker. Caddy stamps every request with the shared secret (overwriting anything the visitor sent),
+# which the Worker's guard (worker/guard.mjs) checks before it serves the website's pages.
+{$DOMAIN} {
+	reverse_proxy anubis:8923 {
+		header_up X-Anubis-Secret {$ANUBIS_SECRET}
+	}
+}
