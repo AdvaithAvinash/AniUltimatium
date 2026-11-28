@@ -19,6 +19,7 @@ try {
 const accounts = require('../lib/accounts');
 const movies = require('../lib/movies');
 const cinemeta = require('../lib/cinemeta');
+const extras = require('../lib/extras');
 const addons = require('../lib/addons');
 const lite = require('../lib/lite');
 const sportsrc = require('../lib/sportsrc');
@@ -494,12 +495,12 @@ function finish(r, origin) {
 
 // Intro / outro timestamps (AniSkip, keyed by MyAnimeList id)
 async function skipTimes(mal, ep) {
-  if (!mal) return { op: null, ed: null };
+  if (!mal) return { op: null, ed: null, recap: null };
   try {
-    const d = await fetchJson(`https://api.aniskip.com/v2/skip-times/${encodeURIComponent(mal)}/${encodeURIComponent(ep)}?types=op&types=ed&episodeLength=0`, {}, 8000);
+    const d = await fetchJson(`https://api.aniskip.com/v2/skip-times/${encodeURIComponent(mal)}/${encodeURIComponent(ep)}?types=op&types=ed&types=recap&types=mixed-op&types=mixed-ed&episodeLength=0`, {}, 8000);
     const pick = t => { const x = (d.results || []).find(r => r.skipType === t); return x ? { start: x.interval.startTime, end: x.interval.endTime } : null; };
-    return { op: pick('op'), ed: pick('ed') };
-  } catch (e) { return { op: null, ed: null }; }
+    return { op: pick('op') || pick('mixed-op'), ed: pick('ed') || pick('mixed-ed'), recap: pick('recap') };
+  } catch (e) { return { op: null, ed: null, recap: null }; }
 }
 
 // English OpenSubtitles candidates (proxied + converted to WebVTT). Movie: ?imdb=tt..  Episode: ?imdb=tt..&season=1&episode=3  Anime: ?anilist=ID&ep=N
@@ -710,6 +711,9 @@ async function handle(req, res) {
       case 'movies_search':
         if (!q.q) return send(res, 400, { error: 'q required' }, 'no-store');
         return send(res, 200, { results: await cinemeta.search(q.q, q.type) }, 's-maxage=600');
+      case 'title_extra':                                  // cast, trailers and fanart.tv artwork for one movie page (?id=tt..&type=movie|series)
+        if (!/^tt\d{5,10}$/.test(q.id || '')) return send(res, 400, { error: 'id required' }, 'no-store');
+        return send(res, 200, await turbo.cached('tx:' + q.id + (q.type || ''), 12 * 3600 * 1000, () => extras.titleExtra(q.id, q.type, process.env.FANART_KEY || '')), 's-maxage=43200');
       case 'tv_meta':
         if (!/^tt\d+$/.test(q.id || '')) return send(res, 400, { error: 'id required' }, 'no-store');
         return send(res, 200, await turbo.cached('tvm:' + q.id, 6 * 3600 * 1000, () => cinemeta.seriesMeta(q.id)), 's-maxage=21600');

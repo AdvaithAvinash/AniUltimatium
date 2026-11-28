@@ -1195,6 +1195,46 @@ body.ed-lite #player[data-kind=movie] [data-act=sources]{display:inline-block}
 body.ui-modern #nav{top:var(--bar)}
 body.ui-cine #nav{top:calc(1.3rem + var(--bar))}
 .view{top:var(--bar)}
+/* ===== v1.33 polish: labelled top bar, title logos, cast row, trailer, smoother motion (Modern and Cinematic looks only; Classic stays as light as before) ===== */
+body.ui-cine .tab[data-tab="home"] .tl,body.ui-cine .tab[data-tab="movies"] .tl,body.ui-cine .tab[data-tab="tv"] .tl,body.ui-cine .tab[data-tab="live"] .tl,body.ui-cine .tab[data-tab="sports"] .tl{display:inline;margin-left:.55rem;font-size:1.02rem}
+body.ui-cine .tab[data-tab="home"] svg.ic,body.ui-cine .tab[data-tab="movies"] svg.ic,body.ui-cine .tab[data-tab="tv"] svg.ic,body.ui-cine .tab[data-tab="live"] svg.ic,body.ui-cine .tab[data-tab="sports"] svg.ic{display:none}
+body.ui-cine .tab[data-tab="home"],body.ui-cine .tab[data-tab="movies"],body.ui-cine .tab[data-tab="tv"],body.ui-cine .tab[data-tab="live"],body.ui-cine .tab[data-tab="sports"]{padding:.6rem 1.15rem}
+body.ui-cine .tab[data-tab="dream"],body.ui-cine .tab[data-tab="schedule"],body.ui-cine .tab[data-tab="games"],body.ui-cine .tab[data-tab="direct"],body.ui-cine .tab[data-tab="search"],body.ui-cine .tab[data-tab="list"],body.ui-cine .tab[data-tab="history"],body.ui-cine .tab[data-tab="account"],body.ui-cine .tab[data-tab="settings"]{padding:.6rem .7rem;color:#8e8e9a}
+body.ui-cine .tab[data-tab="dream"]{margin-left:.5rem;position:relative}
+body.ui-cine .tab[data-tab="dream"]:before{content:"";position:absolute;left:-.35rem;top:22%;height:56%;width:.07rem;background:rgba(255,255,255,.18);display:block}
+body.ui-cine .tab{-webkit-transition:background .22s,color .22s,-webkit-transform .22s;transition:background .22s,color .22s,transform .22s}
+#heroLogo,#dLogo{display:block;max-width:26rem;max-height:8.5rem;width:auto;height:auto;margin:0 0 1rem;-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 .3rem 1.1rem rgba(0,0,0,.65));filter:drop-shadow(0 .3rem 1.1rem rgba(0,0,0,.65));-webkit-animation:logoin .5s both;animation:logoin .5s both}
+#dCast{margin:1.1rem 0 .3rem;max-width:62rem}
+#dCast .cast-h{font-size:1.15rem;font-weight:700;margin-bottom:.6rem;color:#f2f2f6}
+#dCast .cast-h span{margin-left:.8rem;font-weight:500;font-size:.9rem;color:#8e8e9a}
+#dCast .cast-row{display:-webkit-flex;display:flex;gap:1rem;overflow-x:auto;padding:.2rem 0 .5rem}
+#dCast .cast-row::-webkit-scrollbar{display:none}
+#dCast .cast-p{flex:none;width:5.6rem;text-align:center}
+#dCast .cast-p i{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;width:4.2rem;height:4.2rem;margin:0 auto .4rem;border-radius:50%;background:#26262d;color:#c9c9d3;font-style:normal;font-weight:700;font-size:1.1rem;border:.08rem solid rgba(255,255,255,.08)}
+#dCast .cast-p b{display:block;font-weight:500;font-size:.82rem;line-height:1.25;color:#b9b9c4}
+#trailer{position:fixed;left:0;top:0;right:0;bottom:0;z-index:850;background:rgba(0,0,0,.94);-webkit-animation:fadein .25s both;animation:fadein .25s both}
+#trailerBox{position:absolute;left:10vw;top:7vh;width:80vw}
+#trailerBox:before{content:"";display:block;padding-top:56.25%}
+#trailerFrame{position:absolute;left:0;top:0;width:100%;height:100%;border:0;border-radius:1rem;background:#000}
+#trailerClose{position:absolute;left:50%;bottom:-4.4rem;-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+@-webkit-keyframes logoin{from{opacity:0;-webkit-transform:translateY(10px)}to{opacity:1;-webkit-transform:none}}
+@keyframes logoin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@-webkit-keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@-webkit-keyframes risein{from{opacity:0;-webkit-transform:translateY(16px)}to{opacity:1;-webkit-transform:none}}
+@keyframes risein{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@-webkit-keyframes sheetin{from{opacity:0;-webkit-transform:translateY(28px) scale(.985)}to{opacity:1;-webkit-transform:none}}
+@keyframes sheetin{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
+body.ui-modern .view:not(.hidden){-webkit-animation:fadein .35s both;animation:fadein .35s both}
+body.ui-modern .row{-webkit-animation:risein .55s cubic-bezier(.2,.8,.2,1) both;animation:risein .55s cubic-bezier(.2,.8,.2,1) both}
+body.ui-modern .row:nth-child(2){-webkit-animation-delay:.05s;animation-delay:.05s}body.ui-modern .row:nth-child(3){-webkit-animation-delay:.1s;animation-delay:.1s}body.ui-modern .row:nth-child(n+4){-webkit-animation-delay:.14s;animation-delay:.14s}
+body.ui-modern #detail:not(.hidden){-webkit-animation:sheetin .42s cubic-bezier(.2,.8,.2,1) both;animation:sheetin .42s cubic-bezier(.2,.8,.2,1) both}
+body.ui-modern .card{-webkit-transition:-webkit-transform .28s cubic-bezier(.2,.8,.2,1);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+body.ui-modern .card .poster{-webkit-transition:box-shadow .28s;transition:box-shadow .28s}
+body.ui-modern .btn{-webkit-transition:background .2s,color .2s,box-shadow .25s,-webkit-transform .22s cubic-bezier(.2,.8,.2,1);transition:background .2s,color .2s,box-shadow .25s,transform .22s cubic-bezier(.2,.8,.2,1)}
+body.ui-modern #heroBg{-webkit-transition:opacity .6s;transition:opacity .6s}
+body.desktop.ui-modern .view,body.desktop.ui-modern #dScroll,body.desktop.ui-modern .row .rail{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){body.ui-modern *,#trailer,#heroLogo,#dLogo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important}body.desktop.ui-modern .view{scroll-behavior:auto}}
 /* ===== Old-engine compatibility (generated by tools/gen_compat_css.py) ===== */
 /* index.html adds html.nogap / .nogrid / .noar when the browser lacks flex gap, CSS grid or aspect-ratio */
 .nogap #nav>*+*{margin-left:1.6rem}
@@ -1243,6 +1283,7 @@ body.ui-cine #nav{top:calc(1.3rem + var(--bar))}
 .nogap body.ui-cine #tabs>*+*{margin-left:.15rem}
 .nogap body.ui-cine #heroMeta>*+*{margin-left:0}
 .nogap body.ui-cine #heroDots>*+*{margin-left:.55rem}
+.nogap #dCast .cast-row>*+*{margin-left:1rem}
 @media (max-width:820px){.nogap #nav>*+*{margin-left:1rem}}
 .noar .poster{height:0;padding-top:150%}
 .noar .poster img{position:absolute;top:0;left:0}

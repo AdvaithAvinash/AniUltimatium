@@ -74,3 +74,18 @@ test('Browser check (worker/challenge.mjs): inactive without CHALLENGE_SECRET; g
   assert.strictEqual((await challenge(rq('/', { headers: { cookie: 'au_pass=9999999999.' + 'b'.repeat(32) } }), env)).status, 200, 'forged cookie refused');
   assert.match(read('worker/index.js'), /const checked = await challenge\(request, env\);[^\n]*\n\s+if \(checked\) return checked;/);
 });
+
+test('v1.33: Embed.su and MoviesAPI servers, title_extra (cast, trailers, fanart logo), cast row, trailer, skip recap, smoother motion', async () => {
+  const main = read('public/main.js'), css = read('public/styles.css'), api = read('api/index.js'), html = read('public/index.html'), src = read('lib/movies.js'), ex = read('lib/extras.js');
+  assert.match(src, /key: 'embedsu', name: 'Embed\.su', url: id => `https:\/\/embed\.su\/embed\/movie\/\$\{id\}`/); assert.match(src, /key: 'moviesapi', name: 'MoviesAPI', url: id => `https:\/\/moviesapi\.club\/movie\/\$\{id\}`/);
+  assert.match(src, /embed\.su\/embed\/tv\/\$\{id\}\/\$\{o\.s\}\/\$\{o\.e\}/); assert.match(src, /moviesapi\.club\/tv\/\$\{id\}-\$\{o\.s\}-\$\{o\.e\}/);
+  assert.ok(src.indexOf("key: 'vidsrcsu'") < src.indexOf("key: 'embedsu'") && src.indexOf("key: 'embedsu'") < src.indexOf("key: 'vidlink'"), 'last in Auto, before the optional one');
+  assert.match(main, /\['embedsu', 'Zenith', 'embed\.su'\], \['moviesapi', 'Nova', 'moviesapi\.club'\]/); assert.match(main, /\|embedsu\|moviesapi\|vidlink\)\$/);
+  const { titleExtra } = require('../lib/extras.js'); await assert.rejects(() => titleExtra('bad', 'movie', ''));
+  assert.match(api, /case 'title_extra':[\s\S]{0,400}process\.env\.FANART_KEY/); assert.ok(!/['"`][0-9a-f]{32}['"`]/i.test(api + ex + main), 'no API key is written in the code');
+  assert.match(ex, /assets\\\.fanart\\\.tv/, 'only fanart.tv image hosts are accepted');
+  for (const id of ['dLogo', 'dCast', 'dTrailer', 'trailer', 'trailerFrame', 'trailerClose', 'heroLogo']) assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(main, /if \(state\.trailerOn\) \{ closeTrailer\(\); return; \}/); assert.match(main, /youtube-nocookie\.com\/embed\//);
+  assert.match(main, /sk\.recap && t >= sk\.recap\.start - 1/); assert.match(api, /types=recap&types=mixed-op&types=mixed-ed/);
+  assert.match(css, /body\.ui-modern \.row\{-webkit-animation:risein/); assert.match(css, /prefers-reduced-motion:reduce/); assert.match(css, /body\.desktop\.ui-modern \.view[^{]*\{scroll-behavior:smooth\}/);
+});
