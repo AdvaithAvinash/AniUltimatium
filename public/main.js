@@ -648,10 +648,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
 
   // ======================= Tabs =======================
-  var VIEW_OF = { home: 'viewHome', movies: 'viewHome', tv: 'viewHome', live: 'viewLive', sports: 'viewSports', schedule: 'viewSchedule', games: 'viewGames', direct: 'viewDirect', search: 'viewSearch', list: 'viewList', history: 'viewHistory', account: 'viewAccount', settings: 'viewSettings' };
-  var TAB_ICON = { home: 'home', movies: 'film', tv: 'tv', live: 'live', sports: 'sports', schedule: 'cal', games: 'game', direct: 'play', search: 'search', list: 'list', history: 'history', account: 'person', settings: 'gear' };
+  var VIEW_OF = { home: 'viewHome', movies: 'viewHome', tv: 'viewHome', live: 'viewLive', sports: 'viewSports', dream: 'viewDream', schedule: 'viewSchedule', games: 'viewGames', direct: 'viewDirect', search: 'viewSearch', list: 'viewList', history: 'viewHistory', account: 'viewAccount', settings: 'viewSettings' };
+  var TAB_ICON = { home: 'home', movies: 'film', tv: 'tv', live: 'live', sports: 'sports', dream: 'star', schedule: 'cal', games: 'game', direct: 'play', search: 'search', list: 'list', history: 'history', account: 'person', settings: 'gear' };
   function paintTabs() {
-    var tabs = document.querySelectorAll('.tab'), names = { direct: 'Direct stream', home: 'Anime', movies: 'Movies', tv: 'TV Shows', live: 'Live TV', sports: 'Sports', schedule: 'Schedule', games: 'Gamehub', search: 'Search', list: 'My List', history: 'History', account: auth() ? auth().username : 'Account', settings: 'Settings' };
+    var tabs = document.querySelectorAll('.tab'), names = { direct: 'Direct stream', home: 'Anime', movies: 'Movies', tv: 'TV Shows', live: 'Live TV', sports: 'Sports', dream: 'DreamStream', schedule: 'Schedule', games: 'Gamehub', search: 'Search', list: 'My List', history: 'History', account: auth() ? auth().username : 'Account', settings: 'Settings' };
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i].getAttribute('data-tab');
       tabs[i].innerHTML = ic(TAB_ICON[t]) + '<span class="tl">' + esc(names[t]) + '</span>';
@@ -669,7 +669,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (t === 'movies') state.mode = 'movies';
     if (t === 'tv') state.mode = 'tv';
     var shown = VIEW_OF[t];
-    ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewLive', 'viewSports', 'viewSchedule', 'viewGames', 'viewDirect'].forEach(function (id) {
+    ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewLive', 'viewSports', 'viewDream', 'viewSchedule', 'viewGames', 'viewDirect'].forEach(function (id) {
       $(id).className = 'view' + (id === shown ? '' : ' hidden');
     });
     $('nav').className = t === 'live' || activeView().scrollTop > 40 ? 'solid' : '';
@@ -686,6 +686,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
     if (t === 'live' && EA.live) EA.live.show(focusContent);
     if (t === 'sports' && EA.sports) EA.sports.show(focusContent);
+    if (t === 'dream' && EA.dream) EA.dream.show(focusContent);
     if (t === 'schedule' && EA.feed) EA.feed.show(focusContent);
     if (t === 'list') renderList();
     if (t === 'history') renderHistory();
@@ -1892,9 +1893,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   ];
   if (ED_LITE) APPSET.forEach(function (r) { if (r[0] === 'ea_start') { r[2] = 'movies'; r[3] = [['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['direct', 'Direct stream']]; } });
   // ----- Customize: colour, categories (each can be switched off; at least one stays on), ads -----
-  var CATS = [['home', 'ea_c_anime'], ['movies', 'ea_c_movies'], ['tv', 'ea_c_tv'], ['live', 'ea_c_live'], ['sports', 'ea_c_sports'], ['games', 'ea_c_games']];
+  var CATS = [['home', 'ea_c_anime'], ['movies', 'ea_c_movies'], ['tv', 'ea_c_tv'], ['live', 'ea_c_live'], ['sports', 'ea_c_sports'], ['dream', 'ea_c_dream'], ['games', 'ea_c_games']];
   function catOn(tab) {
     if (tab === 'direct') return ED_LITE;
+    if (tab === 'dream') return !ED_LITE && store.get('ea_c_dream', true) !== false;                      // opens an outside website: not in Lite
     if (tab === 'sports') return !ED_LITE && store.get('ea_c_sports', true) !== false;                  // Lite has no hosted players: Matchora's player is one
     if (ED_LITE && (tab === 'home' || tab === 'schedule')) return false;
     if (tab === 'schedule') return catOn('home');                                  // the airing schedule is anime only
@@ -1916,6 +1918,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_c_tv', 'TV Shows', true, SHOWN, applyCats],
     ['ea_c_live', 'Live TV (IPTV)', true, SHOWN, applyCats],
     ['ea_c_sports', 'Live Sports', true, SHOWN, applyCats],
+    ['ea_c_dream', 'DreamStream (FlyStream)', true, SHOWN, applyCats],
     ['ea_c_games', 'Gamehub', true, SHOWN, applyCats],
     ['ea_ads', 'Ads', true, [[true, 'On · supports the app'], [false, 'Off']], function () { if (EA.sponsor && EA.sponsor.hidePause) EA.sponsor.hidePause(); }]
   ];
@@ -2648,6 +2651,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.__live && EA.live) { EA.live.activate(e); return; }
     if (e.id && /^live[A-Z]/.test(e.id) && EA.live) { EA.live.activate(e); return; }
     if (e.__sports && EA.sports) { EA.sports.activate(e); return; }
+    if (e.__dream && EA.dream) { EA.dream.activate(e); return; }
     if (e.id === 'spBack' && EA.sports) { EA.sports.activate({ __sports: { a: 'barback' } }); return; }
     if (e.__game) { openGame(e.__game); return; }
     if (e.id === 'gameExit') { closeGame(); return; }
@@ -2978,7 +2982,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     clearTimeout(state.searchTimer);
     state.searchTimer = setTimeout(runSearch, 450);
   });
-  ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewSchedule', 'viewSports'].forEach(function (id) {
+  ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewSchedule', 'viewSports', 'viewDream'].forEach(function (id) {
     $(id).addEventListener('scroll', function () { $('nav').className = this.scrollTop > 40 ? 'solid' : ''; });
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state.view === 'player' && !(EA.live && EA.live.playing())) video.pause(); });
