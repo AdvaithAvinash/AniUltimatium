@@ -36,3 +36,11 @@ Optionally set the variable `PUBLIC_URL` (for example `https://sports.example.co
 - Anubis stops ordinary scrapers and bots; a determined person with a real browser can pass it.
 - It is not active until you run the server; nothing in the released apps depends on it.
 - Anubis needs a server (a small VPS is enough). It is not part of Cloudflare.
+
+## Built-in branded browser check (no server needed)
+If you do not want to run Anubis, the Worker has its own check page (`worker/challenge.mjs`): AniUltimatium's logo, a spinning ring, a progress bar and a small SHA-256 puzzle solved in plain ES5 (works on old TV browsers). A solved check gives a signed cookie for 12 hours, tied to the browser.
+```bash
+openssl rand -hex 32 | npx wrangler secret put CHALLENGE_SECRET
+npx wrangler deploy
+```
+Optional variable `CHALLENGE_DIFFICULTY` (2-6, default 4; each step is 16 times more work). Same gated pages and same open paths as above. Remove the secret (`npx wrangler secret delete CHALLENGE_SECRET`) to switch it off. Search-engine crawlers cannot pass it, so the pages stop being indexed.

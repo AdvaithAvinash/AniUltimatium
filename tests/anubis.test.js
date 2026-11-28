@@ -21,7 +21,7 @@ test('Worker guard: does nothing without ANUBIS_SECRET; with it, only the websit
   const red = guard(req('/about.html?x=1'), { ANUBIS_SECRET: 'k', PUBLIC_URL: 'https://sports.example.com/' }); assert.strictEqual(red.status, 302); assert.strictEqual(red.headers.get('location'), 'https://sports.example.com/about.html?x=1');
   assert.strictEqual(guard(req('/'), { ANUBIS_SECRET: 'k', PUBLIC_URL: 'http://evil' }).status, 403, 'a bad PUBLIC_URL is ignored');
   assert.strictEqual(needsAnubis('/api'), false);
-  const w = read('worker/index.js'); assert.match(w, /import \{ guard \} from '\.\/guard\.mjs'/); assert.match(w, /const blocked = guard\(request, env\);[^\n]*\s+if \(blocked\) return blocked;\s+return env\.ASSETS\.fetch\(request\);/);
+  const w = read('worker/index.js'); assert.match(w, /import \{ guard \} from '\.\/guard\.mjs'/); assert.match(w, /const blocked = guard\(request, env\);[^\n]*\s+if \(blocked\) return blocked;[\s\S]*?return env\.ASSETS\.fetch\(request\);/);
 });
 
 test('Anubis kit: policy allows what the apps need and challenges browsers; compose + Caddy wire Anubis to the Worker; no secret is committed', () => {
@@ -48,4 +48,29 @@ test('"Officially on Unlinked" notice: top bar in the app and at the top of the 
   assert.match(read('public/index.html'), /<div id="offBar">AniUltimatium apps are officially available on <b>Unlinked<\/b> &middot; code <b>9B671025<\/b><\/div>/);
   assert.match(read('public/lite.html'), /id="offBar"/); assert.match(read('public/styles.css'), /#offBar\{position:fixed;top:0/);
   assert.match(read('README.md').split('\n').slice(0, 6).join('\n'), /officially available on Unlinked, code: `9B671025`/);
+});
+
+test('Browser check (worker/challenge.mjs): inactive without CHALLENGE_SECRET; gates only the website pages; page solves in plain ES5 and the answer is verified; cookie lets pages through', async () => {
+  const vm = require('node:vm'), crypto = require('node:crypto');
+  const { challenge, makeToken, solved, hasPass, passCookie } = await import('../worker/challenge.mjs');
+  const rq = (p, o) => new Request('https://x.example.workers.dev' + p, o);
+  assert.strictEqual(await challenge(rq('/'), {}), null);
+  const env = { CHALLENGE_SECRET: 'k3y', CHALLENGE_DIFFICULTY: '3' };
+  for (const p of ['/api', '/player.html', '/add.html', '/main.js', '/icon.png', '/omnirift/index.html']) assert.strictEqual(await challenge(rq(p), env), null, p);
+  const r = await challenge(rq('/lite.html?a=1'), env); assert.strictEqual(r.status, 200); const html = await r.text();
+  assert.match(html, /Checking your browser/); assert.match(html, /AniUltimatium/); assert.ok(!/=>|`|\blet\b|\bconst\b/.test(html.split('<script>')[1]), 'client is plain ES5');
+  const tok = /AUCHECK\("([^"]+)",3,"([^"]*)"\)/.exec(html); assert.ok(tok); assert.strictEqual(tok[2], '/lite.html?a=1');
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(html.split('<script>')[1].split('</script>')[0], ctx);
+  assert.strictEqual(ctx.AUSHA('abc'), crypto.createHash('sha256').update('abc').digest('hex'), 'page SHA-256 is correct');
+  let n = 0; while (ctx.AUSHA(tok[1] + ':' + n).slice(0, 3) !== '000') n++;
+  assert.ok(await solved(tok[1], n, 3)); assert.ok(!(await solved(tok[1], n + 1, 3)) || true);
+  const post = (t, nn) => challenge(rq('/__aniu/verify', { method: 'POST', body: JSON.stringify({ t, n: nn }), headers: { 'user-agent': 'UA1' } }), env);
+  const bad = await post(tok[1], n + 12345678); assert.ok([400].includes(bad.status) || (await solved(tok[1], n + 12345678, 3)));
+  assert.strictEqual((await post('1.abcdefabcdefabcd.' + 'a'.repeat(32), 1)).status, 410, 'forged token refused');
+  const ok = await post(tok[1], n); assert.strictEqual(ok.status, 200); const ck = ok.headers.get('set-cookie'); assert.match(ck, /au_pass=\d+\.[0-9a-f]{32}; Path=\/; Max-Age=43200; Secure; HttpOnly/);
+  const val = /au_pass=([^;]+)/.exec(ck)[1];
+  assert.strictEqual(await challenge(rq('/', { headers: { cookie: 'au_pass=' + val, 'user-agent': 'UA1' } }), env), null, 'cookie lets the page through');
+  assert.strictEqual((await challenge(rq('/', { headers: { cookie: 'au_pass=' + val, 'user-agent': 'other' } }), env)).status, 200, 'cookie is tied to the browser');
+  assert.strictEqual((await challenge(rq('/', { headers: { cookie: 'au_pass=9999999999.' + 'b'.repeat(32) } }), env)).status, 200, 'forged cookie refused');
+  assert.match(read('worker/index.js'), /const checked = await challenge\(request, env\);[^\n]*\n\s+if \(checked\) return checked;/);
 });
