@@ -33,7 +33,12 @@ node tools/probe_ads.js browser    # needs playwright-core and a Chromium; run i
 ## Popup blocking for hosted players (removed)
 Hosted movie players used to run in a frame with the browser's `sandbox` attribute (no `allow-popups`). Nearly all of them detect that and stop with a "sandbox not allowed" message, so **the sandbox was removed (after v1.29) and the setting is gone**. Pop-ups and whole-app redirects are still refused by the Android app itself; in a web browser the browser's own pop-up blocker applies; on Samsung TVs an ad could open a window (press Back). Ads drawn inside a player's own picture were never removable.
 
-## New sources: 2Embed, SuperEmbed, VidSrc.to, VidSrc.me
+## Servers, BingeAPI and VidSrc.mov (after v1.29)
+Movie / TV players are shown as **Servers** with codenames (Nebula = CineSrc, Pulsar = VidFast, Orion = VidCore, Quasar = Videasy, Helios = BingeAPI, Vega = 2Embed, Lyra = SuperEmbed, Titan = VidSrc.mov, Atlas = VidSrc.su, ...); the real player is the small text on the right. Added: **BingeAPI** (`bingeapi.st/embed/movie/{id}`, `/embed/tv/{id}/{s}/{e}`; open embed, no key; docs at bingeapi.com) and **VidSrc.mov** (`vidsrc.mov/embed/movie/{id}`, `/embed/tv/{id}/{s}/{e}`; open embed, IMDb or TMDB id). Removed: VidSrc.to, VidSrc.me, VidSrc.cc (VidSrc.su stays). CineSrc is given 2.5 minutes (others 1 minute) before Auto moves on to the next server.
+
+**Looked at and NOT added:** FlyStream (flystream.net) sends `X-Frame-Options: DENY` on its embed page and protects its stream API with a bot challenge that the `direct-streams-providers` scraper only passes with a stealth browser; the site says automated access is not permitted. CloudWave Media needs a paid API key and registered domains (its player refuses to run elsewhere). StreamyKe's API needs a key that its docs say must never be put in an app. None of these can be added without bypassing protections or shipping a secret.
+
+## Older: 2Embed, SuperEmbed, VidSrc.to, VidSrc.me
 Added as hosted players (Auto tries them after CineSrc, VidFast, VidCore and Videasy). Their outer pages are thin shells that load the real player in a nested frame, so a static scan of the outer page (18 Oct 2026) says nothing about ads inside: 2Embed and VidSrc.me showed no ad-network code in the page itself (one / two `window.open` calls); VidSrc.to has almost no code in the shell; SuperEmbed answered 403 to the scan. They carry **no Ads tag** because nothing was found, which is "not checked deeply", not "ad-free". VidSrc.me now redirects to vidsrc.sh.
 
 ## Cyberlockers (Vidplay / Vidsrc Stream, RabbitStream, Filemoon)

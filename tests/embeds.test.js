@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const movies = require('../lib/movies');
 
-test('2Embed, SuperEmbed, VidSrc.to and VidSrc.me: movie and episode addresses; Auto tries them after the first four; VidLink stays optional', async () => {
+test('Hosted servers: 2Embed, SuperEmbed, BingeAPI, VidSrc.mov, VidSrc.su ...: movie and episode addresses; the old VidSrc domains are gone; VidLink stays optional', async () => {
   const real = global.fetch;
   global.fetch = () => Promise.resolve(new Response(JSON.stringify({ meta: { moviedb_id: 550 } }), { status: 200, headers: { 'content-type': 'application/json' } }));
   try {
@@ -13,9 +13,9 @@ test('2Embed, SuperEmbed, VidSrc.to and VidSrc.me: movie and episode addresses; 
     const by = Object.fromEntries(m.embeds.map(e => [e.key, e.url]));
     assert.strictEqual(by['2embed'], 'https://www.2embed.cc/embed/550');
     assert.strictEqual(by.superembed, 'https://multiembed.mov/?video_id=tt0137523');
-    assert.strictEqual(by.vidsrcto, 'https://vidsrc.to/embed/movie/550');
-    assert.strictEqual(by.vidsrcme, 'https://vidsrc.me/embed/movie?tmdb=550');
-    assert.strictEqual(by.vidsrccc, 'https://vidsrc.cc/v2/embed/movie/550');
+    assert.strictEqual(by.bingeapi, 'https://bingeapi.st/embed/movie/550');
+    assert.strictEqual(by.vidsrcmov, 'https://vidsrc.mov/embed/movie/550');
+    for (const gone of ['vidsrcto', 'vidsrcme', 'vidsrccc']) assert.ok(!(gone in by), gone + ' was removed');
     assert.strictEqual(by.vidzee, 'https://player.vidzee.wtf/embed/movie/550');
     assert.strictEqual(by.vidrock, 'https://vidrock.net/movie/550');
     assert.strictEqual(by['111movies'], 'https://111movies.com/movie/550');
@@ -24,21 +24,22 @@ test('2Embed, SuperEmbed, VidSrc.to and VidSrc.me: movie and episode addresses; 
     assert.strictEqual(by.rive, 'https://www.rivestream.app/embed?type=movie&id=550');
     assert.strictEqual(by.vidsrcsu, 'https://vidsrc.su/movie/550');
     const keys = m.embeds.map(e => e.key);
-    assert.ok(keys.indexOf('videasy') < keys.indexOf('2embed') && keys.indexOf('2embed') < keys.indexOf('vidsrcme') && !keys.includes('vidlink'), keys.join());
+    assert.ok(keys.indexOf('videasy') < keys.indexOf('2embed') && keys.indexOf('2embed') < keys.indexOf('vidsrcmov') && keys.indexOf('videasy') < keys.indexOf('bingeapi') && !keys.includes('vidlink') && !keys.some(k => /^vidsrc(to|me|cc)$/.test(k)), keys.join());
     const t = await movies.sources({ id: 'tt0944947', type: 'series', s: '2', e: '3', title: 'x' });
     const tv = Object.fromEntries(t.embeds.map(e => [e.key, e.url]));
     assert.strictEqual(tv['2embed'], 'https://www.2embed.cc/embedtv/550&s=2&e=3');
     assert.strictEqual(tv.superembed, 'https://multiembed.mov/?video_id=tt0944947&s=2&e=3');
-    assert.strictEqual(tv.vidsrcto, 'https://vidsrc.to/embed/tv/550/2/3');
-    assert.strictEqual(tv.vidsrcme, 'https://vidsrc.me/embed/tv?tmdb=550&season=2&episode=3');
+    assert.strictEqual(tv.bingeapi, 'https://bingeapi.st/embed/tv/550/2/3');
+    assert.strictEqual(tv.vidsrcmov, 'https://vidsrc.mov/embed/tv/550/2/3');
+    assert.ok(!('vidsrcto' in tv) && !('vidsrcme' in tv) && !('vidsrccc' in tv));
     assert.strictEqual(tv.vidrock, 'https://vidrock.net/tv/550/2/3');
     assert.strictEqual(tv['111movies'], 'https://111movies.com/tv/550/2/3');
     assert.strictEqual(tv.cinemaos, 'https://cinemaos.tech/player/550/2/3');
     assert.strictEqual(tv.nontongo, 'https://nontongo.win/embed/tv/550/2/3');
     assert.strictEqual(tv.rive, 'https://www.rivestream.app/embed?type=tv&id=550&season=2&episode=3');
     assert.strictEqual(tv.vidsrcsu, 'https://vidsrc.su/tv/550/2/3');
-    const pick = await movies.sources({ id: 'tt0137523', title: 'x', via: 'vidsrcto' });
-    assert.strictEqual(pick.embeds[0].key, 'vidsrcto', 'a picked source goes first');
+    const pick = await movies.sources({ id: 'tt0137523', title: 'x', via: 'vidsrcmov' });
+    assert.strictEqual(pick.embeds[0].key, 'vidsrcmov', 'a picked server goes first');
   } finally { global.fetch = real; }
 });
 
@@ -50,11 +51,32 @@ test('hosted movie players are never sandboxed (they stop with a "sandbox not al
   assert.ok(!/Block popups in hosted/.test(main));
 });
 
-test('Auto: a hosted player that never gets the film moving is replaced by the next source after 1 minute; a picked source is kept', () => {
+test('Auto: a hosted player that never gets the film moving is replaced by the next server after 1 minute (CineSrc: 2.5 minutes); a picked server is kept', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
   assert.match(main, /state\.embedStall = setTimeout\(function \(\) \{/);
   assert.match(main, /if \(state\.mvia && state\.mvia !== 'auto'\) return;/);
-  assert.match(main, /did not start in 1 minute — trying/);
-  assert.match(main, /\}, 60000\);/);
+  assert.match(main, /var stallMs = state\.embedName === 'CineSrc' \? 150000 : 60000;/); assert.match(main, /'2\.5 minutes' : '1 minute'/); assert.match(main, /\}, stallMs\);/);
   assert.match(main, /clearTimeout\(state\.embedStall\); clearInterval\(state\.embedMoveIv\);/, 'stopped when the player closes');
+});
+
+test('Servers: codenames with the real source in small text on the right; removed and added players', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
+  const list = /var SERVERS = \[([\s\S]*?)\];\n  var MOVIE_SOURCES/.exec(main)[1], rows = [...list.matchAll(/\['([^']+)', '([^']+)', '([^']+)'\]/g)].map(m => [m[1], m[2], m[3]]);
+  const keys = rows.map(r => r[0]), names = rows.map(r => r[1]);
+  assert.deepStrictEqual(rows.slice(0, 2).map(r => r.slice(0, 2)), [['cinesrc', 'Nebula'], ['vidfast', 'Pulsar']]);
+  assert.strictEqual(new Set(names).size, names.length, 'every server has its own codename'); assert.ok(names.every(n => /^[A-Z][a-z]+$/.test(n)));
+  assert.ok(rows.every(r => r[2].length > 2), 'the real source is the small text on the right'); assert.ok(!rows.some(r => /nebula|pulsar/i.test(r[2])));
+  for (const k of ['bingeapi', 'vidsrcmov', 'vidsrcsu']) assert.ok(keys.includes(k), k); for (const k of ['vidsrcto', 'vidsrcme', 'vidsrccc']) assert.ok(!keys.includes(k), k + ' removed');
+  assert.ok(!/vidsrc\.(to|me|cc|sh)/.test(main.replace(/\/\/.*$/gm, '')), 'no old VidSrc domain is referenced');
+  assert.match(main, /label: 'Server', opts: MOVIE_SOURCES/); assert.match(main, /label: movie \? 'Server' : 'Source'/); assert.match(main, /srvName\(state\.embedName\) \+ ' did not start/);
+  assert.match(main, /\|vidsrcmov\|bingeapi\|/, 'a saved choice of a removed server falls back to Auto');
+});
+
+test('Player upgrade: cross-browser fullscreen, Safari native HLS, mute / speed / picture-in-picture / AirPlay, wheel volume, seek tooltip, D-pad control of the buttons', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '..', 'public/index.html'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'public/styles.css'), 'utf8');
+  for (const need of ['webkitRequestFullscreen', 'webkitExitFullscreen', 'webkitFullscreenElement', 'webkitEnterFullscreen', 'webkitSetPresentationMode', 'webkitShowPlaybackTargetPicker', "application/vnd.apple.mpegurl", 'IS_SAFARI']) assert.ok(main.includes(need), need);
+  for (const act of ['mute', 'speed', 'pip', 'airplay']) assert.ok(html.includes('data-act="' + act + '"') && main.includes(act + ':'), act);
+  assert.match(main, /addEventListener\('wheel'/); assert.match(html, /id="seekTip"/); assert.match(main, /if \(state\.hudIdx >= 0 && hudFocusKey\(k\)\) return;/); assert.match(main, /else if \(k === KEY\.DOWN\) hudFocusEnter\(\);/);
+  assert.match(css, /\.pbtn\.hf\{/); assert.match(main, /if \(!video\.paused && !\(state\.hudIdx >= 0\)\) hud\(false\)/, 'the bar stays while a button is focused');
+  for (const k of ['k === 74', 'k === 76', 'k === 188', 'k === 190', 'k === 84']) assert.ok(main.includes(k), k);
 });

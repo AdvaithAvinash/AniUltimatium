@@ -1,9 +1,17 @@
-# Aniultimatium — Stable v1.29
+# Aniultimatium — Stable v1.30
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.29
+## What is new in v1.30
+- **Servers:** movie and TV players are now **Servers** with codenames (Nebula, Pulsar, Orion, Quasar, Helios, ...); the real player (cinesrc, vidfast, ...) is the small text on the right, in the movie page's Server list and in the player menu.
+- **New servers:** **BingeAPI** (Helios, 12 servers behind one player) and **VidSrc.mov** (Titan). **Removed:** VidSrc.to, VidSrc.me and VidSrc.cc (VidSrc.su stays).
+- **CineSrc (Nebula) gets 2.5 minutes** before Auto moves on to the next server (other servers still 1 minute); it is not counted as a failure.
+- **No more "sandbox not allowed" in movies:** hosted movie players run without a sandbox; the setting for it is gone.
+- **Player upgrade (Mac, laptop, TV):** works in Safari on Mac (native HLS, AirPlay, picture-in-picture, fullscreen with the webkit names), new buttons for mute, speed, picture-in-picture and AirPlay, scroll or trackpad for volume, a time tooltip on the seek bar, double-click fullscreen, and keys J / L (10 s), , and . (speed), + and - (volume), M, T and 0-9 (jump). **TV remote:** press Down to move onto the buttons, Left / Right to choose, OK to press, Up or Back to return to seeking; the bar stays while a button is chosen.
+- **Not added:** FlyStream (its embed page forbids framing and its API is behind a bot challenge), CloudWave (paid key and registered domains) and StreamyKe (key that must not be shipped in an app). See docs/SOURCE_ADS.md.
+
+## What was new in v1.29
 - **Sports → "Having trouble? Check this TV"** runs every step Sports needs on your own TV (device and engine, whether a click inside players is possible, each source's list, the hosted player page, Matchora's player host) and shows OK / FAILED with timings, so a problem can be read off the screen.
 - **Safety net on the TV apps:** if the TV refuses to open the hosted player page, the app now plays the stream inside the app after 4 seconds instead of doing nothing.
 - Team crests that came from `es.matchora.pro` (which does not answer for many viewers) load from `matchora.pro`.
