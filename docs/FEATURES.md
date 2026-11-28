@@ -20,4 +20,4 @@
 - Tested in a desktop browser with a stubbed AniList and mock streams; not on real TVs or phones.
 
 ## Hosted players (later change)
-2Embed, SuperEmbed, VidSrc.to and VidSrc.me are new hosted sources, and hosted players now run in a popup-blocking sandboxed frame by default. Details and limits: [SOURCE_ADS.md](SOURCE_ADS.md).
+2Embed, SuperEmbed, VidSrc.to and VidSrc.me are new hosted sources, and hosted players first ran in a popup-blocking sandboxed frame; that was removed after v1.29 because the players refuse a sandbox. Details and limits: [SOURCE_ADS.md](SOURCE_ADS.md).
