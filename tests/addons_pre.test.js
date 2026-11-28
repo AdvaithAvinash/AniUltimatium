@@ -53,3 +53,7 @@ test('Lite: mandatory sign-in gate after the tutorial, random / first / chosen a
   assert.ok(m.includes("store.set('ea_ui', 'modern')") && /body\.ed-lite\.ui-modern #heroCount/.test(c) && /#gate\{/.test(c));
   assert.ok(/window\.EA_LITE \|\| ad/.test(read('public/sponsor.js')));
 });
+
+test('Lite Gamehub lists only ClassiCube (OmniRift is for the full app only)', () => {
+  assert.ok(/if \(ED_LITE\) GAMES = GAMES\.filter\(function \(g\) \{ return g\.id !== 'omnirift'; \}\)/.test(read('public/main.js')));
+});

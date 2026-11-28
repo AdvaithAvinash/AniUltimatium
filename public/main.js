@@ -611,9 +611,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // ======================= Gamehub =======================
   // Games run from the website (they are too big for the TV / Android package) in a full-screen frame; the app only lists them and keeps the creator's credit on screen.
   var GAMES = [
+    { id: 'omnirift', title: 'OmniRift', tag: '3D anime fighting game', path: '/omnirift/index.html', by: '@unboxingdetective', link: 'https://www.youtube.com/@unboxingdetective', minChrome: 60,
+      help: 'Remote: arrows move · OK tap light, hold heavy · hold away to block · OK + ▲ special · OK + ▼ jump · OK + ◀ dash · Back pause (twice to leave). The game shows the buttons on screen. Keyboard, mouse, touch and game pads work too.' },
     { id: 'classicube', title: 'ClassiCube', tag: 'Block building sandbox (singleplayer)', path: '/classicube/index.html', by: 'the ClassiCube project', link: 'https://github.com/ClassiCube/ClassiCube', minChrome: 57, credit: 'ClassiCube — open source (BSD licence) by UnknownShadow200 and contributors · github.com/ClassiCube/ClassiCube',
       help: 'Remote: arrows walk · OK jump · Red break · Green place · Yellow / Blue turn · CH+ / CH− look up / down · 1–9 pick a block · Play/Pause menu. Game pads, keyboard and mouse work too.' }
   ];
+  if (ED_LITE) GAMES = GAMES.filter(function (g) { return g.id !== 'omnirift'; });        // OmniRift is in the full app only; Lite lists only ClassiCube (BSD)
   function creditOf(g) { return g.credit || (g.title + ' — made by ' + g.by + ' on YouTube · ' + g.link.replace(/^https:\/\/(www\.)?/, '')); }
   function siteBase() { return /^https?:$/.test(location.protocol) ? '' : VERCEL_API_URL.replace(/\/+$/, ''); }      // the TV / Android app runs from a local file: load games from the website
   function renderGames() {
@@ -1798,10 +1801,17 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (isTv(a)) { var n = tvStep(a, state.ep, 1); if (n) { setProg(a, n, 0, 0); if (store.get('ea_autonext', true) === false) { closePlayer(); toast('Episode finished'); return; } play(a, n, 0); return; } setProg(a, state.ep, 0, 0); closePlayer(); return; }
     removeProg(keyOf(a)); closePlayer();
   }
+  // BETA - subtitle layers: a hosted player draws its own subtitles inside its frame (the app cannot touch those) and AniUltimatium draws one more layer in front of it.
+  // When two layers show the same lines, this removes the front one (AniUltimatium's). Saved on the device; off by default.
+  function hideOverlay() { return state.hideOv === undefined ? (state.hideOv = store.get('ea_ovl_off', false) === true) : state.hideOv; }
+  function layerRow() {
+    return { key: 'layers', label: 'Subtitle layers (beta)', value: hideOverlay() ? 'Player only (front layer removed)' : 'Player + AniUltimatium',
+      change: function () { state.hideOv = !hideOverlay(); store.set('ea_ovl_off', state.hideOv); $('embedSubs').textContent = ''; toast('Subtitle layers (beta): ' + (state.hideOv ? 'AniUltimatium\u2019s front layer removed' : 'both layers shown')); } };
+  }
   function renderSubs() {
     state.subRaf = requestAnimationFrame(renderSubs);
     var box = $('embedSubs'), o = state.os;
-    if (state.view !== 'player' || o.idx < 0 || !o.cues.length || (state.embed && !isCin())) { if (box.textContent) box.textContent = ''; return; }
+    if (state.view !== 'player' || o.idx < 0 || !o.cues.length || (state.embed && !isCin()) || hideOverlay()) { if (box.textContent) box.textContent = ''; return; }
     var t = (isCin() ? cinNow() : video.currentTime) + o.off, cues = o.cues, lo = 0, hi = cues.length - 1, hit = null;
     while (lo <= hi) {                                               // last cue starting at or before t
       var mid = (lo + hi) >> 1;
@@ -2200,7 +2210,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     $('setLite').innerHTML = (LITE ? '✔ Fast mode: On' : '✕ Fast mode: Off');
   }
   var SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-  function menuRows() {
+  function menuRows() {                                              // the hosted-player menu also gets the subtitle layers row (beta)
+    var rows = menuRows0();
+    if (rows && isVid(state.anime) && state.embed) { var at = rows.length; rows.forEach(function (r, i) { if (r && r.key === 'subs' && at === rows.length) at = i + 1; }); rows.splice(at, 0, layerRow()); }
+    return rows;
+  }
+  function menuRows0() {
     var opts = qualityOptions(), qi = curQualityIndex(opts);
     var movie = isVid(state.anime);
     var vias = movie ? srcOpts().map(function (o) { return o[0]; }) : SOURCES, cur = movie ? (state.mvia || 'auto') : (state.via || 'auto'), vi = Math.max(0, vias.indexOf(cur));

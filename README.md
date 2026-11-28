@@ -1,5 +1,7 @@
 
 # Aniultimatium — free IPTV player (M3U & Xtream), Movie, TV show  and anime app for Samsung Tizen, Android TV and Fire TV
+
+> **AniUltimatium apps are officially available on Unlinked, code: `9B671025`.**
 ![Downloads](https://img.shields.io/github/downloads/AdvaithAvinash/AniUltimatium/total?style=for-the-badge&logo=github&label=Downloads&color=blue)
 
 > **A free, open-source TV app with a fast IPTV player.** Add your own M3U playlist or Xtream login (from your phone, with a QR code), browse 50,000+ channels without the screen freezing,
@@ -91,7 +93,7 @@ AnikenTV (a fork of the Anilili app, Android TV / Google TV only, per its own RE
 - **Optional extras, never required:** debrid services, Stremio / Nuvio add-ons and a CinePro Core server, all kept on your device.
 - **Your data stays yours:** lists, history, playlists and keys live on the device; nothing needs an account.
 - **Three looks to choose from:** **Classic** (light, for low-end TVs), **Modern** (side rail) and **Cinematic**, a clean Apple TV style look: a floating top bar, a full-screen hero with the title and one line of details, wide *Continue Watching* pictures with "52m left", and *Left / Right* on the hero buttons to flip through titles. Change it any time in Settings → Look.
-- **Gamehub:** games you can play right in the app with the TV remote or a game pad: **ClassiCube** (open-source block building). See [Gamehub](#gamehub).
+- **Gamehub:** games you can play right in the app with the TV remote or a game pad: **OmniRift** (3D anime fighting game; full app only) and **ClassiCube** (open-source block building). See [Gamehub](#gamehub).
 
 **What it does not do**
 - It is not an official or licensed service, and it hosts no media.
@@ -157,9 +159,11 @@ You can hide the tab in Settings → Customize.
 
 | Game | What it is | Remote | Credit |
 |---|---|---|---|
+| **OmniRift** | 3D anime fighting game: VS CPU, 2 players, training (full app only, not Lite) | arrows move · OK tap light, hold heavy · hold away to block · OK + ▲ special · OK + ▼ jump · OK + ◀ dash · Back pause (on-screen hints) | Made by [@unboxingdetective](https://www.youtube.com/@unboxingdetective) on YouTube; not MIT licensed, see [NOTICE.md](NOTICE.md) |
 | **ClassiCube** | Block-building sandbox (singleplayer, Classic-style) | arrows walk · OK jump · Red break · Green place · Yellow / Blue turn · CH+ / CH− look · 1–9 pick a block · Play-Pause menu | [ClassiCube](https://github.com/ClassiCube/ClassiCube), open source (BSD licence) by UnknownShadow200 and contributors |
 
 Game pads (PlayStation, Xbox and other standard controllers), keyboard, mouse and touch work too. Back on the remote pauses a game; press Back twice (or choose *Back: leave the game*) to return to the app.
+OmniRift runs on 2019 and newer Samsung TVs (Tizen 5+); TVs open it in its lighter TV mode.
 
 ## Install on Android TV and Fire TV
 Get `Aniultimatium.apk` from the [latest release](https://github.com/AdvaithAvinash/AniUltimatium/releases/latest/download/Aniultimatium.apk) (this link always downloads the newest build). Pick whichever way is easiest:
@@ -339,6 +343,9 @@ A fast IPTV section for your **own** playlist. Aniultimatium does not provide, h
 | Parsing 100,000 channels (14 MB playlist) in Node | 0.9 s |
 
 **Limits:** streams must be HTTP/HTTPS (RTMP/UDP/RTSP are skipped). HLS (`.m3u8`) works everywhere; raw MPEG-TS plays on TVs but not in desktop browsers. Compressed `.xml.gz` guides are unpacked by the server while relaying (guides over 80 MB are read in part). Live TV on the website goes through the server for providers without CORS, which costs bandwidth; the TV app connects directly first. Movies/series (Xtream VOD) are not included yet.
+
+## Bot protection for the website (Anubis)
+The website can be put behind [Anubis](https://github.com/TecharoHQ/anubis), a proof-of-work gate that runs as its own server in front of the Worker. A ready kit (Docker, Caddy, policy) is in `deploy/anubis/` and the steps are in [docs/ANUBIS.md](docs/ANUBIS.md). It is **off until you deploy it**; the TV apps and the phone pairing pages are not affected.
 
 ## DreamStream
 The **DreamStream** tab opens [FlyStream](https://flystream.net) as its own full page (its website and player; nothing is read or copied). FlyStream refuses to be embedded, so there is no in-app frame; how it opens per device and what was and was not tested is in [docs/DREAMSTREAM.md](docs/DREAMSTREAM.md).

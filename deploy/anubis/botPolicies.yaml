@@ -1,0 +1,27 @@
+# Anubis policy for the AniUltimatium website (docs/ANUBIS.md). Format: https://anubis.techaro.lol/docs/admin/policies
+# The TV apps and the phone pairing pages talk to the site directly, so these paths are ALLOWED (an Anubis challenge page would break them).
+bots:
+  - name: tv-and-phone-api
+    path_regex: ^/api(/|$)
+    action: ALLOW
+  - name: hosted-player-and-games
+    path_regex: ^/(player(\.html)?|omnirift/|classicube/|vastrelay\.html|adframe\.html)
+    action: ALLOW
+  - name: phone-pairing-pages
+    path_regex: ^/(add|link)\.html$
+    action: ALLOW
+  - name: well-known
+    path_regex: ^/\.well-known/
+    action: ALLOW
+  - name: favicon-and-robots
+    path_regex: ^/(favicon\.ico|robots\.txt|sitemap\.xml|logo\.svg|icon\.png|og\.png)$
+    action: ALLOW
+  # Known bad: workers that scrape through Cloudflare Workers
+  - name: cloudflare-workers
+    headers_regex:
+      CF-Worker: .*
+    action: DENY
+  # Everything else a browser can open (the website pages) must pass the proof-of-work challenge once
+  - name: generic-browser
+    user_agent_regex: Mozilla
+    action: CHALLENGE

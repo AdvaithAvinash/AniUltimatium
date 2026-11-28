@@ -2,6 +2,7 @@
 // /api handler that used to live on Vercel, via a small Node-style req/res shim.
 import avWorker from 'all-api/index.js';
 import handler from '../api/index.js';
+import { guard } from './guard.mjs';
 export { PairBox } from './pairbox.mjs';                    // Durable Object class used as storage (see wrangler.jsonc)
 
 globalThis.__AV_WORKER = avWorker;                      // Anivexa aggregator (fetch handler) bundled in-process
@@ -72,6 +73,8 @@ export default {
     syncEnv(env);
     const url = new URL(request.url);
     if (url.pathname === '/api' || url.pathname === '/api/') return runApi(request);
+    const blocked = guard(request, env);                    // optional Anubis guard: only active when the secret ANUBIS_SECRET is set (docs/ANUBIS.md)
+    if (blocked) return blocked;
     return env.ASSETS.fetch(request);                    // everything else: the static app in ./public
   },
 };
