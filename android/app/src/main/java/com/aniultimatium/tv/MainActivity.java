@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private static final String START_URL = "file:///android_asset/index.html";
     private static final String PLAYER_HOST = "aniultimatium.advaithavinash404.workers.dev";      // the website: only its /player page may replace the app page (Live Sports player, see public/player.html)
     private volatile boolean adBlockOn;                                // viewer's choice on the player page (default off: some players wait for their own ads and then fail)
+    private volatile boolean dreamShown;                                // flystream.net is the current page (DreamStream)
     private volatile boolean playerShown;                              // the hosted player page is the current page (read on WebView's network thread)
     private WebView web;
     private FrameLayout root;
@@ -83,6 +84,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 playerShown = url != null && isPlayerPage(android.net.Uri.parse(url));
+                dreamShown = url != null && isDreamPage(android.net.Uri.parse(url));
             }
             /** On the hosted player page only: requests to the pop-under / ad networks the stream players load are answered with nothing (the page and the stream are untouched). */
             @Override
@@ -96,7 +98,7 @@ public class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;              // pages inside the movie players may navigate freely
                 String u = request.getUrl().toString();
                 if (u.startsWith("file:///android_asset/")) return false;
-                if (isPlayerPage(request.getUrl())) return false;          // the hosted Live Sports player page; Back returns to the app
+                if (isPlayerPage(request.getUrl()) || isDreamPage(request.getUrl())) return false;          // the hosted Live Sports player page and the FlyStream site (DreamStream); Back returns to the app
                 notifyPopup("redirect");                                  // the top page is never allowed to leave the app (ad redirects)
                 return true;
             }
@@ -180,6 +182,17 @@ public class MainActivity extends Activity {
         return MotionEvent.obtain(downTime, eventTime, action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
     }
 
+    /** DreamStream: flystream.net (https, the site or a sub-domain) may replace the app page as a full page. Every other outside page is still refused. */
+    private static boolean isDreamPage(android.net.Uri u) {
+        String h = u.getHost();
+        return "https".equals(u.getScheme()) && h != null && (h.equals("flystream.net") || h.endsWith(".flystream.net"));
+    }
+
+    private boolean onDreamPage() {
+        String u = web == null ? null : web.getUrl();
+        return u != null && isDreamPage(android.net.Uri.parse(u));
+    }
+
     private boolean onPlayerPage() {
         String u = web == null ? null : web.getUrl();
         return u != null && isPlayerPage(android.net.Uri.parse(u));
@@ -210,7 +223,8 @@ public class MainActivity extends Activity {
                 return true;
             }
             if (e.getAction() == KeyEvent.ACTION_UP) {
-                if (onPlayerPage() && web.canGoBack()) web.goBack();       // the hosted player page cannot go back to the app page by itself (local file): the shell does it
+                if (onDreamPage()) { if (web.canGoBack()) web.goBack(); else web.loadUrl(START_URL + "?nointro=1"); }       // FlyStream has no Back button of its own: Back goes back through the site, then to the app
+                else if (onPlayerPage() && web.canGoBack()) web.goBack();       // the hosted player page cannot go back to the app page by itself (local file): the shell does it
                 else js("(function(){var e=document.createEvent('Event');e.initEvent('tizenhwkey',true,true);e.keyName='back';document.dispatchEvent(e);})()");
             }
             return true;

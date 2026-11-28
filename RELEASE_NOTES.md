@@ -1,9 +1,13 @@
-# Aniultimatium — Stable v1.30
+# Aniultimatium — Stable v1.31
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.30
+## What is new in v1.31
+- **DreamStream** (new sidebar section, not in Lite): opens FlyStream (flystream.net) as its own full page, with its own site, player and controls. AniUltimatium does not scrape, extract streams, use private APIs or touch any protection. **FlyStream refuses to be embedded** (it sends `X-Frame-Options: DENY` and answers framed pages with a decoy), so there is no in-app frame. **Android TV / Fire TV:** the app opens the site as a page, Back returns to the app. **Samsung:** tries the TV's own browser, otherwise a warning and then this window; press Return to come back (on some TVs Return closes the app, start it again and it reopens on DreamStream). "Check this device" shows what is possible. Details and test status: docs/DREAMSTREAM.md.
+- **Not verified:** the FlyStream page itself could not be rendered from the test machine (403 for a headless browser), and nothing was tested on a real TV.
+
+## What was new in v1.30
 - **Servers:** movie and TV players are now **Servers** with codenames (Nebula, Pulsar, Orion, Quasar, Helios, ...); the real player (cinesrc, vidfast, ...) is the small text on the right, in the movie page's Server list and in the player menu.
 - **New servers:** **BingeAPI** (Helios, 12 servers behind one player) and **VidSrc.mov** (Titan). **Removed:** VidSrc.to, VidSrc.me and VidSrc.cc (VidSrc.su stays).
 - **CineSrc (Nebula) gets 2.5 minutes** before Auto moves on to the next server (other servers still 1 minute); it is not counted as a failure.

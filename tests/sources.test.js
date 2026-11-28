@@ -150,7 +150,7 @@ test('SportSRC proxy: the key stays on the server, requests are validated, answe
 });
 
 test('wiring: scripts load in order, source chips and remote keys exist, compat list covers the new files, no ES6 in them', () => {
-  assert.match(read('public/start.js'), /'live\.js', 'matchora\.js', 'providers\.js', 'sports\.js'\]/); assert.match(read('tools/check_compat.py'), /'matchora\.js', 'providers\.js', 'sports\.js'/);
+  assert.match(read('public/start.js'), /'live\.js', 'matchora\.js', 'providers\.js', 'sports\.js', 'dream\.js'\]/); assert.match(read('tools/check_compat.py'), /'matchora\.js', 'providers\.js', 'sports\.js', 'dream\.js'/);
   const s = read('public/sports.js'); assert.match(s, /id=\"spSrc\"/); assert.match(s, /case 'src':/); assert.match(s, /k === 405 \? \{ a: 'src'/, 'yellow key = next source'); assert.match(s, /k === 428\)/); assert.match(s, /k === 427\)/); assert.match(s, /loadStreams\(ev\)/);
   assert.match(s, /fr\.setAttribute\('referrerpolicy', rules\.referrer\)/); assert.ok(!/localStorage|ea_sp_dead/.test(s));
   const strip = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/'(?:\\.|[^'\\\n])*'/g, "''");
@@ -203,7 +203,7 @@ test('TV hand-over: the app opens the hosted player page, remembers the match an
   const s = read('public/sports.js'), java = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java');
   assert.match(s, /if \(onFile\(root\.location\.protocol\) && !S\.noPage\) \{ openPage\(ev, i, url\); return; \}/); assert.match(s, /store\.set\('ea_sp_ret', \{ id: ev\.id, src: prefs\.src\(\), at: Date\.now\(\) \}\)/);
   assert.match(s, /root\.location\.href = playerPage\(EA\.apiBase\(\), list\.slice\(0, 40\), start,/); assert.match(s, /root\.addEventListener\('pageshow'/); assert.match(s, /S\.reopen = String\(ret\.id\)/); assert.match(s, /if \(hit && state\.view === 'sports'\) openSheet\(hit\)/);
-  assert.match(java, /PLAYER_HOST = "aniultimatium\.advaithavinash404\.workers\.dev"/); assert.match(java, /if \(isPlayerPage\(request\.getUrl\(\)\)\) return false;/);
+  assert.match(java, /PLAYER_HOST = "aniultimatium\.advaithavinash404\.workers\.dev"/); assert.match(java, /if \(isPlayerPage\(request\.getUrl\(\)\)( \|\| isDreamPage\(request\.getUrl\(\)\))?\) return false;/);
   assert.match(java, /"https"\.equals\(u\.getScheme\(\)\) && PLAYER_HOST\.equals\(u\.getHost\(\)\) && u\.getPath\(\) != null && u\.getPath\(\)\.startsWith\("\/player"\)/);
   assert.match(java, /if \(onPlayerPage\(\) && web\.canGoBack\(\)\) web\.goBack\(\);/);
   assert.match(java, /@JavascriptInterface public boolean tap\(final float x, final float y\)/); assert.match(java, /!onPlayerPage\(\) \|\| x < 0/, 'taps only while the player page is shown'); assert.match(java, /MotionEvent\.ACTION_DOWN[\s\S]*ACTION_UP/);

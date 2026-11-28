@@ -340,6 +340,9 @@ A fast IPTV section for your **own** playlist. Aniultimatium does not provide, h
 
 **Limits:** streams must be HTTP/HTTPS (RTMP/UDP/RTSP are skipped). HLS (`.m3u8`) works everywhere; raw MPEG-TS plays on TVs but not in desktop browsers. Compressed `.xml.gz` guides are unpacked by the server while relaying (guides over 80 MB are read in part). Live TV on the website goes through the server for providers without CORS, which costs bandwidth; the TV app connects directly first. Movies/series (Xtream VOD) are not included yet.
 
+## DreamStream
+The **DreamStream** tab opens [FlyStream](https://flystream.net) as its own full page (its website and player; nothing is read or copied). FlyStream refuses to be embedded, so there is no in-app frame; how it opens per device and what was and was not tested is in [docs/DREAMSTREAM.md](docs/DREAMSTREAM.md).
+
 ## Live Sports (Matchora)
 The **Sports** tab lists live and scheduled matches from [Matchora](https://matchora.pro) (`/api/v1/live`, `/schedule`, `/events/{id}`): league-grouped cards with team crests, scores, a LIVE badge with the match minute, viewers and the number of channels, sport chips (All Sports, Soccer, ...; your choice is remembered), **Live Now**, a 7-day picker in your own time zone, **Only with channels** and a Refresh button. The open list refreshes itself every minute (the data module caches for 30 s to 2 min, retries a 502 once, backs off on 429 and falls back to the last list on errors). Red on the remote also refreshes. It can be hidden in Settings -> Customize; AniUltimatium Lite does not include it (no hosted players).
 
