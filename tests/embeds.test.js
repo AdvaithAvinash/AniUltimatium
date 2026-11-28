@@ -42,20 +42,12 @@ test('2Embed, SuperEmbed, VidSrc.to and VidSrc.me: movie and episode addresses; 
   } finally { global.fetch = real; }
 });
 
-test('hosted players run in a sandboxed frame without popups or top navigation, with a setting to turn it off', () => {
+test('hosted movie players are never sandboxed (they stop with a "sandbox not allowed" message); the old setting is gone', () => {
   const main = fs.readFileSync(path.join(__dirname, '../public/main.js'), 'utf8');
-  const sb = /var SANDBOX = '([^']+)'/.exec(main)[1];
-  assert.ok(/allow-scripts/.test(sb) && /allow-same-origin/.test(sb) && /allow-presentation/.test(sb));
-  assert.ok(!/allow-popups|allow-top-navigation|allow-modals/.test(sb), 'popups, top navigation and alert dialogs stay blocked');
-  assert.match(main, /f\.setAttribute\('sandbox', SANDBOX\)/); assert.match(main, /'ea_popblock'/);
-});
-
-test('VidSrc and VidLink play without the sandbox (they refuse it); every other hosted player keeps it', () => {
-  const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
-  const re = new RegExp(/var NO_SANDBOX = \/(.*)\/i;/.exec(main)[1], 'i');
-  for (const u of ['https://vidsrc.to/embed/movie/550', 'https://vidsrc.me/embed/movie?tmdb=550', 'https://vidsrc.sh/embed/movie?tmdb=550', 'https://vidlink.pro/movie/550']) assert.ok(re.test(u), u);
-  for (const u of ['https://vidsrc.cc/v2/embed/movie/550', 'https://www.2embed.cc/embed/550', 'https://cinesrc.st/embed/movie/550', 'https://evil.example/vidsrc.to/', 'https://vidsrc.to.evil.example/']) assert.ok(!re.test(u), u);
-  assert.match(main, /if \(popBlockOn\(\) && !NO_SANDBOX\.test\(url\)\) f\.setAttribute\('sandbox', SANDBOX\)/);
+  assert.ok(!/setAttribute\('sandbox'/.test(main), 'no player frame gets a sandbox attribute');
+  assert.match(main, /f\.removeAttribute\('sandbox'\);/, 'an old attribute is cleared before the address is set');
+  assert.ok(!/popBlockOn|NO_SANDBOX|var SANDBOX|'ea_popblock'/.test(main), 'no sandbox code or setting is left');
+  assert.ok(!/Block popups in hosted/.test(main));
 });
 
 test('Auto: a hosted player that never gets the film moving is replaced by the next source after 1 minute; a picked source is kept', () => {

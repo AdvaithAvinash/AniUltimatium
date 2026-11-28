@@ -1370,13 +1370,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var EMBED_NAMES = [[/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
                      [/vidsrc\.to/, 'VidSrc.to'], [/vidsrc\.(me|sh)/, 'VidSrc.me'], [/vidsrc\.cc/, 'VidSrc.cc'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su']];
   function embedNameOf(url) { for (var i = 0; i < EMBED_NAMES.length; i++) if (EMBED_NAMES[i][0].test(url)) return EMBED_NAMES[i][1]; return 'VidCore'; }
-  // Popup blocking for hosted players: the frame is sandboxed WITHOUT allow-popups and allow-top-navigation, so window.open() and "redirect the whole page" ads are refused by the browser itself
-  // (Samsung TV, Android and web). Scripts, cookies, forms and fullscreen still work. Ads drawn inside the player's own picture cannot be removed this way.
-  var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
-  function popBlockOn() { return store.get('ea_popblock', true) !== false; }
-  // VidSrc (.to / .me / .sh) and VidLink refuse to play inside a sandboxed frame, so they get none. Pop-ups and whole-app redirects from them are still
-  // refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
-  var NO_SANDBOX = /^https:\/\/([a-z0-9-]+\.)*(vidsrc\.(to|me|sh)|vidlink\.pro)\//i;
+  // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
+  // Pop-ups and whole-app redirects are still refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
   function startEmbed(url, customName) {
     stopVideo();
     state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
@@ -1385,7 +1380,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.vcNoCmd = false; state.vcChk = null; state.embedHeard = false;
     var f = $('embedFrame');
     f.className = 'show';
-    if (popBlockOn() && !NO_SANDBOX.test(url)) f.setAttribute('sandbox', SANDBOX); else f.removeAttribute('sandbox');   // must be set before the address
+    f.removeAttribute('sandbox');                                                  // never sandboxed (see above); an old attribute is cleared before the address is set
     f.src = url;
     pmsg('Loading player… (press Enter to focus it, Back to exit)', true);
     f.onload = function () { if (state.embed) pmsg('', false); };
@@ -1402,7 +1397,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       else if (/^(CineSrc|VidFast|VidCore|Videasy)$/.test(state.embedName) && state.embeds && state.embeds[(state.embedIdx || 0) + 1]) {         // these players always report back: silence means a dead player, so move on
         state.embedIdx = (state.embedIdx || 0) + 1; var nx = state.embeds[state.embedIdx]; toast(state.embedName + ' did not start — trying ' + nx.name); startEmbed(nx.url);
       }
-      else toast('Player not responding? Press Up, then Source, to try another player' + (popBlockOn() ? ' — or switch off "Block popups in hosted players" in Settings if it stays blank' : ''));
+      else toast('Player not responding? Press Up, then Source, to try another player');
     }, OLD_ENGINE ? 20000 : 30000);
     // Auto: a player that answers but never gets the film moving (stuck on its loading circle) is replaced after 1 minute by the next source in the list.
     // "Moving" = its playback clock went forward; players that never report their clock cannot be judged, so they are left alone (Source menu to change).
@@ -1833,7 +1828,6 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_airbadge', 'Airing badges (episode countdown)', true, [[true, 'On'], [false, 'Off']], function () { paintAirBadges(); }],
     ['ea_alerts', 'New-episode alerts on the home page', true, [[true, 'On'], [false, 'Off']]],
     ['ea_recs', 'Recommendations on the home page', true, [[true, 'On'], [false, 'Off']]],
-    ['ea_popblock', 'Block popups in hosted movie players', true, [[true, 'On'], [false, 'Off']]],
     ['ea_ui', 'Look', 'classic', [['classic', 'Classic · low-end devices'], ['modern', 'Modern · better looking']].slice(0, window.EA_NOVARS ? 1 : 2).concat(window.EA_LITE || window.EA_NOVARS ? [] : [['cine', 'Cinematic · Apple TV style']]), function (v) { UI_MODERN = v === 'modern'; UI_CINE = v === 'cine'; document.body.className = bodyCls(); if (state.hero.length) showHero(state.heroIdx, true); if (state.cache[state.mode]) state.rowsDirty = true; }],
     ['ea_intro', 'Opening animation', true, [[true, 'On'], [false, 'Off']]],
     ['ea_start', 'Start on', 'home', [['home', 'Anime'], ['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['sports', 'Sports']]],
@@ -1879,7 +1873,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintSettingsApp() {
     var cbx = $('setCustomize'); if (cbx) { cbx.innerHTML = ''; CUSTOMSET.forEach(function (row, i) { if (ED_LITE && (row[0] === 'ea_c_anime' || row[0] === 'ea_ads')) return; var b = el('button', 'setr focusable', '<span>' + esc(row[1]) + '</span><b>' + esc(setLabel(row)) + '</b>'); b.__set = 'c' + i; cbx.appendChild(b); }); }
     var box = $('setApp'); if (!box) return; box.innerHTML = '';
-    var LHIDE = { ea_tlang: 1, ea_airbadge: 1, ea_alerts: 1, ea_popblock: 1, ea_audio: 1, ea_q: 1, ea_adwarn: 1, ea_noads: 1, ea_autoskip: 1 };
+    var LHIDE = { ea_tlang: 1, ea_airbadge: 1, ea_alerts: 1, ea_audio: 1, ea_q: 1, ea_adwarn: 1, ea_noads: 1, ea_autoskip: 1 };
     APPSET.forEach(function (row, i) { if (ED_LITE && LHIDE[row[0]]) return; var b = el('button', 'setr focusable', '<span>' + esc(row[1]) + '</span><b>' + esc(setLabel(row)) + '</b>'); b.__set = i; box.appendChild(b); });
     var c = customSrc(), cb = el('button', 'setr focusable', '<span>Custom movie player</span><b>' + (c ? esc(c.name) : 'None') + '</b>'); cb.__set = 'custom'; if (!ED_LITE) box.appendChild(cb);
     if ((UI_CINE || ED_LITE) && cineQ && $('setRail')) cineSearch();
@@ -1901,7 +1895,6 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ea_autoskip: 'Jumps over openings and endings when the player knows where they are.',
     ea_hero: 'The big banner at the top changes title every few seconds. Off keeps it still and saves power.',
     ea_noads: 'Movies and TV try the sources with fewer popups before the others.',
-    ea_popblock: 'Stops hosted movie players from opening extra windows.'
   };
   var cineGroup = 0, cineQ = '';
   function cineSearch() {                                                         // Cinematic settings search: while something is typed, every matching option from every category is listed
