@@ -369,7 +369,7 @@
       </div>
       <div id="pCenter"><div id="spinner"></div><div id="pMsg"></div></div>
       <div class="pbottom">
-        <div id="seek"><div id="seekBuf"></div><div id="seekBar"></div></div>
+        <div id="seek"><div id="seekBuf"></div><div id="seekBar"></div><div id="seekTip" class="hidden">0:00</div></div>
         <div class="pctrl">
           <span id="pTime">0:00 / 0:00</span>
           <div class="pbtns">
@@ -380,6 +380,10 @@
             <button class="pbtn" data-act="next" title="Next episode (N)"></button>
           </div>
           <div class="pright">
+            <button class="pbtn" data-act="mute" title="Mute (M) · scroll to change volume"></button>
+            <button class="pbtn txt" data-act="speed" title="Speed ( , and . )">1&times;</button>
+            <button class="pbtn" data-act="pip" title="Picture in picture (T)"></button>
+            <button class="pbtn txt" data-act="airplay" title="AirPlay" style="display:none">AirPlay</button>
             <button class="pbtn txt" data-act="sources" title="Choose a source">Sources</button>
             <button class="pbtn txt" data-act="menu" title="Quality / Subtitles / Source (Up or Q)">Auto</button>
             <button class="pbtn" data-act="cc" title="Subtitles (C)"></button>
