@@ -8,7 +8,7 @@
   <meta name="10630b4d5a4964e45604d8878c8a03217b62a0e5" content="10630b4d5a4964e45604d8878c8a03217b62a0e5" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0b12">
+<meta name="theme-color" content="#0f0e0e">
 <title>AniUltimatium Lite — your add-ons, IPTV, direct streams and public-domain films for Samsung TVs</title>
 <meta name="description" content="AniUltimatium Lite: a remote-friendly player for your own Stremio add-ons, debrid account, IPTV playlist and direct streams on Samsung TVs. Nothing built in, everything you add.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -50,10 +50,10 @@
 </script>
 </head>
 <body class="desktop">
-<noscript><main style="font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#f4f4f8;background:#0b0b12">
+<noscript><main style="font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#f6f6f6;background:#0f0e0e">
 <h1>Aniultimatium — English sub &amp; dub anime app for Samsung Tizen TVs</h1>
 <p>Free, open-source anime streaming app built for Samsung Tizen smart TVs (2018 / Tizen 4.0 and newer), with English subtitles, English dub, remote-first controls, automatic source switching and AniList sync. It also runs in any browser — enable JavaScript to use it here.</p>
-<p><a style="color:#00e5ff" href="/about">About, install guide and FAQ</a> · <a style="color:#00e5ff" href="https://github.com/AdvaithAvinash/AniUltimatium/releases/latest/download/Aniultimatium.wgt">Download Aniultimatium.wgt</a> · <a style="color:#00e5ff" href="https://github.com/AdvaithAvinash/AniUltimatium">GitHub</a></p>
+<p><a style="color:#ff3d7f" href="/about">About, install guide and FAQ</a> · <a style="color:#ff3d7f" href="https://github.com/AdvaithAvinash/AniUltimatium/releases/latest/download/Aniultimatium.wgt">Download Aniultimatium.wgt</a> · <a style="color:#ff3d7f" href="https://github.com/AdvaithAvinash/AniUltimatium">GitHub</a></p>
 </main></noscript>
 <div id="app">
   <div id="offBar">AniUltimatium apps are officially available on <b>Unlinked</b> &middot; code <b>9B671025</b></div>
@@ -84,7 +84,8 @@
       <div id="heroShade"></div>
       <div id="heroBody">
         <div id="heroTags"></div>
-        <h1 id="heroTitle"></h1>
+        <img id="heroLogo" class="hidden" alt="">
+      <h1 id="heroTitle"></h1>
         <div id="heroMeta"></div>
         <p id="heroDesc"></p>
         <div id="heroBtns">
@@ -271,6 +272,7 @@
     </div>
   </main>
 
+  <div id="trailer" class="hidden"><div id="trailerBox"><iframe id="trailerFrame" title="Trailer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button id="trailerClose" class="btn focusable">Close trailer</button></div></div>
   <section id="detail" class="hidden">
     <div id="dBg"></div>
     <div id="dShade"></div>
@@ -279,16 +281,19 @@
       <div id="dTop">
         <img id="dCover" alt="">
         <div id="dInfo">
+          <img id="dLogo" class="hidden" alt="">
           <h2 id="dTitle"></h2>
           <div id="dMeta"></div>
           <div id="dGenres"></div>
           <p id="dDesc"></p>
+          <div id="dCast" class="hidden"></div>
           <div id="dSrcWrap">
             <div class="dwrap"><button id="dSrcBtn" class="btn focusable"></button><div id="dSrcList" class="hidden"></div></div>
             <div class="dwrap"><button id="dQBtn" class="btn focusable"></button><div id="dQList" class="hidden"></div></div>
           </div>
           <div id="dBtns">
             <button id="dPlay" class="btn primary focusable"></button>
+            <button id="dTrailer" class="btn focusable hidden"></button>
             <button id="dList" class="btn focusable"></button>
             <button id="dStatus" class="btn focusable"></button>
             <button id="dAL" class="btn focusable"></button>

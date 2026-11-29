@@ -1,9 +1,19 @@
-# Aniultimatium — Stable v1.32
+# Aniultimatium — Stable v1.33
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.32
+## What is new in v1.33
+- **Skip recap** (anime): the Skip button now also appears for recaps, and "Skip intro, recap and outro automatically" covers it.
+- **Cleaner top bar** (Cinematic look): Anime, Movies, TV Shows, Live TV and Sports are written out; the smaller tools sit on the right as icons.
+- **Movie and show pages:** a **Cast** row (names with initials; no photos, no source gives them for free), the director, a **Trailer** button (YouTube trailer in an overlay, Back closes it), and HD artwork from **fanart.tv**: the title's own logo in the hero and on the page, and an HD background. The fanart.tv key lives in the Worker (`FANART_KEY`), never in the app. Not every film has a logo; those keep the plain title. fanart.tv has no videos, so previews are the trailers.
+- **New colours:** the purple and blue tints are gone: neutral near-black backgrounds and cards, one pink accent, a pink focus glow instead of cyan, and a plain top notice bar.
+- **Smoother motion** (Modern and Cinematic looks): pages fade in, rows rise in, the movie page slides up, buttons and cards ease, and the laptop site scrolls smoothly. Switched off for "reduce motion" and not applied to the Classic look (low-end TVs).
+- **New servers:** **Embed.su** (Zenith) and **MoviesAPI** (Nova), last in Auto. **Not added:** smashystream-offcial.cyou: it is a catalogue that says it has no API and no embeddable player.
+- **Not verified:** the two new servers could not be reached from the build machine, so whether they play (and whether they show ads) is untested; the trailer overlay and the motion have not been tried on a real TV (the Tizen 3 look stays Classic).
+- **Redeploy the Worker** and add the secret `FANART_KEY` (`npx wrangler secret put FANART_KEY`) for logos and backgrounds; without it cast and trailers still work.
+
+## What was new in v1.32
 - **Official notice:** a bar at the top of the app (and the top of the README) says *AniUltimatium apps are officially available on Unlinked, code 9B671025*.
 - **OmniRift is back in the Gamehub** (full app only, not Lite). It is hosted on the website like ClassiCube, so it needs internet; credit to @unboxingdetective. **Licence note:** OmniRift is not MIT and was taken out earlier "until it has a licence"; keep it only if you have the creator's permission. The CC BY-NC-ND head model is not shipped.
 - **Subtitle layers (beta):** when a movie shows two subtitle layers, open the player menu and set **Subtitle layers (beta)** to *Player only*: this removes AniUltimatium's own front layer. The other layer is drawn by the movie site inside its own frame and **cannot be touched** from the app, so if the remaining one is the unwanted one, switch Server instead.

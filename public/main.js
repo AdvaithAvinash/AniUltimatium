@@ -91,7 +91,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     view: 'home', tab: 'home', focusEl: null, anime: null, ep: 1, hls: null, token: 0,
     hero: [], heroIdx: 0, heroTimer: null, hudTimer: null, lastSave: 0, returnFocus: null,
     genre: '', epRange: 0, searchTimer: null, trackUrls: [],
-    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
+    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
   };
 
   // ======================= Persistence =======================
@@ -594,6 +594,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         [a.format, a.year, movie ? a.runtime : (a.episodes ? a.episodes + ' eps' : '')].filter(Boolean).map(esc).map(function (x) { return '<span>' + x + '</span>'; }).join('') +
         (movie ? '' : '<span class="tag">ENG SUB</span>');
       }
+      $('heroLogo').className = 'hidden'; $('heroTitle').style.visibility = '';
+      if ((UI_MODERN || UI_CINE) && isVid(a)) extraFor(a).then(function (x) { if (!x || !x.logo || state.hero[state.heroIdx] !== a) return; var lg = $('heroLogo'); lg.onload = function () { if (state.hero[state.heroIdx] === a) { lg.className = ''; $('heroTitle').style.visibility = 'hidden'; } }; lg.src = x.logo; });
       $('heroDesc').textContent = a.description;
       var p = progOf(a);
       $('heroPlay').innerHTML = ic('play') + (isTv(a) ? (p ? 'Continue ' + epLabel(a, p.ep) : 'Play S1 E1') : movie ? (p ? 'Resume' : 'Play Movie') : (p ? 'Continue EP ' + p.ep : 'Play EP 1'));
@@ -919,9 +921,44 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintGenres(a) {                                                        // genre tags (+ the next-episode tag when we know it)
     var movie = isVid(a);
     $('dGenres').innerHTML = (a.next && airBadgeOn() && !movie ? '<span class="tag air">Episode ' + a.next.ep + ' airs ' + fmtDay(a.next.at) + ' · ' + airIn(a.next.at) + '</span>' : '') + (a.genres || []).map(function (g) { return '<span class="tag">' + esc(g) + '</span>'; }).join('') +
-      (movie && a.cast && a.cast.length ? '<span class="tag cast">' + esc(a.cast.slice(0, 4).join(' · ')) + '</span>' : '');
+      (movie && ED_LITE && a.cast && a.cast.length ? '<span class="tag cast">' + esc(a.cast.slice(0, 4).join(' · ')) + '</span>' : '');
   }
   function refreshDetailTags(a) { if (state.anime === a && state.view === 'detail') paintGenres(a); }
+  // ---- Cast, trailer and fanart.tv artwork (title logo, HD background) for movies and shows; one request per title, remembered (Worker action title_extra) ----
+  var XC = {};
+  function extraFor(a) {
+    if (ED_LITE || !isVid(a) || !/^tt\d+$/.test(String(a.id))) return Promise.resolve(null);
+    var k = a.kind + a.id;
+    if (!XC[k]) XC[k] = api({ action: 'title_extra', id: a.id, type: a.kind === 'tv' ? 'series' : 'movie' }).catch(function () { XC[k] = null; return null; });
+    return XC[k];
+  }
+  function initials(n) { var p = String(n).split(/\s+/); return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
+  function paintExtra(a) {
+    var logo = $('dLogo'), cast = $('dCast'), tr = $('dTrailer');
+    logo.className = 'hidden'; logo.removeAttribute('src'); $('dTitle').style.display = ''; tr.className = 'btn focusable hidden'; state.trailerId = '';
+    var names = (a.cast || []).slice(0, 14); cast.innerHTML = ''; cast.className = names.length ? '' : 'hidden';
+    function castRow(list, dir) {
+      cast.innerHTML = ''; if (!list.length) { cast.className = 'hidden'; return; } cast.className = '';
+      cast.appendChild(el('div', 'cast-h', 'Cast' + (dir && dir.length ? ' <span>Directed by ' + esc(dir.join(', ')) + '</span>' : '')));
+      var row = el('div', 'cast-row', ''); list.forEach(function (n) { row.appendChild(el('div', 'cast-p', '<i>' + esc(initials(n)) + '</i><b>' + esc(n) + '</b>')); }); cast.appendChild(row);
+    }
+    if (!isVid(a)) { cast.className = 'hidden'; return; }
+    castRow(names, null);
+    extraFor(a).then(function (x) {
+      if (!x || state.anime !== a || state.view !== 'detail') return;
+      if (x.cast && x.cast.length) castRow(x.cast, x.director);
+      if (x.trailers && x.trailers.length) { state.trailerId = x.trailers[0]; tr.innerHTML = ic('play') + 'Trailer'; tr.className = 'btn focusable'; }
+      if (x.logo) { logo.onload = function () { if (state.anime === a) { logo.className = ''; $('dTitle').style.display = 'none'; } }; logo.onerror = function () { logo.className = 'hidden'; }; logo.src = x.logo; }
+      if (x.bg) { var im = new Image(); im.onload = function () { if (state.anime === a && state.view === 'detail') $('dBg').style.backgroundImage = 'url("' + x.bg + '")'; }; im.src = x.bg; }
+    });
+  }
+  function openTrailer() {
+    if (!state.trailerId) return;
+    state.trailerOn = true; $('trailer').className = '';
+    $('trailerFrame').src = 'https://www.youtube-nocookie.com/embed/' + state.trailerId + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    setFocus($('trailerClose'));
+  }
+  function closeTrailer() { state.trailerOn = false; $('trailerFrame').src = 'about:blank'; $('trailer').className = 'hidden'; setFocus($('dTrailer').className.indexOf('hidden') < 0 ? $('dTrailer') : $('dPlay')); }
   function openDetail(a) {
     state.anime = a; state.view = 'detail'; state.epRange = 0;
     state.returnFocus = state.focusEl;
@@ -933,7 +970,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     $('dMeta').innerHTML = (a.score ? '<span class="score">★ ' + esc(a.score) + '</span>' : '') +
       (movie ? [isTv(a) ? 'TV Show' : '', a.year, a.runtime] : [a.format, a.year, a.status ? a.status.replace(/_/g, ' ') : '', a.episodes ? a.episodes + ' episodes' : '']).filter(Boolean)
         .map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + (movie ? '' : '<span class="tag">ENG SUB</span>');
-    paintGenres(a);
+    paintGenres(a); paintExtra(a);
     $('dDesc').textContent = a.description || 'No description available.';
     $('dBack').innerHTML = ic('back') + 'Back';
     $('detail').setAttribute('data-kind', movie ? a.kind : 'anime');
@@ -1014,7 +1051,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // The movie / TV "Servers". Each has a codename (what you pick and see); the real player's name is the small text on the right. Auto tries them in this order.
   var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'],
                  ['2embed', 'Vega', '2embed'], ['superembed', 'Lyra', 'superembed'], ['vidsrcmov', 'Titan', 'vidsrc.mov'], ['vidzee', 'Rigel', 'vidzee'], ['vidrock', 'Altair', 'vidrock'],
-                 ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'],
+                 ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'], ['embedsu', 'Zenith', 'embed.su'], ['moviesapi', 'Nova', 'moviesapi.club'],
                  ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere']];
   var MOVIE_SOURCES = [['auto', 'Auto (best)', 'public domain, else Nebula']].concat(SERVERS, [['archive', 'Public domain', 'our own player']]);
   var SERVER_NAME = {}; SERVERS.forEach(function (o) { SERVER_NAME[o[0]] = o[1]; });
@@ -1420,7 +1457,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   // Hosted embed player (iframe). Used for movies when no direct file exists; Back always exits.
   var EMBED_NAMES = [[/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
-                     [/vidsrc\.mov/, 'VidSrc.mov'], [/bingeapi/, 'BingeAPI'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su']];
+                     [/vidsrc\.mov/, 'VidSrc.mov'], [/bingeapi/, 'BingeAPI'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su'], [/embed\.su/, 'Embed.su'], [/moviesapi\.club/, 'MoviesAPI']];
   function embedNameOf(url) { for (var i = 0; i < EMBED_NAMES.length; i++) if (EMBED_NAMES[i][0].test(url)) return EMBED_NAMES[i][1]; return 'VidCore'; }
   // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
   // Pop-ups and whole-app redirects are still refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
@@ -1893,7 +1930,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_intro', 'Opening animation', true, [[true, 'On'], [false, 'Off']]],
     ['ea_start', 'Start on', 'home', [['home', 'Anime'], ['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['sports', 'Sports']]],
     ['ea_autonext', 'Play the next episode automatically', true, [[true, 'On'], [false, 'Off']]],
-    ['ea_autoskip', 'Skip intro and outro automatically', false, [[false, 'Off'], [true, 'On']]],
+    ['ea_autoskip', 'Skip intro, recap and outro automatically', false, [[false, 'Off'], [true, 'On']]],
     ['ea_audio', 'Default audio (anime)', 'sub', [['sub', 'Japanese (sub)'], ['dub', 'English (dub)']], function (v) { state.audioPref = v; }],
     ['ea_q', 'Default quality (anime)', 'auto', QOPTS],
     ['ea_mq', 'Default quality (movies and TV)', 'auto', [['auto', 'Auto'], ['2160', '4K'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], function (v) { state.mq = v; }],
@@ -2484,6 +2521,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function updateSkip(t) {
     var sk = state.skip, b = $('skipBtn'), hit = null;
     if (sk && sk.op && t >= sk.op.start - 1 && t < sk.op.end - 1) hit = { to: sk.op.end, label: 'Skip Intro' };
+    else if (sk && sk.recap && t >= sk.recap.start - 1 && t < sk.recap.end - 1) hit = { to: sk.recap.end, label: 'Skip Recap' };
     else if (sk && sk.ed && t >= sk.ed.start - 1 && t < sk.ed.end - 1) hit = { to: sk.ed.end, label: 'Skip Outro' };
     if (hit && store.get('ea_autoskip', false) === true && state.skipTo !== hit.to) { state.skipTo = hit.to; video.currentTime = hit.to; toast(hit.label + ' skipped'); return; }      // Settings: skip automatically
     if (hit) { state.skipTo = hit.to; b.innerHTML = hit.label + ' ' + ic('next'); if (b.className !== 'skipbtn show') b.className = 'skipbtn show'; }
@@ -2614,7 +2652,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     else if (er.bottom > bottomSafe) root.scrollTop += Math.min(er.bottom - bottomSafe, Math.max(0, r.top - topSafe));     // the card is cut off below: scroll down just enough (never past the row heading)
   }
   function candidates() {
-    var roots = state.view === 'gate' ? [$('gate')] : state.view === 'tour' ? [$('tour')] : state.view === 'notice' ? [$('notice')] : state.view === 'modal' ? [$('liveModal')] : state.view === 'detail' ? [$('detail')] : [$('nav'), activeView()], out = [];
+    var roots = state.trailerOn ? [$('trailer')] : state.view === 'gate' ? [$('gate')] : state.view === 'tour' ? [$('tour')] : state.view === 'notice' ? [$('notice')] : state.view === 'modal' ? [$('liveModal')] : state.view === 'detail' ? [$('detail')] : [$('nav'), activeView()], out = [];
     roots.forEach(function (r) {
       var all = r.querySelectorAll('.focusable');
       for (var i = 0; i < all.length; i++) out.push(all[i]);
@@ -2708,6 +2746,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.id === 'dPhone') { phoneOpen(state.anime); return; }
     if (e.id === 'dRemove') { removeProg(keyOf(state.anime)); paintDetailButtons(); renderEpisodes(); toast('Removed from Continue Watching'); setFocus($('dPlay')); return; }
     if (e.id === 'dBack') { closeDetail(); return; }
+    if (e.id === 'trailerClose') { closeTrailer(); return; }
+    if (e.id === 'dTrailer') { openTrailer(); return; }
     if (e.id === 'dPlay') { startFromDetail(); return; }
     if (e.id === 'dList') { toggleList(state.anime); paintDetailButtons(); return; }
     if (e.id === 'dStatus') { var cs = statusOf(state.anime), nx = ST_CYCLE[(ST_CYCLE.indexOf(cs) + 1) % ST_CYCLE.length]; setStatus(state.anime, nx); paintDetailButtons(); toast('Marked ' + ST_LABEL[nx]); return; }
@@ -2852,6 +2892,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (EA.sports && EA.sports.back()) return;                                              // Live Sports: the match sheet and its embedded player have their own Back
     if (state.view === 'game') { gameBack(); return; }                                      // Gamehub: Back pauses the game, Back again leaves it
     if (state.liveOn && EA.live) { EA.live.back(); return; }                           // Live TV player: its own Back
+    if (state.trailerOn) { closeTrailer(); return; }
     if (state.view === 'gate') { askExit(); return; }
     if (state.view === 'tour') { tourClose(); return; }
     if (state.view === 'notice') { hideNotice(false); return; }

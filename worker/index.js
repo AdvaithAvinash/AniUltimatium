@@ -3,6 +3,7 @@
 import avWorker from 'all-api/index.js';
 import handler from '../api/index.js';
 import { guard } from './guard.mjs';
+import { challenge } from './challenge.mjs';
 export { PairBox } from './pairbox.mjs';                    // Durable Object class used as storage (see wrangler.jsonc)
 
 globalThis.__AV_WORKER = avWorker;                      // Anivexa aggregator (fetch handler) bundled in-process
@@ -75,6 +76,8 @@ export default {
     if (url.pathname === '/api' || url.pathname === '/api/') return runApi(request);
     const blocked = guard(request, env);                    // optional Anubis guard: only active when the secret ANUBIS_SECRET is set (docs/ANUBIS.md)
     if (blocked) return blocked;
+    const checked = await challenge(request, env);          // optional branded browser check: only active when the secret CHALLENGE_SECRET is set (docs/ANUBIS.md)
+    if (checked) return checked;
     return env.ASSETS.fetch(request);                    // everything else: the static app in ./public
   },
 };

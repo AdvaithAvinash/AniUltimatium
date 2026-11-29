@@ -31,18 +31,18 @@
 
   // ------------------------------------------------------------------ original avatars (archetypes, not existing characters)
   var AV = [
-    { id: 'ninja', n: 'Ninja', k: 'Anime', bg: '#1d2b53', skin: '#f1c9a5', hair: '#14141c', out: '#2a2f4a', hairS: 'spiky', acc: 'ninja' },
+    { id: 'ninja', n: 'Ninja', k: 'Anime', bg: '#3a3836', skin: '#f1c9a5', hair: '#191817', out: '#3c3a38', hairS: 'spiky', acc: 'ninja' },
     { id: 'samurai', n: 'Samurai', k: 'Anime', bg: '#5b1a1a', skin: '#efc29b', hair: '#1a1a1a', out: '#8e2b2b', hairS: 'knot', acc: 'band' },
-    { id: 'mage', n: 'Mage', k: 'Anime', bg: '#2d2150', skin: '#f6d9c0', hair: '#d9dcff', out: '#5a49a8', hairS: 'long', acc: 'circlet' },
-    { id: 'pirate', n: 'Pirate', k: 'Anime', bg: '#0f4c5c', skin: '#e0a97e', hair: '#7a2a14', out: '#a3392b', hairS: 'wild', acc: 'pirate' },
-    { id: 'cat', n: 'Cat', k: 'Anime', bg: '#7a3b5c', skin: '#fbd8c4', hair: '#ffb3c8', out: '#ffffff', hairS: 'bob', acc: 'cat' },
+    { id: 'mage', n: 'Mage', k: 'Anime', bg: '#3a3837', skin: '#f6d9c0', hair: '#ff3d7f', out: '#ff3d7f', hairS: 'long', acc: 'circlet' },
+    { id: 'pirate', n: 'Pirate', k: 'Anime', bg: '#373634', skin: '#e0a97e', hair: '#7a2a14', out: '#a3392b', hairS: 'wild', acc: 'pirate' },
+    { id: 'cat', n: 'Cat', k: 'Anime', bg: '#ff3d7f', skin: '#fbd8c4', hair: '#ffb3c8', out: '#ffffff', hairS: 'bob', acc: 'cat' },
     { id: 'fox', n: 'Fox spirit', k: 'Anime', bg: '#7a4a12', skin: '#fbe0c6', hair: '#f2872e', out: '#e9e3d6', hairS: 'long', acc: 'fox' },
     { id: 'detective', n: 'Detective', k: 'Movie', bg: '#3a3a3a', skin: '#e8b995', hair: '#4a3626', out: '#8a7355', hairS: 'short', acc: 'fedora' },
-    { id: 'ranger', n: 'Space ranger', k: 'Movie', bg: '#0b1530', skin: '#f0c9a6', hair: '#2b2b2b', out: '#d9d9e6', hairS: 'none', acc: 'helmet' },
-    { id: 'wizard', n: 'Wizard', k: 'Movie', bg: '#23324f', skin: '#efd0b3', hair: '#e8e8ee', out: '#3b4a86', hairS: 'long', acc: 'wizard' },
+    { id: 'ranger', n: 'Space ranger', k: 'Movie', bg: '#1f1e1c', skin: '#f0c9a6', hair: '#2b2b2b', out: '#e1e0de', hairS: 'none', acc: 'helmet' },
+    { id: 'wizard', n: 'Wizard', k: 'Movie', bg: '#3b3937', skin: '#efd0b3', hair: '#ecebea', out: '#ff3d7f', hairS: 'long', acc: 'wizard' },
     { id: 'vampire', n: 'Vampire', k: 'Movie', bg: '#2a0c14', skin: '#f2e6e6', hair: '#151515', out: '#6b0f24', hairS: 'slick', acc: 'vamp' },
-    { id: 'robot', n: 'Robot', k: 'Movie', bg: '#244a3d', skin: '#b9c4cc', hair: '#b9c4cc', out: '#7d8a93', hairS: 'none', acc: 'robot' },
-    { id: 'hero', n: 'Hero', k: 'Movie', bg: '#1c3d7a', skin: '#e9bd98', hair: '#2a1d12', out: '#c8202f', hairS: 'short', acc: 'mask' }
+    { id: 'robot', n: 'Robot', k: 'Movie', bg: '#244a3d', skin: '#c5c2c0', hair: '#c5c2c0', out: '#8c8884', hairS: 'none', acc: 'robot' },
+    { id: 'hero', n: 'Hero', k: 'Movie', bg: '#4e4b48', skin: '#e9bd98', hair: '#2a1d12', out: '#c8202f', hairS: 'short', acc: 'mask' }
   ];
   function avOf(id) { for (var i = 0; i < AV.length; i++) if (AV[i].id === id) return AV[i]; return AV[0]; }
   function avatarOf(p) {
@@ -72,7 +72,7 @@
     if (a.acc === 'hero') s += '<path d="M44 100 L50 78 L56 100Z" fill="#f5c518"/>';
     if (a.acc === 'detective') s += '<path d="M36 70 L50 90 L64 70 L58 68 L50 78 L42 68Z" fill="#c9b48a"/>';
     s += '<rect x="43" y="58" width="14" height="14" rx="4" fill="' + a.skin + '"/>';                                                                                             // neck
-    if (a.acc === 'robot') s += '<rect x="26" y="22" width="48" height="42" rx="9" fill="' + a.skin + '"/><rect x="48" y="12" width="4" height="10" fill="#8a97a0"/><circle cx="50" cy="11" r="4" fill="#ff5a4d"/>';
+    if (a.acc === 'robot') s += '<rect x="26" y="22" width="48" height="42" rx="9" fill="' + a.skin + '"/><rect x="48" y="12" width="4" height="10" fill="#999591"/><circle cx="50" cy="11" r="4" fill="#ff5a4d"/>';
     else s += '<ellipse cx="50" cy="44" rx="22" ry="24" fill="' + a.skin + '"/>';                                                                                                  // head
     // hair (front)
     var h = a.hair;
@@ -85,19 +85,19 @@
     if (a.hairS === 'slick') s += '<path d="M28 38 Q30 14 52 16 Q70 18 72 38 Q64 26 48 26 Q34 28 28 38Z" fill="' + h + '"/>';
     // face
     if (a.acc !== 'robot') {
-      s += '<ellipse cx="40" cy="47" rx="3.4" ry="5" fill="#1b1b24"/><ellipse cx="60" cy="47" rx="3.4" ry="5" fill="#1b1b24"/><circle cx="41.2" cy="45" r="1.3" fill="#fff"/><circle cx="61.2" cy="45" r="1.3" fill="#fff"/>';
+      s += '<ellipse cx="40" cy="47" rx="3.4" ry="5" fill="#21201e"/><ellipse cx="60" cy="47" rx="3.4" ry="5" fill="#21201e"/><circle cx="41.2" cy="45" r="1.3" fill="#fff"/><circle cx="61.2" cy="45" r="1.3" fill="#fff"/>';
       s += '<path d="M44 59 Q50 63 56 59" fill="none" stroke="#7a3d3d" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="34" cy="55" rx="4" ry="2.4" fill="rgba(255,120,120,.28)"/><ellipse cx="66" cy="55" rx="4" ry="2.4" fill="rgba(255,120,120,.28)"/>';
-    } else s += '<rect x="34" y="38" width="12" height="9" rx="3" fill="#33e0ff"/><rect x="54" y="38" width="12" height="9" rx="3" fill="#33e0ff"/><rect x="40" y="54" width="20" height="5" rx="2" fill="#4a565e"/><path d="M44 54 V59 M50 54 V59 M56 54 V59" stroke="#b9c4cc" stroke-width="1"/>';
+    } else s += '<rect x="34" y="38" width="12" height="9" rx="3" fill="#ff3d7f"/><rect x="54" y="38" width="12" height="9" rx="3" fill="#ff3d7f"/><rect x="40" y="54" width="20" height="5" rx="2" fill="#575451"/><path d="M44 54 V59 M50 54 V59 M56 54 V59" stroke="#c5c2c0" stroke-width="1"/>';
     // accessories
-    if (a.acc === 'ninja') s += '<path d="M28 52 Q50 62 72 52 L72 66 Q50 74 28 66Z" fill="#222a44"/><rect x="27" y="28" width="46" height="8" rx="2" fill="#2e4aa8"/><rect x="44" y="28.5" width="12" height="7" rx="1.5" fill="#cfd6e6"/>';
+    if (a.acc === 'ninja') s += '<path d="M28 52 Q50 62 72 52 L72 66 Q50 74 28 66Z" fill="#353331"/><rect x="27" y="28" width="46" height="8" rx="2" fill="#ff3d7f"/><rect x="44" y="28.5" width="12" height="7" rx="1.5" fill="#ff3d7f"/>';
     if (a.acc === 'band') s += '<rect x="27" y="30" width="46" height="6" rx="2" fill="#f2f2f2"/><circle cx="50" cy="33" r="3" fill="#c22"/>';
-    if (a.acc === 'circlet') s += '<path d="M31 32 Q50 24 69 32" fill="none" stroke="#ffd86b" stroke-width="2.4"/><circle cx="50" cy="27.5" r="3.4" fill="#6ee7ff"/>';
-    if (a.acc === 'pirate') s += '<path d="M26 36 Q50 20 74 36 L74 31 Q50 12 26 31Z" fill="#b02a2a"/><circle cx="76" cy="52" r="2.6" fill="#ffd86b"/><rect x="34" y="42" width="12" height="11" rx="5" fill="#15151b"/><path d="M28 36 L46 44" stroke="#15151b" stroke-width="1.6"/>';
+    if (a.acc === 'circlet') s += '<path d="M31 32 Q50 24 69 32" fill="none" stroke="#ffd86b" stroke-width="2.4"/><circle cx="50" cy="27.5" r="3.4" fill="#ff3d7f"/>';
+    if (a.acc === 'pirate') s += '<path d="M26 36 Q50 20 74 36 L74 31 Q50 12 26 31Z" fill="#b02a2a"/><circle cx="76" cy="52" r="2.6" fill="#ffd86b"/><rect x="34" y="42" width="12" height="11" rx="5" fill="#191817"/><path d="M28 36 L46 44" stroke="#191817" stroke-width="1.6"/>';
     if (a.acc === 'cat') s += '<path d="M28 28 L31 6 L44 20Z" fill="' + h + '"/><path d="M72 28 L69 6 L56 20Z" fill="' + h + '"/><path d="M31 12 L34 22 L40 19Z" fill="#ff8fab"/><path d="M69 12 L66 22 L60 19Z" fill="#ff8fab"/>';
     if (a.acc === 'fox') s += '<path d="M27 30 L24 4 L44 18Z" fill="' + h + '"/><path d="M73 30 L76 4 L56 18Z" fill="' + h + '"/><path d="M28 12 L31 20 L38 18Z" fill="#3a1c0a"/><path d="M72 12 L69 20 L62 18Z" fill="#3a1c0a"/><path d="M30 56 L38 58 M70 56 L62 58" stroke="#d6442b" stroke-width="2" stroke-linecap="round"/>';
     if (a.acc === 'fedora') s += '<ellipse cx="50" cy="28" rx="30" ry="6" fill="#4a3a28"/><path d="M33 28 Q34 8 50 8 Q66 8 67 28Z" fill="#5b4833"/><rect x="33" y="22" width="34" height="5" fill="#2b2118"/>';
-    if (a.acc === 'helmet') s += '<path d="M24 46 Q22 12 50 11 Q78 12 76 46 Q76 62 62 64 H38 Q24 62 24 46Z" fill="#e4e6f2"/><path d="M32 40 Q32 30 50 30 Q68 30 68 40 L66 54 Q50 60 34 54Z" fill="#1d2a52"/><path d="M38 36 Q46 32 52 34" stroke="rgba(255,255,255,.5)" stroke-width="2" fill="none"/>';
-    if (a.acc === 'wizard') s += '<path d="M20 32 Q50 24 80 32 L74 28 Q62 4 52 -4 Q42 4 26 28Z" fill="#3b4a86"/><ellipse cx="50" cy="31" rx="31" ry="5.5" fill="#33407a"/><path d="M36 58 Q50 92 64 58 Q50 70 36 58Z" fill="#e8e8ee"/>';
+    if (a.acc === 'helmet') s += '<path d="M24 46 Q22 12 50 11 Q78 12 76 46 Q76 62 62 64 H38 Q24 62 24 46Z" fill="#ff3d7f"/><path d="M32 40 Q32 30 50 30 Q68 30 68 40 L66 54 Q50 60 34 54Z" fill="#393836"/><path d="M38 36 Q46 32 52 34" stroke="rgba(255,255,255,.5)" stroke-width="2" fill="none"/>';
+    if (a.acc === 'wizard') s += '<path d="M20 32 Q50 24 80 32 L74 28 Q62 4 52 -4 Q42 4 26 28Z" fill="#ff3d7f"/><ellipse cx="50" cy="31" rx="31" ry="5.5" fill="#ff3d7f"/><path d="M36 58 Q50 92 64 58 Q50 70 36 58Z" fill="#ecebea"/>';
     if (a.acc === 'vamp') s += '<path d="M46 60 L47.4 65 L49 60Z M51 60 L52.6 65 L54 60Z" fill="#fff"/>';
     if (a.acc === 'mask') s += '<path d="M28 40 Q50 32 72 40 L70 50 Q60 46 50 50 Q40 46 30 50Z" fill="#c8202f"/><ellipse cx="40" cy="45" rx="4.2" ry="3.2" fill="#fff"/><ellipse cx="60" cy="45" rx="4.2" ry="3.2" fill="#fff"/>';
     return s + '</g></svg>';
@@ -217,7 +217,7 @@
     active.back = function () { nameStep(ctx); };
   }
   function listStep(ctx) {                                                         // "Connect to your list!"
-    var p = panel(); p.innerHTML = (ctx.steps ? stepDots(3, ctx.steps) : '') + '<div class="alico"><svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="8" fill="#1f6feb" opacity=".25"/><path d="M20 24h24M20 32h24M20 40h14" stroke="#6aa6ff" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="44" r="9" fill="#3ddc97"/><path d="M43.5 44.2l3.2 3.2 5.8-6" stroke="#06241a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Connect to your list!</h1><p class="ssub">Link AniList to keep your watchlist and episode progress in step with your other apps. It is optional, and you can do it later under Account.</p>';
+    var p = panel(); p.innerHTML = (ctx.steps ? stepDots(3, ctx.steps) : '') + '<div class="alico"><svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="8" fill="#ff3d7f" opacity=".25"/><path d="M20 24h24M20 32h24M20 40h14" stroke="#ff3d7f" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="44" r="9" fill="#3ddc97"/><path d="M43.5 44.2l3.2 3.2 5.8-6" stroke="#06241a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Connect to your list!</h1><p class="ssub">Link AniList to keep your watchlist and episode progress in step with your other apps. It is optional, and you can do it later under Account.</p>';
     var row = el('div', 'srow'), a = btn('Connect AniList', function () { ctx.al = true; ctx.afterList(ctx); }, 'pri'), b = btn('Maybe later', function () { ctx.al = false; ctx.afterList(ctx); });
     row.appendChild(a); row.appendChild(b); p.appendChild(row);
     screen([[a, b]], { back: function () { if (ctx.afterLockBack) ctx.afterLockBack(ctx); else lockStep(ctx); } });
