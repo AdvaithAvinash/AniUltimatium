@@ -1082,7 +1082,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   // ----- Sources sheet (Lite): every stream your add-ons found for this title, best first; OK plays the one you choose -----
   function openSources() {
-    var l = state.liteList || []; if (!ED_LITE) return;
+    var l = state.liteList || []; if (!ED_LITE && !state.thMode) return;
     if (!l.length) { toast('No sources listed yet' + litePerText()); return; }
     var s = $('srcSheet'); if (!s) { s = el('div', ''); s.id = 'srcSheet'; $('player').appendChild(s); }
     state.sheetOpen = true; state.sheetIdx = Math.max(0, l.map(function (x) { return x.id; }).indexOf(state.liteChosen && state.liteChosen.id));
@@ -1093,7 +1093,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var l = state.liteList || [], s = $('srcSheet'), n = {}; l.forEach(function (x) { n[x.addon] = 1; });
     var h = '<div class="ssbox"><div class="sshead"><h3>Sources</h3><span>' + l.length + ' stream' + (l.length === 1 ? '' : 's') + ' from ' + Object.keys(n).length + ' add-on' + (Object.keys(n).length === 1 ? '' : 's') + '</span></div><div id="ssList">';
     l.forEach(function (x, i) {
-      var cur = state.liteChosen && state.liteChosen.id === x.id, need = x.kind === 'torrent' && !debridCfg();
+      var cur = state.liteChosen && state.liteChosen.id === x.id, need = x.kind === 'torrent' && !debridCfg() && !p2pServer();
       h += '<div class="ssrow' + (i === state.sheetIdx ? ' sel' : '') + (cur ? ' cur' : '') + '" data-i="' + i + '"><div class="ssmain">' + esc(x.label) + '</div><div class="ssmeta">' +
         '<span class="ssa">' + esc(x.addon) + '</span>' + (x.res ? '<span class="ssq">' + x.res + 'p</span>' : '') + (x.size ? '<span>' + sizeText(x.size) + '</span>' : '') + (x.seeds ? '<span>👤 ' + x.seeds + '</span>' : '') +
         (x.tags || []).map(function (t) { return '<span class="sst">' + esc(t) + '</span>'; }).join('') + (x.kind === 'torrent' ? '<span class="sst">' + (need ? 'torrent · needs debrid or P2P' : 'torrent') + '</span>' : '') + (cur ? '<span class="ssnow">Playing</span>' : '') + '</div></div>';
@@ -1105,7 +1105,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function closeSources() { state.sheetOpen = false; var s = $('srcSheet'); if (s) s.className = 'hidden'; hud(); }
   function chooseSource() {
     var x = (state.liteList || [])[state.sheetIdx]; if (!x) return;
-    state.liteOnly = x.id; state.liteSkip = []; closeSources();
+    if (state.thMode) state.thPick = x.id; else state.liteOnly = x.id;
+    state.liteSkip = []; closeSources();
     var a = state.anime, at = video.currentTime > 5 ? video.currentTime : 0; toast('Source: ' + x.addon + (x.res ? ' · ' + x.res + 'p' : '')); play(a, state.ep, at, true);
   }
   function sourcesKey(k) {
@@ -1372,8 +1373,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (ED_LITE && !lp) { pmsg('None of your add-ons gives streams yet.   Settings → Extra sources → Add-ons: add one such as Torrentio or MediaFusion, or sign in to Stremio from your phone.   Back: leave', false); return; }
     if (lp && lp.url) toast('Source: ' + lp.name);
     var lonly = state.liteOnly || ''; state.liteOnly = '';
+    var th = movie && !ED_LITE && state.mvia === 'thunderstream', thKey = a.id + ':' + (isTv(a) ? tvS(ep) + 'x' + tvE(ep) : '');   // ThunderStream: you choose which torrent
+    if (th && state.thKey !== thKey) { state.thKey = thKey; state.thPick = ''; }
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
-      : movie ? api(ext({ action: 'movie_sources', via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0 },
+      : movie ? api(ext({ action: 'movie_sources', via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0, pick: th && state.thPick && state.thPick !== 'auto' ? state.thPick : '', list: th && !state.thPick ? 1 : '' },
         isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
       : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
@@ -1381,6 +1384,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (!movie && d.trace) iq.recordTrace(d.trace);                             // which sources answered / failed / timed out, as seen by the backend
       if (usedPre) d.pre = true;
       if (movie && d.addonError) toast('Add-on: ' + d.addonError);
+      if (movie && d.thunder) {                                                       // ThunderStream: every torrent it has, best first; OK plays the one you choose
+        state.thMode = true; state.liteChosen = d.thunder.chosen || null;
+        state.liteList = [{ id: 'auto', label: 'Best match (automatic)', addon: 'ThunderStream', kind: 'auto', tags: ['tries the best ones for you'] }].concat(d.thunder.list || []);
+        if (d.mode === 'pick') {
+          pmsg((d.thunder.error ? d.thunder.error + '   ' : '') + 'Choose a torrent.   OK: play the highlighted one   ·   Back: leave', false);
+          openSources(); return;
+        }
+      } else if (movie) state.thMode = false;
       if (ED_LITE) { state.liteList = d.list || []; state.liteChosen = d.chosen || null; state.litePer = d.perAddon || []; paintLiteInfo(d);
         if (d.unverified) toast('Could not check this source from the server: trying it on the TV'); }
       if (movie && d.mode === 'p2p' && d.torrents && d.torrents.length) {             // P2P: torrent-only title, played through the viewer's own streaming server (Stremio service), never ours
@@ -2274,7 +2285,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (k === 'auto') return 'Auto · ' + (SRC_NAMES[iq.order(SRC_KEYS)[0]] || 'AnimeX') + ' first';
       var st = iq.status(k, SRC_KEYS); return (SRC_NAMES[k] || k) + (st && st.short ? ' · ' + st.short : '');
     }
-    var litePre = ED_LITE ? [{ key: 'sources', label: 'Sources', value: (state.liteList || []).length ? (state.liteList.length + ' found') : 'none yet', change: function () { openSources(); } }] : [];
+    var litePre = ED_LITE || state.thMode ? [{ key: 'sources', label: 'Sources', value: (state.liteList || []).length ? (state.liteList.length + ' found') : 'none yet', change: function () { openSources(); } }] : [];
     var srcRow = { key: 'source', label: movie ? 'Server' : 'Source', value: srcLabel(vias[vi]),
       change: function (dir) {
         var nv = vias[(vi + dir + vias.length) % vias.length];

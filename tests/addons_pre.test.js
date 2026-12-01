@@ -64,3 +64,9 @@ test('ThunderStream is a built-in Server (source), not a preinstalled add-on', (
   assert.ok(!m.includes("id: 'thunderstream'"));
   assert.ok(mv.includes("const THUNDERSTREAM = 'https://mayfeildd.vercel.app'") && mv.includes("via === 'thunderstream'"));
 });
+
+test('ThunderStream lets the viewer choose the torrent (list, pick, picker sheet)', () => {
+  const m = read('public/main.js'), mv = read('lib/movies.js'), a = read('api/index.js');
+  assert.ok(mv.includes('async function viaThunder') && mv.includes('q.pick') && mv.includes("q.list === '1'"));
+  assert.ok(a.includes("r.thunder ? 'pick'") && m.includes('state.thPick') && m.includes('state.thMode'));
+});
