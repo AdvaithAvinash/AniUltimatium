@@ -57,3 +57,10 @@ test('Lite: mandatory sign-in gate after the tutorial, random / first / chosen a
 test('Lite Gamehub lists only ClassiCube (OmniRift is for the full app only)', () => {
   assert.ok(/if \(ED_LITE\) GAMES = GAMES\.filter\(function \(g\) \{ return g\.id !== 'omnirift'; \}\)/.test(read('public/main.js')));
 });
+
+test('ThunderStream is a built-in Server (source), not a preinstalled add-on', () => {
+  const m = read('public/main.js'), mv = read('lib/movies.js');
+  assert.ok(m.includes("['thunderstream', 'ThunderStream'") && /custom\|addon\|thunderstream\|/.test(m));
+  assert.ok(!m.includes("id: 'thunderstream'"));
+  assert.ok(mv.includes("const THUNDERSTREAM = 'https://mayfeildd.vercel.app'") && mv.includes("via === 'thunderstream'"));
+});
