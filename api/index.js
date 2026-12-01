@@ -727,7 +727,7 @@ async function handle(req, res) {
         const r = await movies.sources(q, { debrid: debrid.parseAuth(req.headers['x-debrid']) });   // the key is never stored or logged
         // direct = our own player (best); embeds = hosted iframe players (used when no direct file exists or the user picks it)
         const base = r.direct ? finish(r.direct, origin) : {};
-        return send(res, 200, { ...base, mode: r.direct ? 'direct' : r.torrents ? 'p2p' : 'embed', embeds: r.embeds, torrents: r.torrents || undefined, ...(r.torrents ? { subtitles: r.subtitles || [] } : {}), tmdb: r.tmdb, addonError: r.addonError || undefined }, 'no-store');
+        return send(res, 200, { ...base, mode: r.direct ? 'direct' : r.torrents ? 'p2p' : r.thunder ? 'pick' : 'embed', thunder: r.thunder || undefined, embeds: r.embeds, torrents: r.torrents || undefined, ...(r.torrents ? { subtitles: r.subtitles || [] } : {}), tmdb: r.tmdb, addonError: r.addonError || undefined }, 'no-store');
       }
       case 'debrid_check': {        // is this debrid API key good? (the key arrives in a header and is not stored)
         const a = debrid.parseAuth(req.headers['x-debrid']); if (!a) return send(res, 400, { error: 'Missing or malformed key' }, 'no-store');
