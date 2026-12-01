@@ -9,8 +9,6 @@ test('Torrentio, Comet and Peerflix are preinstalled, on by default, switchable'
   const m = read('public/main.js');
   assert.ok(m.includes('https://torrentio.strem.fun/qualityfilter=480p,720p,other/manifest.json'));
   assert.ok(m.includes('https://addon.peerflix.mov/manifest.json'));
-  assert.ok(m.includes("id: 'thunderstream', name: 'ThunderStream', url: 'https://mayfeildd.vercel.app/manifest.json'"));
-  assert.ok(read('public/add.html').includes("['thunderstream', 'ThunderStream']") && read('api/index.js').includes("'thunderstream'"));
   const c = m.match(/https:\/\/comet\.elfhosted\.com\/([^/']+)\/manifest\.json/);
   assert.ok(c); const cfg = JSON.parse(Buffer.from(c[1], 'base64').toString());
   assert.strictEqual(cfg.removeTrash, true);
