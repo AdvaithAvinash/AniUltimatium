@@ -1301,7 +1301,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function initPlayerIcons() {
     var map = { back: 'back', prev: 'prev', next: 'next', cc: 'cc', fs: 'fs', pip: 'pip' };
     Object.keys(map).forEach(function (k) { document.querySelector('[data-act="' + k + '"]').innerHTML = ic(map[k]); });
-    paintPlayBtn(); paintMute(); paintSpeed();
+    paintPlayBtn(); paintMute(); paintSpeed(); paintCC();
     var ap = document.querySelector('[data-act="airplay"]'); if (ap && window.WebKitPlaybackTargetAvailabilityEvent) ap.style.display = '';          // Safari / Mac: AirPlay
     if (!(document.pictureInPictureEnabled || video.webkitSetPresentationMode)) { var pb = document.querySelector('[data-act="pip"]'); if (pb) pb.style.display = 'none'; }
   }
@@ -1463,7 +1463,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // Pop-ups and whole-app redirects are still refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
   function startEmbed(url, customName) {
     stopVideo();
-    state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
+    state.mclock = null; state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
     state.embedName = customName || embedNameOf(url);
     if ($('pSub')) $('pSub').textContent = 'Server: ' + srvName(state.embedName);
     state.cin = { t: 0, d: 0, paused: true, stamp: performance.now(), live: false };
@@ -1511,7 +1511,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     osFetchList(function () { subAuto(); });
   }
   function hideEmbed() {
-    state.embed = false; state.embedKind = null; $('player').removeAttribute('data-embed');
+    state.mclock = null; state.embed = false; state.embedKind = null; $('player').removeAttribute('data-embed');
     $('embedSubs').textContent = ''; $('embedCtl').className = 'hidden'; state.ebar = { open: false, idx: 2 };
     clearInterval(state.ebarTick); clearInterval(state.vcPoll); clearTimeout(state.ebarHide); clearTimeout(state.embedDog); clearTimeout(state.embedStall); clearInterval(state.embedMoveIv);
     var f = $('embedFrame');
@@ -1646,9 +1646,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     });
   }
   // choose an item (idx -1 = off)
+  function paintCC() {                                               // the subtitles button shows whether subtitles are on and which language
+    var on = state.os && state.os.idx >= 0 && state.os.items[state.os.idx], lang = on ? String(on.lang || '').toUpperCase().slice(0, 3) : '';
+    var bs = document.querySelectorAll('[data-act="cc"],[data-ec="cc"]'), i;
+    for (i = 0; i < bs.length; i++) { bs[i].className = bs[i].className.replace(/\s*\bccon\b/g, '') + (on ? ' ccon' : ''); if (on) bs[i].setAttribute('data-lang', lang); else bs[i].removeAttribute('data-lang'); }
+  }
   function subSelect(idx, quiet) {
     var o = state.os, it = o.items[idx];
-    o.idx = it ? idx : -1;
+    o.idx = it ? idx : -1; paintCC();
     if (!it) { o.cues = []; return Promise.resolve(); }
     if (it.cues) { o.cues = it.cues; if (!quiet) toast(subLabel(it)); return Promise.resolve(); }
     var k = o.key; o.cues = [];
@@ -1728,6 +1733,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     try { $('embedFrame').focus(); } catch (e) {}
     toast(srvName(state.embedName) + ' selected — use its own controls; press Back to leave');
   }
+  // Subtitle timer: servers that never report their playback clock (the plain players) get subtitles from a timer the viewer starts when the film starts (new setting keys use the prefix ea_au_)
+  function mNow() { var m = state.mclock; return m ? m.t + (m.on ? (performance.now() - m.stamp) / 1000 : 0) : 0; }
+  function mToggle() { var m = state.mclock || (state.mclock = { t: 0, on: false, stamp: 0 }); m.t = mNow(); m.stamp = performance.now(); m.on = !m.on; toast(m.on ? 'Subtitle timer started' : 'Subtitle timer paused'); }
+  function mBack(sec) { var m = state.mclock || (state.mclock = { t: 0, on: false, stamp: 0 }); m.t = Math.max(0, mNow() - sec); m.stamp = performance.now(); toast('Subtitle timer ' + fmt(m.t)); }
+  function subClock() { return isCin() ? cinNow() : mNow(); }
+  function subClockOn() { return isCin() || !!(state.mclock && (state.mclock.on || state.mclock.t > 0)); }
   function cinNow() { return state.cin.t + (state.cin.paused ? 0 : (performance.now() - state.cin.stamp) / 1000); }
   // VidCore documents seek/play/pause commands, but if its player ignores them we say so instead of failing silently
   function vcExpect(target) {
@@ -1848,8 +1859,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function renderSubs() {
     state.subRaf = requestAnimationFrame(renderSubs);
     var box = $('embedSubs'), o = state.os;
-    if (state.view !== 'player' || o.idx < 0 || !o.cues.length || (state.embed && !isCin()) || hideOverlay()) { if (box.textContent) box.textContent = ''; return; }
-    var t = (isCin() ? cinNow() : video.currentTime) + o.off, cues = o.cues, lo = 0, hi = cues.length - 1, hit = null;
+    if (state.view !== 'player' || o.idx < 0 || !o.cues.length || (state.embed && !subClockOn()) || hideOverlay()) { if (box.textContent) box.textContent = ''; return; }
+    var t = (state.embed ? subClock() : video.currentTime) + o.off, cues = o.cues, lo = 0, hi = cues.length - 1, hit = null;
     while (lo <= hi) {                                               // last cue starting at or before t
       var mid = (lo + hi) >> 1;
       if (cues[mid].s <= t) { hit = mid; lo = mid + 1; } else hi = mid - 1;
@@ -2282,6 +2293,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
           var n = (so.cur + dir + so.opts.length) % so.opts.length; so.opts[n].apply();
         } };
     }
+    function timerRow() {                                             // plain players: subtitles run on a timer the viewer starts with the film
+      var m = state.mclock, on = !!(m && m.on);
+      return { key: 'timer', label: 'Subtitle timer', value: on ? 'Running ' + fmt(mNow()) + ' · OK pauses · ◀ back 10 s' : (m && m.t > 0 ? 'Paused ' + fmt(m.t) + ' · OK resumes' : 'Press OK when the film starts'),
+        change: function (dir) { if (dir < 0) mBack(10); else mToggle(); } };
+    }
     function fileRow() {                                              // which file of the chosen language (OpenSubtitles #1..#n / stream track)
       var o = state.os; if (o.idx < 0) return null;
       var lang = o.items[o.idx].lang, group = itemsOf(lang); if (group.length < 2) return null;
@@ -2292,7 +2308,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (movie && state.embed) {
       if (state.embedKind === 'vidcore') return isCin() ? [srcRow, subRow(), fileRow(), syncRow, posRow,
         { key: 'q', label: 'Quality', value: 'Auto (up to 4K)', change: function () { toast(srvName(state.embedName) + ' picks quality automatically'); } }] : [srcRow,
-        { key: 'subs', label: 'Subtitles', value: "Use player's CC", change: function () { toast(srvName(state.embedName) + ' has its own subtitle button inside the player'); } },
+        subRow(), fileRow(), timerRow(), syncRow, posRow,
         { key: 'q', label: 'Quality', value: 'Auto (up to 4K)', change: function () { toast(srvName(state.embedName) + ' picks quality automatically'); } }];
       return [srcRow, subRow(), fileRow(), syncRow, posRow,
         { key: 'q', label: 'Quality', value: optName(MOVIE_QUALITIES, String(state.mq)),

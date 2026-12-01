@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.33
+# Aniultimatium — Stable v1.34
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.33
+## What is new in v1.34
+- **Subtitles on every movie server.** Servers that report their playback clock (CineSrc, VidFast, VidCore, Videasy and the others in that family) already got AniUltimatium's subtitles. The plain players (the ones that never report a clock) used to say "use the player's CC". They now get the same subtitle rows plus a **Subtitle timer**: press OK on it when the film starts (OK pauses and resumes it, Left goes back 10 s) and the subtitles follow the timer; **Subtitle sync** then fine-tunes by half seconds. It is a timer, not the player's real clock: if you pause or seek inside the player, pause or move the timer too. The movie's own built-in subtitle button still works as before.
+- **Subtitles button:** dim when subtitles are off, lit with the language tag (EN, JA...) when on; larger icon; clearer subtitle text with a soft shadow.
+- **No clash with XPlayBox:** nothing in this release is named after XPlayBox, the Look setting is unchanged, and the new code adds no new stored settings.
+- **Not done:** the "UltimatiumTube player" is not part of this project (no such player exists in this source), so nothing was changed for it; nothing was tried on a real TV.
+
+## What was new in v1.33
 - **Skip recap** (anime): the Skip button now also appears for recaps, and "Skip intro, recap and outro automatically" covers it.
 - **Cleaner top bar** (Cinematic look): Anime, Movies, TV Shows, Live TV and Sports are written out; the smaller tools sit on the right as icons.
 - **Movie and show pages:** a **Cast** row (names with initials; no photos, no source gives them for free), the director, a **Trailer** button (YouTube trailer in an overlay, Back closes it), and HD artwork from **fanart.tv**: the title's own logo in the hero and on the page, and an HD background. The fanart.tv key lives in the Worker (`FANART_KEY`), never in the app. Not every film has a logo; those keep the plain title. fanart.tv has no videos, so previews are the trailers.
