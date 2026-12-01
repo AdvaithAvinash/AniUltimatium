@@ -89,3 +89,15 @@ test('v1.33: Embed.su and MoviesAPI servers, title_extra (cast, trailers, fanart
   assert.match(main, /sk\.recap && t >= sk\.recap\.start - 1/); assert.match(api, /types=recap&types=mixed-op&types=mixed-ed/);
   assert.match(css, /body\.ui-modern \.row\{-webkit-animation:risein/); assert.match(css, /prefers-reduced-motion:reduce/); assert.match(css, /body\.desktop\.ui-modern \.view[^{]*\{scroll-behavior:smooth\}/);
 });
+
+test('v1.34: subtitle timer for plain players, subtitles button shows on/off and language, new keys do not touch the XPlayBox or Look settings', () => {
+  const main = read('public/main.js'), css = read('public/styles.css');
+  assert.match(main, /function mNow\(\) \{ var m = state\.mclock;/); assert.match(main, /function subClockOn\(\) \{ return isCin\(\) \|\| !!\(state\.mclock/);
+  assert.match(main, /\(state\.embed && !subClockOn\(\)\) \|\| hideOverlay\(\)/); assert.match(main, /var t = \(state\.embed \? subClock\(\) : video\.currentTime\) \+ o\.off/);
+  assert.match(main, /subRow\(\), fileRow\(\), timerRow\(\), syncRow, posRow,/); assert.ok(!/Use player's CC/.test(main), 'every server now gets the subtitle rows');
+  assert.match(main, /state\.mclock = null; state\.embed = true;/); assert.match(main, /state\.mclock = null; state\.embed = false;/);
+  assert.match(main, /function paintCC\(\)/); assert.match(main, /o\.idx = it \? idx : -1; paintCC\(\);/);
+  assert.match(css, /\.ccon:after\{content:attr\(data-lang\)/);
+  assert.ok(!/ea_xpb|xplaybox/i.test(main + css), 'nothing named after XPlayBox, so no clash with the XPlayBox project');
+  assert.match(main, /\['ea_ui', 'Look', 'classic',/, 'the Look setting is unchanged');
+});
