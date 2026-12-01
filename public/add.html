@@ -70,7 +70,7 @@
 </div>
 <script>
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, kind = 'xtream', got = null, PRE = [['torrentio', 'Torrentio'], ['comet', 'Comet'], ['peerflix', 'Peerflix']];
+  var $ = function (i) { return document.getElementById(i); }, kind = 'xtream', got = null, PRE = [['torrentio', 'Torrentio'], ['comet', 'Comet'], ['peerflix', 'Peerflix'], ['thunderstream', 'ThunderStream']];
   function say(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
   var q = new URLSearchParams(location.search); if (q.get('code')) $('code').value = q.get('code').toUpperCase();
   var TABS = { xtream: ['tX', 'fX'], m3u: ['tM', 'fM'], debrid: ['tD', 'fD'], addon: ['tA', 'fA'], cinepro: ['tC', 'fN'], stremio: ['tS', 'fS'] };

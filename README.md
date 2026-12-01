@@ -398,7 +398,7 @@ Code: `public/matchora.js` (all Matchora knowledge, tests against real captured 
   whatever exists for the title), **Subtitle file** (OpenSubtitles #1…#n or the stream's own track) and **Subtitle sync**. Your language is remembered.
 
 ## Add-ons (Stremio)
-Torrentio, Comet and Peerflix come preinstalled and on. Settings → Extra sources → Add-ons: OK switches one off; Send from phone (QR) lets you remove or restore them, sign in to your Stremio account (the password goes from your phone straight to Stremio, never to our server) and send your own add-ons to the TV. Pairing uses a Durable Object, not KV, so it stays far under Cloudflare's free limits.
+Torrentio, Comet, Peerflix and ThunderStream come preinstalled and on. Settings → Extra sources → Add-ons: OK switches one off; Send from phone (QR) lets you remove or restore them, sign in to your Stremio account (the password goes from your phone straight to Stremio, never to our server) and send your own add-ons to the TV. Pairing uses a Durable Object, not KV, so it stays far under Cloudflare's free limits.
 
 ## AniUltimatium Lite
 A separate Samsung TV app in this same repository (`AniultimatiumLite.wgt`, built with `python3 tools/build_wgt.py --lite`; on the web it is `/lite.html`, same server). It ships **no content source**: no hosted players, no scrapers, no built-in channel lists. It only plays what the viewer adds. Its playback goes through `lib/lite.js` (`action=lite_sources`), which uses only the viewer's add-ons (`lib/addons.js`).
