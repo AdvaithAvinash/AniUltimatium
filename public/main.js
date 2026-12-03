@@ -1093,7 +1093,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var l = state.liteList || [], s = $('srcSheet'), n = {}; l.forEach(function (x) { n[x.addon] = 1; });
     var h = '<div class="ssbox"><div class="sshead"><h3>Sources</h3><span>' + l.length + ' stream' + (l.length === 1 ? '' : 's') + ' from ' + Object.keys(n).length + ' add-on' + (Object.keys(n).length === 1 ? '' : 's') + '</span></div><div id="ssList">';
     l.forEach(function (x, i) {
-      var cur = state.liteChosen && state.liteChosen.id === x.id, need = x.kind === 'torrent' && !debridCfg() && !p2pServer();
+      var cur = state.liteChosen && state.liteChosen.id === x.id, need = x.kind === 'torrent' && !debridCfg() && !p2pServer() && !wtOk();
       h += '<div class="ssrow' + (i === state.sheetIdx ? ' sel' : '') + (cur ? ' cur' : '') + '" data-i="' + i + '"><div class="ssmain">' + esc(x.label) + '</div><div class="ssmeta">' +
         '<span class="ssa">' + esc(x.addon) + '</span>' + (x.res ? '<span class="ssq">' + x.res + 'p</span>' : '') + (x.size ? '<span>' + sizeText(x.size) + '</span>' : '') + (x.seeds ? '<span>👤 ' + x.seeds + '</span>' : '') +
         (x.tags || []).map(function (t) { return '<span class="sst">' + esc(t) + '</span>'; }).join('') + (x.kind === 'torrent' ? '<span class="sst">' + (need ? 'torrent · needs debrid or P2P' : 'torrent') + '</span>' : '') + (cur ? '<span class="ssnow">Playing</span>' : '') + '</div></div>';
@@ -1114,6 +1114,51 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (k === KEY.UP) state.sheetIdx = (state.sheetIdx + n - 1) % n; else if (k === KEY.DOWN) state.sheetIdx = (state.sheetIdx + 1) % n;
     else if (k === KEY.ENTER) { chooseSource(); return; } else return;
     paintSources();
+  }
+  // ---- In-page P2P (WebTorrent): when no streaming server is set. Only peers that speak WebRTC are reachable, so some torrents find nobody. Needs https and a modern engine. ----
+  var WT_TRACKERS = ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev', 'wss://tracker.btorrent.xyz', 'wss://tracker.files.fm:7073/announce'];
+  function wtOk() { return !OLD_ENGINE && !!window.isSecureContext && !!navigator.serviceWorker && /^https?:/.test(location.protocol) && typeof Promise !== 'undefined'; }
+  function wtStop() { clearInterval(state.wtTimer); state.wtTimer = null; try { if (state.wtc) state.wtc.destroy(); } catch (e) {} state.wtc = null; }
+  function wtLib() {                                                                  // the engine and its service worker load only when P2P is really needed
+    if (state.wtLoad) return state.wtLoad;
+    state.wtLoad = new Function('u', 'return import(u)')(new URL('webtorrent.min.js', location.href).href).then(function (m) {
+      return navigator.serviceWorker.register('sw.min.js', { scope: './' }).then(function (reg) {
+        return new Promise(function (ok, no) { var n = 0; (function chk() { var w = reg.active; if (w && w.state === 'activated') return ok(reg); if (++n > 100) return no(new Error('service worker did not start')); setTimeout(chk, 100); })(); });
+      }).then(function (reg) { return { WebTorrent: m.default, reg: reg }; });
+    });
+    state.wtLoad.catch(function () { state.wtLoad = null; });
+    return state.wtLoad;
+  }
+  function wtVideo(f) { return /\.(mp4|m4v|webm|mkv|mov|avi|ts)$/i.test(f.name || f.path || ''); }
+  function wtStart(t, subs, tk, startAt) {
+    wtStop(); pmsg('P2P: starting…   (Back: leave)', true);
+    return wtLib().then(function (lib) {
+      if (tk !== state.token) return;
+      var client = new lib.WebTorrent(); state.wtc = client;
+      try { client.createServer({ controller: lib.reg }); } catch (e) { throw new Error('Your browser cannot serve the P2P video here (service worker)'); }
+      var magnet = 'magnet:?xt=urn:btih:' + t.infoHash + '&dn=' + encodeURIComponent(t.name || 'video') + WT_TRACKERS.map(function (x) { return '&tr=' + encodeURIComponent(x); }).join('');
+      var tor = client.add(magnet), t0 = Date.now(), started = false;
+      function fail(m) { if (tk !== state.token || started) return; wtStop(); state.playFail = true; state.failAt = startAt || 0; pmsg(m + '   OK: try again   ·   Up: choose another source/torrent   ·   Back: leave', false); }
+      tor.on('error', function (e) { fail('P2P error: ' + (e && e.message || e) + '.'); });
+      state.wtTimer = setInterval(function () {
+        if (tk !== state.token) { wtStop(); return; }
+        if (started) return;
+        var sec = Math.round((Date.now() - t0) / 1000);
+        if (!tor.files || !tor.files.length) {
+          pmsg('P2P: looking for peers… ' + tor.numPeers + ' found · ' + sec + 's   (Back: leave)', true);
+          if (sec > 45 && !tor.numPeers) fail('No in-browser peers were found for this torrent (only WebRTC peers can be reached from a web page). Use a debrid service or a P2P streaming server for it.');
+        } else pmsg('P2P: buffering ' + Math.round((tor.progress || 0) * 100) + '% · ' + tor.numPeers + ' peers · ' + Math.round((tor.downloadSpeed || 0) / 1024) + ' KB/s   (Back: leave)', true);
+        if (sec > 150) fail('P2P is too slow to start.');
+      }, 1000);
+      tor.on('ready', function () {
+        if (tk !== state.token) return;
+        var vids = tor.files.filter(wtVideo), f = t.fileIdx >= 0 && tor.files[t.fileIdx] && wtVideo(tor.files[t.fileIdx]) ? tor.files[t.fileIdx] : vids.sort(function (a, b) { return b.length - a.length; })[0];
+        if (!f) { fail('The torrent has no video file.'); return; }
+        started = true; clearInterval(state.wtTimer);
+        var url = f.streamURL;
+        startVideo({ url: url, mp4: true, headers: {}, subtitles: subs, quality: t.q ? t.q + 'p' : 'P2P', matched: 'P2P (in this page): ' + (f.name || 'torrent'), provider: 'p2p' }, startAt, tk);
+      });
+    }).catch(function (e) { if (tk === state.token) { wtStop(); state.playFail = true; state.failAt = startAt || 0; pmsg('P2P could not start: ' + (e && e.message || e) + '.   Use a debrid service or a P2P streaming server.   Back: leave', false); } });
   }
   function p2pOn() { return store.get('ea_p2p', true) !== false; }
   function p2pServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : ''; }
@@ -1396,7 +1441,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         if (d.unverified) toast('Could not check this source from the server: trying it on the TV'); }
       if (movie && d.mode === 'p2p' && d.torrents && d.torrents.length) {             // P2P: torrent-only title, played through the viewer's own streaming server (Stremio service), never ours
         var srv = p2pServer();
-        if (!srv) throw new Error('This title is only shared peer-to-peer. Add a debrid service, or a P2P streaming server (the Stremio service on your computer, e.g. http://192.168.1.20:11470) in Settings → Extra sources');
+        if (!srv) {                                                                        // no streaming server: P2P inside this page (WebTorrent), where the browser allows it
+          if (!wtOk()) throw new Error('This title is only shared peer-to-peer. This device cannot do P2P inside the app: add a debrid service, or a P2P streaming server (the Stremio service on your computer, e.g. http://192.168.1.20:11470) in Settings → Extra sources');
+          return wtStart(d.torrents[0], d.subtitles || [], tk, startAt);
+        }
         var t0 = d.torrents[0]; d = { url: srv + '/' + t0.infoHash + '/' + (t0.fileIdx >= 0 ? t0.fileIdx : 0), mp4: true, headers: {}, subtitles: d.subtitles || [], quality: t0.q ? t0.q + 'p' : 'P2P', matched: 'P2P: ' + (t0.name || 'torrent'), provider: 'p2p' };
       }
       if (movie && d.mode === 'embed' && d.embeds && d.embeds.length) {
@@ -2392,7 +2440,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         if (!fallbackToProxy() && !streamDead()) showPlayFail(e.details || 'playback error', video.currentTime);
       });
     } else {
-      video.src = d.url; // native HLS (Tizen/Safari) or mp4
+      video.src = d.url; // native HLS (Tizen/Safari) or mp4 (a WebTorrent file: its address is served by the page's own service worker)
     }
     video.onloadedmetadata = function () {
       if (startAt > 5 && startAt < video.duration - 30) video.currentTime = startAt;
@@ -2566,7 +2614,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     play(a, state.ep + 1, 0);
   });
   function stopVideo() {
-    guardStop(); flushQuality(false);
+    guardStop(); flushQuality(false); wtStop();
     if (state.hls) { state.hls.destroy(); state.hls = null; }
     try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
     clearTracks();

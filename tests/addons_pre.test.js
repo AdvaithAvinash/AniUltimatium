@@ -75,3 +75,9 @@ test('A torrent that the debrid service does not have cached falls back to norma
   assert.ok(/if \(!hit && p2p\)[\s\S]{0,200}e\.torrents/.test(read('lib/addons.js')));
   assert.ok(read('lib/movies.js').includes('falls back to normal P2P') || read('lib/movies.js').includes('fall back to normal P2P'));
 });
+
+test('P2P without a streaming server uses WebTorrent inside the page (https, modern engine only)', () => {
+  const m = read('public/main.js');
+  assert.ok(m.includes('function wtStart') && m.includes('function wtOk') && m.includes('wtStart(d.torrents[0]'));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public/webtorrent.min.js')) && fs.existsSync(path.join(__dirname, '..', 'public/sw.min.js')));
+});

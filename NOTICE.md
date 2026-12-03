@@ -11,3 +11,6 @@ Aniultimatium's own code is MIT licensed (see `LICENSE`). It includes or depends
 | [Anivexa API](https://github.com/walterwhite-69/Anivexa-API) (`all-api` npm dependency, used by the full app's anime sources only, not by AniUltimatium Lite) | `package.json` | Its own terms; not part of this repository |
 
 The names and artwork of third-party streaming services, anime and films shown inside the app belong to their owners. Aniultimatium hosts no media and is not affiliated with any of them.
+
+## WebTorrent
+`public/webtorrent.min.js` and `public/sw.min.js` are WebTorrent 2.5.19 (MIT, https://github.com/webtorrent/webtorrent), used for in-page P2P when no streaming server is set.
