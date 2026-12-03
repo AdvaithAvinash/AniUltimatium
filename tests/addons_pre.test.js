@@ -70,3 +70,8 @@ test('ThunderStream lets the viewer choose the torrent (list, pick, picker sheet
   assert.ok(mv.includes('async function viaThunder') && mv.includes('q.pick') && mv.includes("q.list === '1'"));
   assert.ok(a.includes("r.thunder ? 'pick'") && m.includes('state.thPick') && m.includes('state.thMode'));
 });
+
+test('A torrent that the debrid service does not have cached falls back to normal P2P', () => {
+  assert.ok(/if \(!hit && p2p\)[\s\S]{0,200}e\.torrents/.test(read('lib/addons.js')));
+  assert.ok(read('lib/movies.js').includes('falls back to normal P2P') || read('lib/movies.js').includes('fall back to normal P2P'));
+});
