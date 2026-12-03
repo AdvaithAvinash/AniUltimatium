@@ -1161,7 +1161,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }).catch(function (e) { if (tk === state.token) { wtStop(); state.playFail = true; state.failAt = startAt || 0; pmsg('P2P could not start: ' + (e && e.message || e) + '.   Use a debrid service or a P2P streaming server.   Back: leave', false); } });
   }
   function p2pOn() { return store.get('ea_p2p', true) !== false; }
-  function p2pServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : ''; }
+  var BUILTIN_P2P = /AniUltimatiumTV\//.test(navigator.userAgent) ? 'http://127.0.0.1:11470' : '';      // the Android TV / Fire TV app has a BitTorrent engine inside, like the Stremio app
+  function p2pServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : BUILTIN_P2P; }
   function srcOpts() {
     if (ED_LITE) return [['best', 'Best source', 'asks all your add-ons, checks the best ones'], ['rand', 'Random add-on', 'a different one of your add-ons each time'], ['first', 'First in list', 'your first add-on']].concat(liteStreamList().map(function (x) { return ['u:' + x.url, x.name, 'only this add-on']; }));
     var base = isTv(state.anime) ? MOVIE_SOURCES.filter(function (o) { return o[0] !== 'archive'; }).map(function (o) { return o[0] === 'auto' ? ['auto', 'Auto (best)', 'Nebula first'] : o; }) : MOVIE_SOURCES.slice();
@@ -1445,7 +1446,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
           if (!wtOk()) throw new Error('This title is only shared peer-to-peer. This device cannot do P2P inside the app: add a debrid service, or a P2P streaming server (the Stremio service on your computer, e.g. http://192.168.1.20:11470) in Settings → Extra sources');
           return wtStart(d.torrents[0], d.subtitles || [], tk, startAt);
         }
-        var t0 = d.torrents[0]; d = { url: srv + '/' + t0.infoHash + '/' + (t0.fileIdx >= 0 ? t0.fileIdx : 0), mp4: true, headers: {}, subtitles: d.subtitles || [], quality: t0.q ? t0.q + 'p' : 'P2P', matched: 'P2P: ' + (t0.name || 'torrent'), provider: 'p2p' };
+        var t0 = d.torrents[0]; d = { url: srv + '/' + t0.infoHash + '/' + (t0.fileIdx >= 0 ? t0.fileIdx : (srv === BUILTIN_P2P ? 'auto' : 0)), mp4: true, headers: {}, subtitles: d.subtitles || [], quality: t0.q ? t0.q + 'p' : 'P2P', matched: 'P2P: ' + (t0.name || 'torrent'), provider: 'p2p' };
       }
       if (movie && d.mode === 'embed' && d.embeds && d.embeds.length) {
         var elist = embedOrder(d.embeds);
@@ -2202,7 +2203,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintExtras() {
     var box = $('setExtra'); if (!box) return; box.innerHTML = '';
     var d = debridCfg(), l = addonList(), c = cineproUrl();
-    [['debrid', 'Debrid service', d ? debridName(d.p) + ' · connected' : 'None'], ['addons', 'Add-ons (Stremio / Nuvio)', l.length + ' on' + (userAddons().length ? ' · ' + userAddons().length + ' yours' : ' · preinstalled')], ['cinepro', 'CinePro Core server', c ? hostOf(c) : 'None'], ['p2p', 'P2P (peer-to-peer) streams', p2pOn() ? 'On' : 'Off'], ['p2psrv', 'P2P streaming server', p2pServer() ? hostOf(p2pServer()) : 'None']].filter(function (r) { return !(ED_LITE && r[0] === 'cinepro'); }).forEach(function (r) {
+    [['debrid', 'Debrid service', d ? debridName(d.p) + ' · connected' : 'None'], ['addons', 'Add-ons (Stremio / Nuvio)', l.length + ' on' + (userAddons().length ? ' · ' + userAddons().length + ' yours' : ' · preinstalled')], ['cinepro', 'CinePro Core server', c ? hostOf(c) : 'None'], ['p2p', 'P2P (peer-to-peer) streams', p2pOn() ? 'On' : 'Off'], ['p2psrv', 'P2P streaming server', p2pServer() === BUILTIN_P2P && BUILTIN_P2P ? 'Built into this app' : p2pServer() ? hostOf(p2pServer()) : 'None']].filter(function (r) { return !(ED_LITE && r[0] === 'cinepro'); }).forEach(function (r) {
       var b = el('button', 'setr focusable', '<span>' + r[1] + '</span><b>' + esc(r[2]) + '</b>'); b.__x = r[0]; box.appendChild(b);
     });
   }
