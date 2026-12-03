@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private volatile boolean dreamShown;                                // flystream.net is the current page (DreamStream)
     private volatile boolean playerShown;                              // the hosted player page is the current page (read on WebView's network thread)
     private WebView web;
+    private TorrentServer torrents;                                    // built-in P2P (libtorrent) on 127.0.0.1:11470
     private FrameLayout root;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -55,6 +56,8 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
 
+        torrents = new TorrentServer(getCacheDir());
+        new Thread(new Runnable() { public void run() { try { torrents.start(); } catch (Throwable ignored) { } } }, "torrent-start").start();
         adBlockOn = getSharedPreferences("aniu", MODE_PRIVATE).getBoolean("adblock", false);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0B0B12"));
@@ -316,6 +319,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (torrents != null) { try { torrents.stop(); } catch (Throwable ignored) { } }
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
         super.onDestroy();
     }

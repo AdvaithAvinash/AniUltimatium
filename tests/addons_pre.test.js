@@ -81,3 +81,10 @@ test('P2P without a streaming server uses WebTorrent inside the page (https, mod
   assert.ok(m.includes('function wtStart') && m.includes('function wtOk') && m.includes('wtStart(d.torrents[0]'));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public/webtorrent.min.js')) && fs.existsSync(path.join(__dirname, '..', 'public/sw.min.js')));
 });
+
+test('The Android app has a built-in BitTorrent engine that the page uses when no streaming server is set', () => {
+  const m = read('public/main.js'), j = read('android/app/src/main/java/com/aniultimatium/tv/TorrentServer.java');
+  assert.ok(m.includes("BUILTIN_P2P = /AniUltimatiumTV") && m.includes("http://127.0.0.1:11470"));
+  assert.ok(j.includes('PORT = 11470') && j.includes('127.0.0.1') && read('android/app/build.gradle').includes('libtorrent4j'));
+  assert.ok(read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('new TorrentServer('));
+});
