@@ -1130,23 +1130,24 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     return state.wtLoad;
   }
   function wtVideo(f) { return /\.(mp4|m4v|webm|mkv|mov|avi|ts)$/i.test(f.name || f.path || ''); }
-  function wtStart(t, subs, tk, startAt) {
-    wtStop(); pmsg('P2P: starting…   (Back: leave)', true);
+  function wtStart(list, ti, subs, tk, startAt) {
+    var t = list[ti]; wtStop(); pmsg('P2P: starting' + (list.length > 1 ? ' (torrent ' + (ti + 1) + ' of ' + list.length + ')' : '') + '…   (Back: leave)', true);
     return wtLib().then(function (lib) {
       if (tk !== state.token) return;
       var client = new lib.WebTorrent(); state.wtc = client;
       try { client.createServer({ controller: lib.reg }); } catch (e) { throw new Error('Your browser cannot serve the P2P video here (service worker)'); }
       var magnet = 'magnet:?xt=urn:btih:' + t.infoHash + '&dn=' + encodeURIComponent(t.name || 'video') + WT_TRACKERS.map(function (x) { return '&tr=' + encodeURIComponent(x); }).join('');
       var tor = client.add(magnet), t0 = Date.now(), started = false;
-      function fail(m) { if (tk !== state.token || started) return; wtStop(); state.playFail = true; state.failAt = startAt || 0; pmsg(m + '   OK: try again   ·   Up: choose another source/torrent   ·   Back: leave', false); }
+      function fail(m, noPeers) { if (tk !== state.token || started) return; wtStop();
+        if (noPeers && ti + 1 < list.length) { toast('No in-browser peers for that torrent: trying the next one'); wtStart(list, ti + 1, subs, tk, startAt); return; } state.playFail = true; state.failAt = startAt || 0; pmsg(m + '   OK: try again   ·   Up: choose another source/torrent   ·   Back: leave', false); }
       tor.on('error', function (e) { fail('P2P error: ' + (e && e.message || e) + '.'); });
       state.wtTimer = setInterval(function () {
         if (tk !== state.token) { wtStop(); return; }
         if (started) return;
         var sec = Math.round((Date.now() - t0) / 1000);
         if (!tor.files || !tor.files.length) {
-          pmsg('P2P: looking for peers… ' + tor.numPeers + ' found · ' + sec + 's   (Back: leave)', true);
-          if (sec > 45 && !tor.numPeers) fail('No in-browser peers were found for this torrent (only WebRTC peers can be reached from a web page). Use a debrid service or a P2P streaming server for it.');
+          pmsg('P2P: looking for peers… ' + tor.numPeers + ' found · ' + sec + 's' + (list.length > 1 ? ' · torrent ' + (ti + 1) + '/' + list.length : '') + '   (Back: leave)', true);
+          if (sec > 40 && !tor.numPeers) fail('No in-browser peers were found for this torrent (only WebRTC peers can be reached from a web page). Use a debrid service or a P2P streaming server for it.', true);
         } else pmsg('P2P: buffering ' + Math.round((tor.progress || 0) * 100) + '% · ' + tor.numPeers + ' peers · ' + Math.round((tor.downloadSpeed || 0) / 1024) + ' KB/s   (Back: leave)', true);
         if (sec > 150) fail('P2P is too slow to start.');
       }, 1000);
@@ -1444,7 +1445,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         var srv = p2pServer();
         if (!srv) {                                                                        // no streaming server: P2P inside this page (WebTorrent), where the browser allows it
           if (!wtOk()) throw new Error('This title is only shared peer-to-peer. This device cannot do P2P inside the app: add a debrid service, or a P2P streaming server (the Stremio service on your computer, e.g. http://192.168.1.20:11470) in Settings → Extra sources');
-          return wtStart(d.torrents[0], d.subtitles || [], tk, startAt);
+          return wtStart(d.torrents, 0, d.subtitles || [], tk, startAt);
         }
         var t0 = d.torrents[0]; d = { url: srv + '/' + t0.infoHash + '/' + (t0.fileIdx >= 0 ? t0.fileIdx : (srv === BUILTIN_P2P ? 'auto' : 0)), mp4: true, headers: {}, subtitles: d.subtitles || [], quality: t0.q ? t0.q + 'p' : 'P2P', matched: 'P2P: ' + (t0.name || 'torrent'), provider: 'p2p' };
       }
