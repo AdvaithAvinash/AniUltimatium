@@ -737,6 +737,8 @@ async function handle(req, res) {
         return send(res, 200, await sportsrc.find(q), 'no-store');
       case 'sportsrc':              // Live Sports source "SportSRC": matches and stream embeds through the server's licence key (lib/sportsapi.js)
         return send(res, 200, await sportsapi.call(q, { key: req.headers['x-sportsrc-key'] }), 's-maxage=60');
+      case 'thunder_status':
+        return send(res, 200, await movies.thunderStatus(), 'no-store');
       case 'addon_check':
         return send(res, 200, await addons.addonInfo(q.url), 'no-store');
       case 'subs':

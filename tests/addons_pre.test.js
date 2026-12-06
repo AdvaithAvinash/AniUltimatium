@@ -60,9 +60,9 @@ test('Lite Gamehub lists only ClassiCube (OmniRift is for the full app only)', (
 
 test('ThunderStream is a built-in Server (source), not a preinstalled add-on', () => {
   const m = read('public/main.js'), mv = read('lib/movies.js');
-  assert.ok(m.includes("['thunderstream', 'ThunderStream'") && /custom\|addon\|thunderstream\|/.test(m));
+  assert.ok(m.includes("['thunderstream', state.thDown") && /custom\|addon\|thunderstream\|/.test(m));
   assert.ok(!m.includes("id: 'thunderstream'"));
-  assert.ok(mv.includes("const THUNDERSTREAM = 'https://mayfeildd.vercel.app'") && mv.includes("via === 'thunderstream'"));
+  assert.ok(mv.includes("url: 'https://mayfeildd.vercel.app'") && mv.includes("via === 'thunderstream'"));
 });
 
 test('ThunderStream lets the viewer choose the torrent (list, pick, picker sheet)', () => {
@@ -87,4 +87,16 @@ test('The Android app has a built-in BitTorrent engine that the page uses when n
   assert.ok(m.includes("BUILTIN_P2P = /AniUltimatiumTV") && m.includes("http://127.0.0.1:11470"));
   assert.ok(j.includes('PORT = 11470') && j.includes('127.0.0.1') && read('android/app/build.gradle').includes('libtorrent4j'));
   assert.ok(read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('new TorrentServer('));
+});
+
+test('A dead ThunderStream add-on is reported plainly (message and DOWN label)', () => {
+  const m = read('public/main.js'), mv = read('lib/movies.js');
+  assert.ok(mv.includes('ThunderStream is down right now') && mv.includes('down: true'));
+  assert.ok(m.includes('ThunderStream  ⚠ DOWN') && m.includes('state.thDown'));
+});
+
+test('ThunderStream asks every source and says DOWN only when none answers', () => {
+  const mv = read('lib/movies.js'), m = read('public/main.js');
+  assert.ok(mv.includes('THUNDER_SOURCES') && mv.includes('inmax-tmv.onrender.com') && mv.includes('got.every(r => r.status === \'rejected\')'));
+  assert.ok(m.includes("action: 'thunder_status'") && read('api/index.js').includes("case 'thunder_status'"));
 });
