@@ -94,3 +94,9 @@ test('A dead ThunderStream add-on is reported plainly (message and DOWN label)',
   assert.ok(mv.includes('ThunderStream is down right now') && mv.includes('down: true'));
   assert.ok(m.includes('ThunderStream  ⚠ DOWN') && m.includes('state.thDown'));
 });
+
+test('ThunderStream asks every source and says DOWN only when none answers', () => {
+  const mv = read('lib/movies.js'), m = read('public/main.js');
+  assert.ok(mv.includes('THUNDER_SOURCES') && mv.includes('inmax-tmv.onrender.com') && mv.includes('got.every(r => r.status === \'rejected\')'));
+  assert.ok(m.includes("action: 'thunder_status'") && read('api/index.js').includes("case 'thunder_status'"));
+});

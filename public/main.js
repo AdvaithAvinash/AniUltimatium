@@ -1169,9 +1169,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var base = isTv(state.anime) ? MOVIE_SOURCES.filter(function (o) { return o[0] !== 'archive'; }).map(function (o) { return o[0] === 'auto' ? ['auto', 'Auto (best)', 'Nebula first'] : o; }) : MOVIE_SOURCES.slice();
     var c = customSrc(); if (c) base.push(['custom', 'Custom: ' + c.name, 'your own player address']);
     if (state.thDown === undefined && !state.thChk) {                                  // is the ThunderStream add-on answering? (checked once per session)
-      state.thChk = 1; api({ action: 'addon_check', url: 'https://mayfeildd.vercel.app' }).then(function () { state.thDown = false; }).catch(function () { state.thDown = true; });
+      state.thChk = 1; api({ action: 'thunder_status' }).then(function (r) { state.thDown = !(r && r.up && r.up.length); }).catch(function () { state.thDown = false; });
     }
-    base.splice(1, 0, ['thunderstream', state.thDown ? 'ThunderStream  ⚠ DOWN' : 'ThunderStream', state.thDown ? 'the add-on is not answering right now' : 'Tamil · Telugu · Hindi · Malayalam · Kannada · English · needs a debrid service or P2P']);
+    base.splice(1, 0, ['thunderstream', state.thDown ? 'ThunderStream  ⚠ DOWN' : 'ThunderStream', state.thDown ? 'none of its sources is answering right now' : 'Tamil · Telugu · Hindi · Malayalam · Kannada · English · needs a debrid service or P2P']);
     if (hasExtra()) base.unshift(['addon', 'Your add-ons' + (debridCfg() ? ' + ' + debridName(debridCfg().p) : ''), 'plays in our own player · works on every TV']);
     return base.map(function (o) { return hasAds(o[0]) && adWarnOn() ? [o[0], o[1] + '  ⚠ Ads', 'may open popup ads' + (o[2] ? ' · ' + o[2] : '')] : o; });
   }
