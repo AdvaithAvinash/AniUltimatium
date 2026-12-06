@@ -88,3 +88,9 @@ test('The Android app has a built-in BitTorrent engine that the page uses when n
   assert.ok(j.includes('PORT = 11470') && j.includes('127.0.0.1') && read('android/app/build.gradle').includes('libtorrent4j'));
   assert.ok(read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('new TorrentServer('));
 });
+
+test('A dead ThunderStream add-on is reported plainly (message and DOWN label)', () => {
+  const m = read('public/main.js'), mv = read('lib/movies.js');
+  assert.ok(mv.includes('ThunderStream is down right now') && mv.includes('down: true'));
+  assert.ok(m.includes('ThunderStream  ⚠ DOWN') && m.includes('state.thDown'));
+});
