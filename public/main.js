@@ -77,8 +77,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   if (window.EA_NOVARS && store.get('ea_ui', 'classic') !== 'classic') store.set('ea_ui', 'classic');        // engines without CSS variables (Tizen 3) always use the Classic look
   var UI_MODERN = store.get('ea_ui', 'classic') === 'modern';          // side rail look (its remote navigation differs)
   var UI_CINE = store.get('ea_ui', 'classic') === 'cine';              // Cinematic look: Apple TV style, floating top bar (navigates like Classic)
-  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : ''); }
+  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (store.get('ea_offbar', true) === false ? ' nobar' : '') + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
   document.body.className = bodyCls();
+  (function () {                                                              // the official notice bar is hidden while the player is open (a fixed bar for hours can burn in on OLED TVs)
+    var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
+    new MutationObserver(function () { var open = !/(^|\s)hidden(\s|$)/.test(pl.className); if (document.body.classList) document.body.classList[open ? 'add' : 'remove']('pl-open'); }).observe(pl, { attributes: true, attributeFilter: ['class'] });
+  }());
   // One layout, scaled to any window: 1080p TV -> 20px root, 1366x768 laptop -> ~14px root
   function applyScale() {
     var w = window.innerWidth, h = window.innerHeight;
@@ -2014,7 +2018,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_mq', 'Default quality (movies and TV)', 'auto', [['auto', 'Auto'], ['2160', '4K'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], function (v) { state.mq = v; }],
     ['ea_hero', 'Rotate the home banner', true, [[true, 'On'], [false, 'Off']]],
     ['ea_adwarn', 'Show an “Ads” tag on sources with popups', true, [[true, 'Show'], [false, 'Hide']]],
-    ['ea_noads', 'Movies and TV: try ad-free sources first', false, [[false, 'Off'], [true, 'On']]]
+    ['ea_noads', 'Movies and TV: try ad-free sources first', false, [[false, 'Off'], [true, 'On']]],
+    ['ea_offbar', 'Official notice bar at the top', true, [[true, 'Show'], [false, 'Hide']], function () { document.body.className = bodyCls(); }]
   ];
   if (ED_LITE) APPSET.forEach(function (r) { if (r[0] === 'ea_start') { r[2] = 'movies'; r[3] = [['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['direct', 'Direct stream']]; } });
   // ----- Customize: colour, categories (each can be switched off; at least one stays on), ads -----
@@ -2073,6 +2078,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ea_autoskip: 'Jumps over openings and endings when the player knows where they are.',
     ea_hero: 'The big banner at the top changes title every few seconds. Off keeps it still and saves power.',
     ea_noads: 'Movies and TV try the sources with fewer popups before the others.',
+    ea_offbar: 'The bar at the top that says where the official apps are. It is always hidden while a video plays. Hide it here if you worry about screen burn-in.',
   };
   var cineGroup = 0, cineQ = '';
   function cineSearch() {                                                         // Cinematic settings search: while something is typed, every matching option from every category is listed
