@@ -103,7 +103,8 @@ test('ThunderStream asks every source and says DOWN only when none answers', () 
 
 test('The official notice bar hides during playback and can be switched off (burn-in)', () => {
   const m = read('public/main.js'), c = read('public/styles.css');
-  assert.ok(m.includes("'ea_offbar'") && m.includes("' pl-open'") && m.includes("' nobar'"));
+  assert.ok(m.includes("'ea_offbar'") && m.includes("' pl-open'") && m.includes("' nobar'") && m.includes("' barscroll'"));
+  assert.ok(c.includes('body.barscroll #offBar{') && c.includes('@keyframes offscroll'));
   assert.ok(c.includes('body.nobar #offBar,body.pl-open #offBar{display:none}') && c.includes('body.nobar{--bar:0rem}'));
   assert.ok(read('public/index.html').includes('<div id="offBar">'));   // the notice itself is unchanged and still on by default
 });
