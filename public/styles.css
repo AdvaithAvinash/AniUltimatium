@@ -1195,6 +1195,8 @@ body.ed-lite #player[data-kind=movie] [data-act=sources]{display:inline-block}
 body.ui-modern #nav{top:var(--bar)}
 body.ui-cine #nav{top:calc(1.3rem + var(--bar))}
 .view{top:var(--bar)}
+body.nobar{--bar:0rem}
+body.nobar #offBar,body.pl-open #offBar{display:none}
 /* ===== v1.33 polish: labelled top bar, title logos, cast row, trailer, smoother motion (Modern and Cinematic looks only; Classic stays as light as before) ===== */
 body.ui-cine .tab[data-tab="home"] .tl,body.ui-cine .tab[data-tab="movies"] .tl,body.ui-cine .tab[data-tab="tv"] .tl,body.ui-cine .tab[data-tab="live"] .tl,body.ui-cine .tab[data-tab="sports"] .tl{display:inline;margin-left:.55rem;font-size:1.02rem}
 body.ui-cine .tab[data-tab="home"] svg.ic,body.ui-cine .tab[data-tab="movies"] svg.ic,body.ui-cine .tab[data-tab="tv"] svg.ic,body.ui-cine .tab[data-tab="live"] svg.ic,body.ui-cine .tab[data-tab="sports"] svg.ic{display:none}
