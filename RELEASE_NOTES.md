@@ -9,7 +9,7 @@ Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`An
 - **Debrid falls back to P2P:** if your debrid service does not have a torrent cached, it now uses P2P instead of failing.
 - **In the browser (website): in-page P2P** (WebTorrent). It only reaches WebRTC peers, which most of these torrents do not have, so it often finds nobody and says so after about 40 seconds per torrent (it tries up to 3). For reliable torrents in a browser use a debrid service or a streaming server.
 - **Samsung (.wgt):** no change. A web app cannot run BitTorrent; a native Samsung app (.tpk) is not part of this release.
-- **Official notice bar, burn-in friendly** (suggested by a user): the bar at the top is now hidden whenever a video player is open, and **Settings → Official notice bar at the top** can hide it everywhere (default: Show). The notice itself is unchanged. A scrolling version was not added.
+- **Official notice bar, burn-in friendly** (suggested by a user): the bar at the top is now hidden whenever a video player is open, and **Settings → Official notice bar at the top** can hide it everywhere or make it **scroll slowly** with no fixed underline (default: Show). The notice itself is unchanged.
 - **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) to get the website changes.
 
 ## What was new in v1.34
