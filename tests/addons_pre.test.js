@@ -114,3 +114,11 @@ test('Movie catalogue is read from Cinemeta by the app itself (the Worker gets H
   assert.ok(m.includes('function cmDirect') && m.includes('function cmTmdb') && m.includes('!opts.noCm'));
   assert.ok(m.includes("action: 'movie_sources', tmdb: tm") && mv.includes('q.tmdb'));
 });
+
+test('Zangetsu-style look: cool palette, coral default accent, Modern/Cinematic polish, accent picker still in charge', () => {
+  const c = read('public/styles.css'), m = read('public/main.js'), nv = read('public/novars.js');
+  assert.ok(c.includes(':root{--bg:#0b0b0f;') && c.includes('--accent:#ff4d57;--accent-rgb:255,77,87;'));
+  assert.ok(!/rgba\(255,61,127,/.test(c) && !/#ff3d7f/i.test(c));           // every accent use follows the chosen colour
+  assert.ok(c.includes('body.ui-modern .card.focused .poster{box-shadow:0 0 0 .16rem var(--accent)'));
+  assert.ok(m.includes("store.get('ea_accent', 'coral')") && m.includes("['coral', 'Coral']") && nv.includes("coral: '255,77,87'"));
+});
