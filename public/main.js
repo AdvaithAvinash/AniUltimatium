@@ -75,9 +75,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   if (ED_LITE && !store.get('ea_ui_lite2', false)) { store.set('ea_ui', 'modern'); store.set('ea_ui_lite2', true); }      // Lite: side-rail look (the Apple-TV style pill does not suit it)
   if (ED_LITE && store.get('ea_ui', 'modern') === 'cine') store.set('ea_ui', 'modern');
   if (window.EA_NOVARS && store.get('ea_ui', 'classic') !== 'classic') store.set('ea_ui', 'classic');        // engines without CSS variables (Tizen 3) always use the Classic look
-  var UI_MODERN = store.get('ea_ui', 'classic') === 'modern';          // side rail look (its remote navigation differs)
+  var UI_ZAN = store.get('ea_ui', 'classic') === 'zan';                   // Zangetsu look: side rail like Modern, and the home backdrop follows the highlighted title
+  var UI_MODERN = store.get('ea_ui', 'classic') === 'modern' || UI_ZAN;          // side rail look (its remote navigation differs)
   var UI_CINE = store.get('ea_ui', 'classic') === 'cine';              // Cinematic look: Apple TV style, floating top bar (navigates like Classic)
-  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (function () { var v = store.get('ea_offbar', 'show'); return v === 'hide' || v === false ? ' nobar' : v === 'scroll' ? ' barscroll' : ''; })() + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
+  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (UI_ZAN ? ' ui-zan' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (function () { var v = store.get('ea_offbar', 'show'); return v === 'hide' || v === false ? ' nobar' : v === 'scroll' ? ' barscroll' : ''; })() + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
   document.body.className = bodyCls();
   (function () {                                                              // the official notice bar is hidden while the player is open (a fixed bar for hours can burn in on OLED TVs)
     var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
@@ -608,9 +609,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     list.forEach(function () { dots.appendChild(el('i')); });
     showHero(0, true);
     clearInterval(state.heroTimer);
-    if (list.length > 1 && !LITE && store.get('ea_hero', true) !== false) state.heroTimer = setInterval(function () {
+    if (list.length > 1 && !LITE && !UI_ZAN && store.get('ea_hero', true) !== false) state.heroTimer = setInterval(function () {
       if (isHomeTab(state.view) && state.view === state.tab) showHero((state.heroIdx + 1) % state.hero.length);
     }, 9000);
+  }
+  function zanShow(a) {
+    if (!state.hero || state.hero[state.heroIdx] === a) return;
+    var i = state.hero.indexOf(a); if (i < 0) { state.hero.push(a); i = state.hero.length - 1; }
+    showHero(i);
   }
   function stepHero(d) {
     var n = state.hero.length; if (n < 2) return;
@@ -628,7 +634,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       var movie = isVid(a);
       var airTag = a.next && airBadgeOn() && a.next.at * 1000 - Date.now() < 4 * 86400000 ? '<span class="tag air">New episode ' + a.next.ep + ' ' + airIn(a.next.at) + '</span>' : '';
       $('heroTitle').textContent = tname(a);
-      if (UI_CINE || ED_LITE) {                                                                  // Cinematic: one clean line, "Movie • Horror • 1h 35m • 2026 • IMDb 7.5"
+      if (UI_CINE || UI_ZAN || ED_LITE) {                                                                  // Cinematic: one clean line, "Movie • Horror • 1h 35m • 2026 • IMDb 7.5"
         var parts = [movie ? (isTv(a) ? 'TV Show' : 'Movie') : 'Anime'].concat((a.genres || []).slice(0, 2), [movie ? runtimeOf(a.runtime) : (a.episodes ? a.episodes + ' eps' : ''), a.year]).filter(Boolean);
         $('heroTags').innerHTML = airTag;
         $('heroMeta').innerHTML = parts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + (a.score ? (movie ? '<span class="imdb"><b>IMDb</b>' + esc(a.score) + '</span>' : '<span class="score">★ ' + esc(a.score) + '</span>') : '');
@@ -645,7 +651,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       $('heroDesc').textContent = a.description;
       var p = progOf(a);
       $('heroPlay').innerHTML = ic('play') + (isTv(a) ? (p ? 'Continue ' + epLabel(a, p.ep) : 'Play S1 E1') : movie ? (p ? 'Resume' : 'Play Movie') : (p ? 'Continue EP ' + p.ep : 'Play EP 1'));
-      $('heroInfo').innerHTML = ic('info') + ((UI_CINE || ED_LITE) ? 'View Details' : 'More Info');
+      $('heroInfo').innerHTML = ic('info') + ((UI_CINE || UI_ZAN || ED_LITE) ? 'View Details' : 'More Info');
       var dots = $('heroDots').children;
       for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : '';
       if ($('heroCount')) $('heroCount').textContent = (i + 1) + ' / ' + dots.length;
@@ -2050,7 +2056,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_airbadge', 'Airing badges (episode countdown)', true, [[true, 'On'], [false, 'Off']], function () { paintAirBadges(); }],
     ['ea_alerts', 'New-episode alerts on the home page', true, [[true, 'On'], [false, 'Off']]],
     ['ea_recs', 'Recommendations on the home page', true, [[true, 'On'], [false, 'Off']]],
-    ['ea_ui', 'Look', 'classic', [['classic', 'Classic · low-end devices'], ['modern', 'Modern · better looking']].slice(0, window.EA_NOVARS ? 1 : 2).concat(window.EA_LITE || window.EA_NOVARS ? [] : [['cine', 'Cinematic · Apple TV style']]), function (v) { UI_MODERN = v === 'modern'; UI_CINE = v === 'cine'; document.body.className = bodyCls(); if (state.hero.length) showHero(state.heroIdx, true); if (state.cache[state.mode]) state.rowsDirty = true; }],
+    ['ea_ui', 'Look', 'classic', [['classic', 'Classic · low-end devices'], ['modern', 'Modern · better looking']].slice(0, window.EA_NOVARS ? 1 : 2).concat(window.EA_LITE || window.EA_NOVARS ? [] : [['cine', 'Cinematic · Apple TV style'], ['zan', 'Zangetsu · backdrop follows focus']]), function (v) { UI_ZAN = v === 'zan'; UI_MODERN = v === 'modern' || UI_ZAN; UI_CINE = v === 'cine'; document.body.className = bodyCls(); if (state.hero.length) showHero(state.heroIdx, true); if (state.cache[state.mode]) state.rowsDirty = true; }],
     ['ea_intro', 'Opening animation', true, [[true, 'On'], [false, 'Off']]],
     ['ea_start', 'Start on', 'home', [['home', 'Anime'], ['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['sports', 'Sports']]],
     ['ea_autonext', 'Play the next episode automatically', true, [[true, 'On'], [false, 'Off']]],
@@ -2114,7 +2120,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ea_tlang: 'Show anime titles in English or in Romaji (the Japanese name written in Latin letters).',
     ea_pz: 'How big the posters are in the rows. Smaller shows more titles at once.',
     ea_airbadge: 'A small badge on anime that shows the countdown to the next episode.',
-    ea_ui: 'Classic is lightest for older TVs. Modern adds a side rail. Cinematic is the Apple TV style top bar and big banner.',
+    ea_ui: 'Classic is lightest for older TVs. Modern adds a side rail. Cinematic is the Apple TV style top bar and big banner. Zangetsu fills the screen with the backdrop of the title you highlight. Each profile keeps its own look.',
     ea_start: 'The page that opens when you start the app.',
     ea_autonext: 'When an episode ends, the next one starts by itself after a short countdown.',
     ea_autoskip: 'Jumps over openings and endings when the player knows where they are.',
@@ -2760,6 +2766,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.focusEl = e;
     e.className += ' focused';
     if (hasCls(e, 'card')) warmNear(e);
+    if (UI_ZAN && e.__anime && $('viewHome').contains(e)) {                       // Zangetsu: the backdrop and the info follow the highlighted title once focus settles
+      clearTimeout(state.zanT); var za = e.__anime; state.zanT = setTimeout(function () { zanShow(za); }, 300);
+    }
     if ((UI_CINE || ED_LITE) && state.view === 'settings') cineFocus(e);
     if (EA.live) EA.live.onFocus(e);
     if (!noScroll) ensureVisible(e);
@@ -2770,6 +2779,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function ensureVisible(e) {
     var track = e.parentNode;
     if (track && hasCls(track, 'track')) track.scrollLeft = e.offsetLeft - (track.clientWidth - e.offsetWidth) / 2;
+    if (UI_ZAN && $('rows').contains(e)) { var zr = up(e, 'row'); if (zr) $('rows').scrollTop = zr.offsetTop; return; }     // Zangetsu: the highlighted row is pinned to the top of the rows area
+    if (UI_ZAN && $('hero').contains(e)) { $('rows').scrollTop = 0; return; }
     var root = scrollRoot(e);
     if (!root || up(e, 'tab') || $('nav').contains(e)) return;
     if (up(e, 'row') === null && $('hero').contains(e)) { root.scrollTop = 0; return; }

@@ -9,22 +9,22 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('Look setting: Classic, Modern and Cinematic; Cinematic adds both body classes but navigates like Classic', () => {
   const main = read('public/main.js');
-  assert.match(main, /\['classic', 'Classic · low-end devices'\], \['modern', 'Modern · better looking'\]\]\.slice\(0, window\.EA_NOVARS \? 1 : 2\)\.concat\(window\.EA_LITE \|\| window\.EA_NOVARS \? \[\] : \[\['cine', 'Cinematic · Apple TV style'\]\]\)/);
+  assert.match(main, /\['classic', 'Classic · low-end devices'\], \['modern', 'Modern · better looking'\]\]\.slice\(0, window\.EA_NOVARS \? 1 : 2\)\.concat\(window\.EA_LITE \|\| window\.EA_NOVARS \? \[\] : \[\['cine', 'Cinematic · Apple TV style'\], \['zan', 'Zangetsu · backdrop follows focus'\]\]\)/);
   assert.match(main, /var UI_CINE = store\.get\('ea_ui', 'classic'\) === 'cine';/);
-  assert.match(main, /var UI_MODERN = store\.get\('ea_ui', 'classic'\) === 'modern';/, 'the side-rail navigation stays Modern only');
+  assert.match(main, /var UI_MODERN = store\.get\('ea_ui', 'classic'\) === 'modern' \|\| UI_ZAN;/, 'the side-rail navigation is Modern and Zangetsu only');
   assert.match(main, /\(UI_MODERN \|\| UI_CINE \? ' ui-modern' : ''\) \+ \(UI_CINE \? ' ui-cine' : ''\)/);
-  assert.match(main, /UI_MODERN = v === 'modern'; UI_CINE = v === 'cine';/);
+  assert.match(main, /UI_ZAN = v === 'zan'; UI_MODERN = v === 'modern' \|\| UI_ZAN; UI_CINE = v === 'cine';/);
 });
 
 test('Cinematic hero: one meta line ("Movie • Horror • 1h 35m • 2026 • IMDb 7.5"), View Details, Left / Right on the hero buttons flip titles, arrows click', () => {
   const main = read('public/main.js'), html = read('public/index.html');
   assert.match(main, /movie \? \(isTv\(a\) \? 'TV Show' : 'Movie'\) : 'Anime'/);
   assert.match(main, /'<span class="imdb"><b>IMDb<\/b>'/);
-  assert.match(main, /\(UI_CINE \|\| ED_LITE\) \? 'View Details' : 'More Info'/);
+  assert.match(main, /\(UI_CINE \|\| UI_ZAN \|\| ED_LITE\) \? 'View Details' : 'More Info'/);
   assert.match(main, /if \(dir === 'left' && cur === \$\('heroPlay'\)\) \{ stepHero\(-1\); return; \}/);
   assert.match(main, /if \(dir === 'right' && cur === \$\('heroInfo'\)\) \{ stepHero\(1\); return; \}/);
   assert.match(html, /id="heroArrows"><button class="harr" data-hd="-1"[^>]*>&#8249;<\/button><button class="harr" data-hd="1"/);
-  assert.match(main, /heroTitle'\)\.textContent = tname\(a\);\n\s+if \(UI_CINE \|\| ED_LITE\)/, 'the title is set in every look');
+  assert.match(main, /heroTitle'\)\.textContent = tname\(a\);\n\s+if \(UI_CINE \|\| UI_ZAN \|\| ED_LITE\)/, 'the title is set in every look');
 });
 
 test('Cinematic rows: "52m left" on Continue Watching, wide pictures (banner first), runtimes as 1h 49m', () => {
@@ -51,7 +51,7 @@ test('Cinematic styles: floating centred pill bar with icon tabs (name on the ac
 test('Look picker on first start offers Cinematic', () => {
   const start = read('public/start.js'), css = read('public/styles.css');
   assert.match(start, /card\('cine', 'Cinematic', 'Apple TV style · newer TVs'/);
-  assert.match(start, /screen\(\[\[cl, mo, ci\]\]/);
+  assert.match(start, /screen\(\[\[cl, mo, ci, zn\]\]/);
   assert.match(css, /\.mock\.cine \.m-hero/);
 });
 
