@@ -2036,9 +2036,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function applySubStyle() { $('player').setAttribute('data-subpos', String(subPos())); $('player').setAttribute('data-subsize', subSize()); }
   function setSubPos(v) { store.set('ea_subpos', v); applySubStyle(); toast('Subtitle position: ' + SUBPOS[v]); }
   // ----- app settings: one row per setting, OK cycles through the choices -----
-  var ACCENTS = { pink: '255,61,127', cyan: '0,200,230', violet: '150,110,255', green: '61,220,151', orange: '255,150,50', red: '235,64,64', blue: '64,132,255', gold: '240,190,50', teal: '20,184,166', white: '230,230,238' };
+  var ACCENTS = { coral: '255,77,87', pink: '255,61,127', cyan: '0,200,230', violet: '150,110,255', green: '61,220,151', orange: '255,150,50', red: '235,64,64', blue: '64,132,255', gold: '240,190,50', teal: '20,184,166', white: '230,230,238' };
   function applyAccent() {
-    var k = store.get('ea_accent', 'pink'), rgb = ACCENTS[k] || ACCENTS.pink, p = rgb.split(',');
+    var k = store.get('ea_accent', 'coral'), rgb = ACCENTS[k] || ACCENTS.coral, p = rgb.split(',');
     if (window.EA_setVars) { window.EA_setVars({ '--accent-rgb': rgb, '--accent': 'rgb(' + rgb + ')' }); return; }        // Tizen 3: no CSS variables (novars.js)
     var r = document.documentElement.style; r.setProperty('--accent-rgb', rgb); r.setProperty('--accent', 'rgb(' + rgb + ')');
   }
@@ -2084,7 +2084,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   var SHOWN = [[true, 'Shown'], [false, 'Hidden']];
   var CUSTOMSET = [
-    ['ea_accent', 'Accent colour', 'pink', [['pink', 'Pink'], ['red', 'Red'], ['orange', 'Orange'], ['gold', 'Gold'], ['green', 'Green'], ['teal', 'Teal'], ['cyan', 'Cyan'], ['blue', 'Blue'], ['violet', 'Violet'], ['white', 'White']], applyAccent],
+    ['ea_accent', 'Accent colour', 'coral', [['coral', 'Coral'], ['pink', 'Pink'], ['red', 'Red'], ['orange', 'Orange'], ['gold', 'Gold'], ['green', 'Green'], ['teal', 'Teal'], ['cyan', 'Cyan'], ['blue', 'Blue'], ['violet', 'Violet'], ['white', 'White']], applyAccent],
     ['ea_c_anime', 'Anime (and its Schedule)', true, SHOWN, applyCats],
     ['ea_c_movies', 'Movies', true, SHOWN, applyCats],
     ['ea_c_tv', 'TV Shows', true, SHOWN, applyCats],

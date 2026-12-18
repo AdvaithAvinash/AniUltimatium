@@ -14,7 +14,7 @@
   if (!src) { link(); return; }
   var vars = {}, m = /:root\s*\{([^}]*)\}/.exec(src);
   if (m) m[1].split(';').forEach(function (p) { var i = p.indexOf(':'); if (i > 0) vars[p.slice(0, i).replace(/\s/g, '')] = p.slice(i + 1).trim(); });
-  try { var a = JSON.parse(localStorage.getItem('ea_accent')), ACC = { pink: '255,61,127', cyan: '0,200,230', violet: '150,110,255', green: '61,220,151', orange: '255,150,50', red: '235,64,64', blue: '64,132,255', gold: '240,190,50', teal: '20,184,166', white: '230,230,238' };
+  try { var a = JSON.parse(localStorage.getItem('ea_accent')), ACC = { coral: '255,77,87', pink: '255,61,127', cyan: '0,200,230', violet: '150,110,255', green: '61,220,151', orange: '255,150,50', red: '235,64,64', blue: '64,132,255', gold: '240,190,50', teal: '20,184,166', white: '230,230,238' };
     if (ACC[a]) { vars['--accent-rgb'] = ACC[a]; vars['--accent'] = 'rgb(' + ACC[a] + ')'; } } catch (e3) { /* default colour */ }
   var base = src.replace(/(^|[;{\s])--[\w-]+\s*:[^;}]*;?/g, '$1');                                    // the declarations of variables themselves are not needed any more
   function build() {

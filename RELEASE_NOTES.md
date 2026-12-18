@@ -1,9 +1,13 @@
-# Aniultimatium — Stable v1.36
+# Aniultimatium — Stable v1.37
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.36
+## What is new in v1.37
+- **New look, inspired by Zangetsu:** cooler near-black backgrounds and surfaces, and a new default accent colour, **Coral** (if you picked an accent colour before, it is kept; Pink is still in Settings → Accent colour). In the Modern and Cinematic looks: rounded posters with a soft shadow, a coral ring and glow on the highlighted title, pill-shaped buttons and tags, bolder row titles and a subtle outline on the floating top bar. The Classic look (default on older TVs) only gets the new colours, so it stays as light as before.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium) and with the old-TV compatibility check.
+
+## What was new in v1.36
 - **Fixed: movie and TV search, home rows and TV seasons failing with "HTTP 403".** Cinemeta (Stremio's free catalogue) now refuses requests from our Cloudflare Worker, so the app asks Cinemeta directly and only falls back to the Worker. The app also passes the title's TMDB id to the Worker, so the hosted servers that need it (Nebula and others) are offered again.
 - **Not fixed:** the cast row on movie pages still comes from the Worker and may stay empty until Cinemeta stops refusing it.
 - **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) to get the website changes.
