@@ -22,7 +22,12 @@
   if (boots >= 4) { window.EA_SAFE = true; set('ea_ui', 'classic'); set('ea_lite', true); set('ea_intro', false); set('ea_boot', 1); }
 
   // ------------------------------------------------------------------ profiles
-  var PERP = /^(ea_list|ea_hist|ea_progress|ea_anilist|ea_al_auto|ea_auth|ea_del|ea_lastsub|ea_ad_day)$/;    // the keys that belong to one profile (the first profile keeps the old, unsuffixed names)
+  var PERP = /^(ea_list|ea_hist|ea_progress|ea_anilist|ea_al_auto|ea_auth|ea_del|ea_lastsub|ea_ad_day|ea_ui|ea_accent|ea_pz)$/;    // the keys that belong to one profile (the first profile keeps the old, unsuffixed names)
+  function pkey(k, id) { return id && id !== 'p1' ? k + '@' + id : k; }               // a per-profile setting of profile id (the first profile keeps the plain name)
+  var LOOKS = { classic: 'Classic', modern: 'Modern', cine: 'Cinematic', zan: 'Zangetsu' };
+  var ACCS = [['coral', 'Coral', '255,77,87'], ['pink', 'Pink', '255,61,127'], ['red', 'Red', '235,64,64'], ['orange', 'Orange', '255,150,50'], ['gold', 'Gold', '240,190,50'],
+              ['green', 'Green', '61,220,151'], ['teal', 'Teal', '20,184,166'], ['cyan', 'Cyan', '0,200,230'], ['blue', 'Blue', '64,132,255'], ['violet', 'Violet', '150,110,255']];
+  function lookOf(id) { var l = get(pkey('ea_ui', id), null), a = get(pkey('ea_accent', id), null), an = ''; ACCS.forEach(function (x) { if (x[0] === a) an = x[1]; }); return l ? (LOOKS[l] || l) + (an ? ' · ' + an : '') : 'Look not chosen yet'; }
   function profiles() { var l = get('ea_profiles', []); return Array.isArray(l) ? l : []; }
   function byId(id) { var l = profiles(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function hash(pin, id) { var h = 2166136261, s = 'aniu|' + id + '|' + pin; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); }   // a casual lock for the family, not security
@@ -225,11 +230,18 @@
   function lookStep(ctx, done) {                                                   // "Choose your look"
     var p = panel('wide'); p.innerHTML = (ctx.steps ? stepDots(4, ctx.steps) : '') + '<h1>Choose your look</h1><p class="ssub">You can switch any time in Settings.</p><div class="looks"></div>';
     var box = p.querySelector('.looks'), cl, mo;
-    function card(kind, title, cap, mock) { var b = el('button', 'look', '<div class="mock ' + kind + '">' + mock + '</div><b>' + title + '</b><i>' + cap + '</i>'); b.__go = function () { set('ea_ui', kind); done(); }; box.appendChild(b); return b; }
+    function card(kind, title, cap, mock) { var b = el('button', 'look', '<div class="mock ' + kind + '">' + mock + '</div><b>' + title + '</b><i>' + cap + '</i>'); b.__go = function () { set(pkey('ea_ui', ctx.pid), kind); done(); }; box.appendChild(b); return b; }
     cl = card('classic', 'Classic', 'For low-end devices', '<u class="m-top"></u><u class="m-hero"></u><u class="m-row"></u><u class="m-row"></u>');
     mo = card('modern', 'Modern', 'For a better looking UI', '<u class="m-rail"></u><u class="m-hero"></u><u class="m-row"></u><u class="m-row"></u>');
     var ci = card('cine', 'Cinematic', 'Apple TV style · newer TVs', '<u class="m-hero"></u><u class="m-nav"></u><u class="m-title"></u><u class="m-btn"></u><u class="m-row"></u>');
-    screen([[cl, mo, ci]], { start: [0, LOWEND || get('ea_lite', false) ? 0 : 1], back: function () { listStep(ctx); } });
+    var zn = card('zan', 'Zangetsu', 'Backdrop follows the title you highlight · newer TVs', '<u class="m-rail"></u><u class="m-hero"></u><u class="m-title"></u><u class="m-txt"></u><u class="m-row"></u>');
+    screen([[cl, mo, ci, zn]], { start: [0, LOWEND || get('ea_lite', false) ? 0 : 3], back: ctx.lookBack || function () { listStep(ctx); } });
+  }
+  function accentStep(ctx, done) {                                                 // "Pick a colour" (buttons, highlights and progress bars)
+    var p = panel('wide'); p.innerHTML = '<h1>Pick a colour</h1><p class="ssub">Used for highlights, buttons and progress bars. You can change it any time in Settings.</p><div class="accs"></div>';
+    var box = p.querySelector('.accs'), rows = [[], []];
+    ACCS.forEach(function (x, i) { var b = el('button', 'acc', '<span style="background:rgb(' + x[2] + ')"></span><b>' + x[1] + '</b>'); b.__go = function () { set(pkey('ea_accent', ctx.pid), x[0]); done(); }; box.appendChild(b); rows[i < 5 ? 0 : 1].push(b); });
+    screen(rows, { start: [0, 0], back: function () { lookStep(ctx, function () { accentStep(ctx, done); }); } });
   }
 
   // ------------------------------------------------------------------ profile creation flows
@@ -245,7 +257,7 @@
     }
     ctx.afterName = function () { lockStep(ctx); };
     ctx.afterLock = function () { listStep(ctx); };
-    ctx.afterList = function () { if (first && !window.EA_NOVARS) lookStep(ctx, save); else { if (first) set('ea_ui', 'classic'); save(); } };      // Tizen 3 (no CSS variables): Classic only
+    ctx.afterList = function () { if (first && !window.EA_NOVARS) lookStep(ctx, function () { accentStep(ctx, save); }); else { if (first) set('ea_ui', 'classic'); save(); } };      // Tizen 3 (no CSS variables): Classic only
     chooseAvatar(ctx);
   }
 
@@ -259,7 +271,7 @@
     pn.innerHTML = edit ? '<h1>Manage profiles</h1><p class="ssub">Choose a profile to remove.</p><div class="agrid pick"></div>' : '<h1>Who\'s watching?</h1><div class="agrid pick"></div>';
     var g = pn.querySelector('.agrid'), row = [], cur = get('ea_profile', 'p1'), startC = 0;
     l.forEach(function (p, i) {
-      var t = el('button', 'atile' + (edit ? ' rm' : ''), '<span class="av">' + avatarOf(p) + (p.pin ? '<s class="lk"></s>' : '') + (edit ? '<u class="rmx">&times;</u>' : '') + '</span><b>' + esc(p.name) + '</b>' + (edit ? '<i>Remove</i>' : '')); if (p.id === cur) startC = i;
+      var t = el('button', 'atile' + (edit ? ' rm' : ''), '<span class="av">' + avatarOf(p) + (p.pin ? '<s class="lk"></s>' : '') + (edit ? '<u class="rmx">&times;</u>' : '') + '</span><b>' + esc(p.name) + '</b>' + (edit ? '<i>Remove</i>' : '<i class="plook">' + esc(lookOf(p.id)) + '</i>')); if (p.id === cur) startC = i;
       t.__go = edit ? function () { confirmRemove(p, function () { picker(chosen, opts); }, function () { if (opts.removed) opts.removed(p.id); if (opts.only && profiles().length < 2) { opts.cancel(); return; } picker(chosen, profiles().length > 1 ? opts : { cancel: opts.cancel }); }); }
         : function () { if (p.pin) askPin(p, function () { chosen(p.id); }, function () { picker(chosen, opts); }); else chosen(p.id); };
       g.appendChild(t); row.push(t);
@@ -303,6 +315,10 @@
     }());
   }
   function boot(id) {
+    if (!window.EA_NOVARS && !window.EA_SAFE && get(pkey('ea_ui', id), null) === null) {      // first time this profile is opened: ask for its look and colour
+      var ctx = { pid: id, lookBack: function () { location.reload(); } };
+      lookStep(ctx, function () { accentStep(ctx, function () { boot(id); }); }); return;
+    }
     activate(id);
     var r = ensureRoot(); r.innerHTML = '<div class="in-load"><img src="logo.svg" alt=""></div>'; active = null;
     loadApp();

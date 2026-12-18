@@ -122,3 +122,12 @@ test('Zangetsu-style look: cool palette, coral default accent, Modern/Cinematic 
   assert.ok(c.includes('body.ui-modern .card.focused .poster{box-shadow:0 0 0 .16rem var(--accent)'));
   assert.ok(m.includes("store.get('ea_accent', 'coral')") && m.includes("['coral', 'Coral']") && nv.includes("coral: '255,77,87'"));
 });
+
+test('Zangetsu look and per-profile setup: look/accent per profile, asked when a profile is first opened, shown under each profile', () => {
+  const st = read('public/start.js'), m = read('public/main.js'), c = read('public/styles.css');
+  assert.ok(/ea_ui\|ea_accent\|ea_pz\)\$\/;/.test(st));                                  // look, colour and poster size belong to one profile
+  assert.ok(st.includes('function accentStep') && st.includes("get(pkey('ea_ui', id), null) === null") && st.includes('class="plook"'));
+  assert.ok(st.includes("card('zan', 'Zangetsu'"));
+  assert.ok(m.includes("var UI_ZAN = store.get('ea_ui', 'classic') === 'zan'") && m.includes('function zanShow') && m.includes("UI_ZAN ? ' ui-zan' : ''"));
+  assert.ok(c.includes('body.ui-zan #rows{position:absolute;') && c.includes('.mock.zan .m-hero'));
+});

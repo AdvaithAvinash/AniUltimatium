@@ -1322,3 +1322,37 @@ body.ui-modern .tag,body.ui-modern .chip{border-radius:999px;background:rgba(255
 body.ui-modern .chip.focused{background:#fff;color:#0b0b0f}
 body.ui-cine #nav{box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.08),0 .8rem 2.4rem rgba(0,0,0,.45)}
 
+/* ===== v1.38 Zangetsu look (ea_ui = 'zan'; Modern's side rail + a backdrop stage that follows the highlighted title, as in Zangetsu's TV home) =====
+   The backdrop fills the right three quarters and upper part of the screen, the title, meta and synopsis sit top-left,
+   and the rows scroll in the lower part with the highlighted row pinned to the top of that area. */
+body.ui-zan{--bg:#0b0b0f;--bg2:#16161c;--card:#20212a;--text:#ffffff;--muted:#a7a7b2}
+body.ui-zan #nav{background:#0b0b0f;border-right:.06rem solid rgba(255,255,255,.06)}
+body.ui-zan #viewHome{overflow:hidden;padding-bottom:0}
+body.ui-zan #hero{position:absolute;top:0;left:0;right:0;bottom:0;height:auto;min-height:0}
+body.ui-zan #heroBg{left:25%;right:0;top:0;bottom:28%;-webkit-transform:none;transform:none;background-position:center 20%;transition:opacity .45s}
+body.ui-zan #heroShade{background:linear-gradient(90deg,var(--bg) 25%,rgba(11,11,15,.82) 36%,rgba(11,11,15,0) 66%),linear-gradient(0deg,var(--bg) 30%,rgba(11,11,15,.95) 38%,rgba(11,11,15,0) 62%)}
+body.ui-zan #heroBody{left:3rem;top:2.6rem;bottom:auto;width:46%;max-width:none}
+body.ui-zan #heroTitle{font-size:2.9rem;letter-spacing:-.02em}
+body.ui-zan #heroLogo{max-height:6.5rem;max-width:24rem}
+body.ui-zan #heroDesc{color:#cfcfd8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.ui-zan #heroDots,body.ui-zan #heroCount,body.ui-zan #heroArrows{display:none}
+body.ui-zan #rows{position:absolute;left:0;right:0;top:52%;bottom:0;margin-top:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;padding-bottom:40vh;z-index:3}
+body.ui-zan #rows::-webkit-scrollbar{display:none}
+body.ui-zan #homeMsg{position:absolute;left:3rem;top:52%;z-index:3}
+.mock.zan .m-rail{left:0;top:0;bottom:0;width:1.7rem;background:#0b0b0f;border-right:.06rem solid #23232c}
+.mock.zan .m-hero{left:6rem;right:0;top:0;height:9rem;background:linear-gradient(90deg,#0b0b0f,rgba(11,11,15,0) 45%),linear-gradient(0deg,#0b0b0f,rgba(11,11,15,0) 50%),linear-gradient(120deg,#3a2a2e,#20212a 60%,#2c2f3a)}
+.mock.zan .m-title{left:2.6rem;top:1.4rem;width:6.5rem;height:1rem;background:#f4f4f4;border-radius:.2rem}
+.mock.zan .m-txt{left:2.6rem;top:3rem;width:8rem;height:2rem;background:repeating-linear-gradient(180deg,#5a5a66 0,#5a5a66 .3rem,transparent .3rem,transparent .65rem)}
+.mock.zan .m-row{left:2.6rem;right:.8rem;top:10rem;height:3rem;background:repeating-linear-gradient(90deg,#20212a 0,#20212a 2.5rem,transparent 2.5rem,transparent 3rem)}
+.accs{display:flex;flex-wrap:wrap;justify-content:center;max-width:62rem;margin:1.6rem auto 0}
+.acc{width:10rem;margin:.6rem;padding:1rem .6rem;color:#d5d5de;text-align:center;background:#16161c;border-radius:1rem;transition:transform .15s}
+.acc span{display:block;width:3.4rem;height:3.4rem;margin:0 auto .6rem;border-radius:50%;box-shadow:inset 0 0 0 .2rem rgba(255,255,255,.18)}
+.acc b{font-size:1.05rem;font-weight:600}
+.acc.focused{transform:scale(1.06);background:#20212a;color:#fff}
+.atile .plook{display:block;margin-top:.25rem;font-size:.85rem;font-style:normal;color:#a7a7b2}
+body.ui-zan #heroMeta{margin:.9rem 0 .7rem;font-size:1.1rem;font-weight:500;color:#dcdce4;gap:0}
+body.ui-zan #heroMeta>span+span:before{content:"\2022";margin:0 .7rem;color:#6e6e78}
+.nogap body.ui-zan #heroMeta>*+*{margin-left:0}
+body.ui-zan .imdb{font-weight:700;color:#fff}
+body.ui-zan .imdb b{display:inline-block;margin-right:.45rem;padding:.04rem .38rem;border-radius:.3rem;background:#f5c518;color:#000;font-size:.82rem;font-weight:900}
+body.ui-zan #heroMeta .score{color:#ffd54a;font-weight:700}

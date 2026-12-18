@@ -1,9 +1,14 @@
-# Aniultimatium — Stable v1.37
+# Aniultimatium — Stable v1.38
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.37
+## What is new in v1.38
+- **New look: Zangetsu** (Settings → Look, or when a profile is first opened). Like Zangetsu's TV home: the backdrop of the title you highlight fills the screen, its title, details and synopsis sit at the top left, and the rows scroll in the lower half with the highlighted row kept at the top. Side icon rail, near-black surfaces, coral accent.
+- **Each profile has its own look, colour and poster size.** The first time a profile is opened it asks **Choose your look** and **Pick a colour**; "Who's watching?" shows each profile's look under its name (for example "Zangetsu · Coral"). Existing profiles that never chose a look are asked once; the others keep theirs.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.37
 - **New look, inspired by Zangetsu:** cooler near-black backgrounds and surfaces, and a new default accent colour, **Coral** (if you picked an accent colour before, it is kept; Pink is still in Settings → Accent colour). In the Modern and Cinematic looks: rounded posters with a soft shadow, a coral ring and glow on the highlighted title, pill-shaped buttons and tags, bolder row titles and a subtle outline on the floating top bar. The Classic look (default on older TVs) only gets the new colours, so it stays as light as before.
 - **Not tested on a real TV;** checked in a desktop browser (Chromium) and with the old-TV compatibility check.
 
