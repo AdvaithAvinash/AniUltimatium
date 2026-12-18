@@ -108,3 +108,9 @@ test('The official notice bar hides during playback and can be switched off (bur
   assert.ok(c.includes('body.nobar #offBar,body.pl-open #offBar{display:none}') && c.includes('body.nobar{--bar:0rem}'));
   assert.ok(read('public/index.html').includes('<div id="offBar">'));   // the notice itself is unchanged and still on by default
 });
+
+test('Movie catalogue is read from Cinemeta by the app itself (the Worker gets HTTP 403), and the TMDB id is passed along', () => {
+  const m = read('public/main.js'), mv = read('lib/movies.js');
+  assert.ok(m.includes('function cmDirect') && m.includes('function cmTmdb') && m.includes('!opts.noCm'));
+  assert.ok(m.includes("action: 'movie_sources', tmdb: tm") && mv.includes('q.tmdb'));
+});
