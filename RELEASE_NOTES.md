@@ -1,9 +1,14 @@
-# Aniultimatium — Stable v1.35
+# Aniultimatium — Stable v1.36
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.35
+## What is new in v1.36
+- **Fixed: movie and TV search, home rows and TV seasons failing with "HTTP 403".** Cinemeta (Stremio's free catalogue) now refuses requests from our Cloudflare Worker, so the app asks Cinemeta directly and only falls back to the Worker. The app also passes the title's TMDB id to the Worker, so the hosted servers that need it (Nebula and others) are offered again.
+- **Not fixed:** the cast row on movie pages still comes from the Worker and may stay empty until Cinemeta stops refusing it.
+- **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) to get the website changes.
+
+## What was new in v1.35
 - **ThunderStream** (new movie / TV Server): lists every torrent that its sources have for the title (MAYFEILDD and InMax), best first. Pick one in the list; the player menu's **Sources** row switches torrent. It says plainly when none of its sources answers (they are third-party add-ons and can go offline; MAYFEILDD was down when this was written).
 - **Android TV / Fire TV / phone app: torrents play on their own, no debrid and no streaming server** (like the Stremio app). A BitTorrent engine (libtorrent) is built into the `.apk` and serves the video on this device only (127.0.0.1:11470). The `.apk` is about 23 MB bigger. **Not tested on a real device or with real peers.**
 - **Debrid falls back to P2P:** if your debrid service does not have a torrent cached, it now uses P2P instead of failing.

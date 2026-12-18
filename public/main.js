@@ -279,8 +279,50 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
     return go(0);
   }
+  // ---- Movie and TV catalogue straight from Cinemeta (Stremio's free catalogue; it allows browsers). Our Cloudflare Worker is refused (HTTP 403) by Cinemeta, so the app asks it directly and only falls back to the Worker. ----
+  var CM = 'https://v3-cinemeta.strem.io';
+  function cmGet(path) {
+    var t = new Promise(function (ok, no) { setTimeout(function () { no(new Error('Cinemeta did not answer')); }, 12000); });
+    var f = fetch(CM + path + '.json').then(function (r) { if (!r.ok) throw new Error('Cinemeta HTTP ' + r.status); return r.json(); });
+    return Promise.race([f, t]);
+  }
+  function cmMap(m, tv) {
+    var y = parseInt(m.year || m.releaseInfo, 10) || null;
+    return { id: m.imdb_id || m.id, kind: tv ? 'tv' : 'movie', title: m.name, titleRomaji: m.name, synonyms: [], cover: m.poster, banner: m.background || null, description: m.description || '', year: y, format: tv ? 'TV Show' : 'Movie', status: null, score: m.imdbRating || null, genres: m.genres || [], runtime: m.runtime || null, cast: (m.cast || []).slice(0, 6), episodes: null };
+  }
+  function cmCatalog(path, type) { return cmGet('/catalog/' + type + '/' + path).then(function (d) { return (d.metas || []).filter(function (m) { return m.poster; }).map(function (m) { return cmMap(m, type === 'series'); }); }); }
+  function cmDirect(params) {                                                    // same answers as the Worker's movies_home / movies_search / tv_meta
+    var tv = params.type === 'series', type = tv ? 'series' : 'movie';
+    if (params.action === 'movies_search') return cmCatalog('top/search=' + encodeURIComponent(params.q), type).then(function (r) { return { results: r }; });
+    if (params.action === 'tv_meta') {
+      return cmGet('/meta/series/' + encodeURIComponent(params.id)).then(function (d) {
+        var m = d.meta; if (!m) throw new Error('show not found');
+        var eps = (m.videos || []).filter(function (v) { return v.season > 0 && v.number > 0; }).map(function (v) { return { s: v.season, e: v.number, name: v.name || v.title || '', aired: v.firstAired || v.released || null }; }).sort(function (a, b) { return a.s - b.s || a.e - b.e; });
+        var seasons = []; eps.forEach(function (v) { var x = seasons[seasons.length - 1]; if (!x || x.s !== v.s) { x = { s: v.s, eps: [] }; seasons.push(x); } x.eps.push({ e: v.e, name: v.name, aired: v.aired }); });
+        return { id: params.id, tmdb: m.moviedb_id || null, seasons: seasons };
+      });
+    }
+    var yr = new Date().getUTCFullYear();
+    var shelves = [['Popular This Week', 'top'], ['New Releases', 'year/genre=' + yr], ['Top Rated', 'imdbRating'], ['Action', 'top/genre=Action'], ['Comedy', 'top/genre=Comedy'],
+      tv ? ['Crime', 'top/genre=Crime'] : ['Sci-Fi', 'top/genre=Sci-Fi'], tv ? ['Mystery', 'top/genre=Mystery'] : ['Thriller', 'top/genre=Thriller'],
+      tv ? ['Animation', 'top/genre=Animation'] : ['Horror', 'top/genre=Horror'], ['Drama', 'top/genre=Drama']];
+    return Promise.all(shelves.map(function (sh) { return cmCatalog(sh[1], type).catch(function () { return []; }); })).then(function (res) {
+      var rows = res.map(function (items, i) { return { title: shelves[i][0], items: items.slice(0, 24) }; });
+      var done = function () { rows = rows.filter(function (r) { return r.items.length; }); if (!rows.length) throw new Error('Cinemeta gave nothing'); return { rows: rows }; };
+      if (!rows[1].items.length) return cmCatalog('year/genre=' + (yr - 1), type).then(function (x) { rows[1].items = x.slice(0, 24); return done(); }, done);
+      return done();
+    });
+  }
+  var CM_TMDB = {};
+  function cmTmdb(a) {                                                          // the TMDB id of a title (Cinemeta has it); the Worker needs it for the hosted players and cannot ask Cinemeta itself
+    var k = a.id; if (CM_TMDB[k] !== undefined) return Promise.resolve(CM_TMDB[k]);
+    return cmGet('/meta/' + (isTv(a) ? 'series' : 'movie') + '/' + encodeURIComponent(a.id)).then(function (d) { CM_TMDB[k] = (d.meta && d.meta.moviedb_id) || ''; return CM_TMDB[k]; }, function () { return ''; });
+  }
   function api(params, opts) {
     opts = opts || {};
+    if (/^(movies_home|movies_search|tv_meta)$/.test(params.action) && !opts.noCm && window.fetch && window.Promise) {
+      return cmDirect(params).catch(function () { var o2 = {}; Object.keys(opts).forEach(function (k) { o2[k] = opts[k]; }); o2.noCm = true; return api(params, o2); });
+    }
     var amId = (params.action === 'sources' && params.id) || (params.action === 'subs' && params.anilist) || '';
     if (amId && !opts.hasAm) {
       return aniFull(amId).then(function (am) {
@@ -1430,8 +1472,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var th = movie && !ED_LITE && state.mvia === 'thunderstream', thKey = a.id + ':' + (isTv(a) ? tvS(ep) + 'x' + tvE(ep) : '');   // ThunderStream: you choose which torrent
     if (th && state.thKey !== thKey) { state.thKey = thKey; state.thPick = ''; }
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
-      : movie ? api(ext({ action: 'movie_sources', via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0, pick: th && state.thPick && state.thPick !== 'auto' ? state.thPick : '', list: th && !state.thPick ? 1 : '' },
-        isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
+      : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0, pick: th && state.thPick && state.thPick !== 'auto' ? state.thPick : '', list: th && !state.thPick ? 1 : '' },
+        isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() }); })
       : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
       if (tk !== state.token) return;
