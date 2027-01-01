@@ -1322,37 +1322,74 @@ body.ui-modern .tag,body.ui-modern .chip{border-radius:999px;background:rgba(255
 body.ui-modern .chip.focused{background:#fff;color:#0b0b0f}
 body.ui-cine #nav{box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.08),0 .8rem 2.4rem rgba(0,0,0,.45)}
 
-/* ===== v1.38 Zangetsu look (ea_ui = 'zan'; Modern's side rail + a backdrop stage that follows the highlighted title, as in Zangetsu's TV home) =====
-   The backdrop fills the right three quarters and upper part of the screen, the title, meta and synopsis sit top-left,
-   and the rows scroll in the lower part with the highlighted row pinned to the top of that area. */
-body.ui-zan{--bg:#0b0b0f;--bg2:#16161c;--card:#20212a;--text:#ffffff;--muted:#a7a7b2}
-body.ui-zan #nav{background:#0b0b0f;border-right:.06rem solid rgba(255,255,255,.06)}
-body.ui-zan #viewHome{overflow:hidden;padding-bottom:0}
-body.ui-zan #hero{position:absolute;top:0;left:0;right:0;bottom:0;height:auto;min-height:0}
-body.ui-zan #heroBg{left:25%;right:0;top:0;bottom:28%;-webkit-transform:none;transform:none;background-position:center 20%;transition:opacity .45s}
-body.ui-zan #heroShade{background:linear-gradient(90deg,var(--bg) 25%,rgba(11,11,15,.82) 36%,rgba(11,11,15,0) 66%),linear-gradient(0deg,var(--bg) 30%,rgba(11,11,15,.95) 38%,rgba(11,11,15,0) 62%)}
-body.ui-zan #heroBody{left:3rem;top:2.6rem;bottom:auto;width:46%;max-width:none}
-body.ui-zan #heroTitle{font-size:2.9rem;letter-spacing:-.02em}
-body.ui-zan #heroLogo{max-height:6.5rem;max-width:24rem}
-body.ui-zan #heroDesc{color:#cfcfd8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-body.ui-zan #heroDots,body.ui-zan #heroCount,body.ui-zan #heroArrows{display:none}
-body.ui-zan #rows{position:absolute;left:0;right:0;top:52%;bottom:0;margin-top:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;padding-bottom:40vh;z-index:3}
-body.ui-zan #rows::-webkit-scrollbar{display:none}
-body.ui-zan #homeMsg{position:absolute;left:3rem;top:52%;z-index:3}
-.mock.zan .m-rail{left:0;top:0;bottom:0;width:1.7rem;background:#0b0b0f;border-right:.06rem solid #23232c}
-.mock.zan .m-hero{left:6rem;right:0;top:0;height:9rem;background:linear-gradient(90deg,#0b0b0f,rgba(11,11,15,0) 45%),linear-gradient(0deg,#0b0b0f,rgba(11,11,15,0) 50%),linear-gradient(120deg,#3a2a2e,#20212a 60%,#2c2f3a)}
-.mock.zan .m-title{left:2.6rem;top:1.4rem;width:6.5rem;height:1rem;background:#f4f4f4;border-radius:.2rem}
-.mock.zan .m-txt{left:2.6rem;top:3rem;width:8rem;height:2rem;background:repeating-linear-gradient(180deg,#5a5a66 0,#5a5a66 .3rem,transparent .3rem,transparent .65rem)}
-.mock.zan .m-row{left:2.6rem;right:.8rem;top:10rem;height:3rem;background:repeating-linear-gradient(90deg,#20212a 0,#20212a 2.5rem,transparent 2.5rem,transparent 3rem)}
 .accs{display:flex;flex-wrap:wrap;justify-content:center;max-width:62rem;margin:1.6rem auto 0}
 .acc{width:10rem;margin:.6rem;padding:1rem .6rem;color:#d5d5de;text-align:center;background:#16161c;border-radius:1rem;transition:transform .15s}
 .acc span{display:block;width:3.4rem;height:3.4rem;margin:0 auto .6rem;border-radius:50%;box-shadow:inset 0 0 0 .2rem rgba(255,255,255,.18)}
 .acc b{font-size:1.05rem;font-weight:600}
 .acc.focused{transform:scale(1.06);background:#20212a;color:#fff}
 .atile .plook{display:block;margin-top:.25rem;font-size:.85rem;font-style:normal;color:#a7a7b2}
-body.ui-zan #heroMeta{margin:.9rem 0 .7rem;font-size:1.1rem;font-weight:500;color:#dcdce4;gap:0}
-body.ui-zan #heroMeta>span+span:before{content:"\2022";margin:0 .7rem;color:#6e6e78}
-.nogap body.ui-zan #heroMeta>*+*{margin-left:0}
-body.ui-zan .imdb{font-weight:700;color:#fff}
-body.ui-zan .imdb b{display:inline-block;margin-right:.45rem;padding:.04rem .38rem;border-radius:.3rem;background:#f5c518;color:#000;font-size:.82rem;font-weight:900}
-body.ui-zan #heroMeta .score{color:#ffd54a;font-weight:700}
+/* ===== v1.39 Modern look (ea_ui = 'cine'): glass top bar with icons and labels, banner with info chips and a glowing Play button,
+   centred page pill, posters with the title and details laid over the bottom, and gentle motion. Classic is untouched. ===== */
+body.ui-cine{--bg:#07070a;--bg2:#111116;--card:#1a1a21;--muted:#a1a1ad;--ease:cubic-bezier(.2,.8,.2,1)}
+body.ui-cine #nav{height:3.6rem;padding:0 .45rem;border-radius:999px;background:rgba(22,22,28,.55);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.1),0 1rem 2.6rem rgba(0,0,0,.45);-webkit-animation:neoDrop .7s var(--ease) both;animation:neoDrop .7s var(--ease) both}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.ui-cine #nav{background:rgba(22,22,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}}
+body.ui-cine #nav.solid{background:rgba(16,16,21,.9)}
+body.ui-cine .tab{padding:.55rem .9rem;color:#9d9da8;font-weight:600;-webkit-transition:color .2s,background .2s,-webkit-transform .2s;transition:color .2s,background .2s,transform .2s}
+body.ui-cine .tab[data-tab="home"] svg.ic,body.ui-cine .tab[data-tab="movies"] svg.ic,body.ui-cine .tab[data-tab="tv"] svg.ic,body.ui-cine .tab[data-tab="live"] svg.ic,body.ui-cine .tab[data-tab="sports"] svg.ic{display:inline-block;margin-right:.5rem;fill:currentColor}
+body.ui-cine .tab[data-tab="home"] .tl,body.ui-cine .tab[data-tab="movies"] .tl,body.ui-cine .tab[data-tab="tv"] .tl,body.ui-cine .tab[data-tab="live"] .tl,body.ui-cine .tab[data-tab="sports"] .tl{margin-left:0}
+body.ui-cine .tab.active{color:#fff;background:transparent;font-weight:700}
+body.ui-cine .tab.active svg.ic{fill:#fff}
+body.ui-cine .tab.focused{color:#0b0b0f;background:#fff}
+body.ui-cine #navProf{box-shadow:0 0 0 .14rem var(--accent),0 0 1rem rgba(var(--accent-rgb),.45)}
+@-webkit-keyframes neoDrop{from{opacity:0;-webkit-transform:translate(-50%,-1.2rem)}to{opacity:1;-webkit-transform:translate(-50%,0)}}
+@keyframes neoDrop{from{opacity:0;transform:translate(-50%,-1.2rem)}to{opacity:1;transform:translate(-50%,0)}}
+/* banner */
+body.ui-cine #heroBg:not(.swap){-webkit-animation:neoZoom 16s ease-out both;animation:neoZoom 16s ease-out both}
+@-webkit-keyframes neoZoom{from{-webkit-transform:scale(1.1)}to{-webkit-transform:scale(1.02)}}
+@keyframes neoZoom{from{transform:scale(1.1)}to{transform:scale(1.02)}}
+body.ui-cine #heroShade{background:linear-gradient(0deg,var(--bg) 0,rgba(7,7,10,.78) 16%,rgba(7,7,10,0) 52%),linear-gradient(90deg,rgba(7,7,10,.86) 0,rgba(7,7,10,.45) 38%,rgba(7,7,10,0) 70%)}
+body.ui-cine #heroBody:not(.swap)>*{-webkit-animation:neoUp .7s var(--ease) both;animation:neoUp .7s var(--ease) both}
+body.ui-cine #heroBody:not(.swap)>:nth-child(2),body.ui-cine #heroBody:not(.swap)>:nth-child(3){-webkit-animation-delay:.05s;animation-delay:.05s}
+body.ui-cine #heroBody:not(.swap)>:nth-child(4){-webkit-animation-delay:.14s;animation-delay:.14s}
+body.ui-cine #heroBody:not(.swap)>:nth-child(5){-webkit-animation-delay:.22s;animation-delay:.22s}
+body.ui-cine #heroBody:not(.swap)>:nth-child(6){-webkit-animation-delay:.3s;animation-delay:.3s}
+@-webkit-keyframes neoUp{from{opacity:0;-webkit-transform:translateY(1.4rem)}to{opacity:1;-webkit-transform:none}}
+@keyframes neoUp{from{opacity:0;transform:translateY(1.4rem)}to{opacity:1;transform:none}}
+body.ui-cine #heroLogo{max-width:30rem;max-height:10rem}
+body.ui-cine #heroMeta{margin:1.2rem 0 1rem;gap:0;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+body.ui-cine #heroMeta>span{margin:0 .55rem .55rem 0;padding:.42rem .95rem;font-size:1rem;font-weight:600;color:#ececf2;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.08)}
+body.ui-cine #heroMeta>span+span:before{display:none}
+body.ui-cine #heroMeta .score{color:#fff}
+body.ui-cine #heroMeta .score:first-letter{color:#ffc53d}
+body.ui-cine #heroDesc{color:#d9d9e2}
+body.ui-cine #heroPlay.btn,body.ui-cine #dPlay.btn{padding:0 2rem;color:#fff;background:linear-gradient(90deg,rgba(var(--accent-rgb),.62),rgba(var(--accent-rgb),.28));box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.14),0 .6rem 2.2rem rgba(var(--accent-rgb),.38)}
+body.ui-cine #heroPlay.btn svg.ic,body.ui-cine #dPlay.btn svg.ic{fill:#fff}
+body.ui-cine #heroPlay.btn.focused,body.ui-cine #dPlay.btn.focused{color:#fff;background:linear-gradient(90deg,rgba(var(--accent-rgb),.95),rgba(var(--accent-rgb),.55));box-shadow:0 0 0 .18rem rgba(255,255,255,.85),0 .8rem 2.6rem rgba(var(--accent-rgb),.6)}
+body.ui-cine #heroInfo{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.1)}
+body.ui-cine #heroDots{left:50%;right:auto;bottom:5.4rem;z-index:3;-webkit-transform:translateX(-50%);transform:translateX(-50%);padding:.55rem .8rem;border-radius:999px;background:rgba(0,0,0,.38);gap:.5rem}
+body.ui-cine #heroDots i{width:.5rem;height:.5rem;-webkit-transition:width .35s var(--ease),background .35s;transition:width .35s var(--ease),background .35s}
+body.ui-cine #heroDots i.on{width:2.2rem}
+body.ui-cine #heroCount{display:none}
+/* rows and cards */
+body.ui-cine .rowhead h3{font-size:1.75rem;font-weight:700;letter-spacing:-.015em}
+body.ui-cine .rowhead h3:after{content:"\203A";margin-left:.6rem;color:#6f6f7b;font-weight:400}
+body.ui-cine .card{-webkit-transition:-webkit-transform .35s var(--ease);transition:transform .35s var(--ease)}
+body.ui-cine .poster{border-radius:1rem;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.45);-webkit-transition:box-shadow .35s var(--ease),-webkit-filter .35s;transition:box-shadow .35s var(--ease),filter .35s}
+body.ui-cine .card .ct{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:3.4rem .8rem 2.1rem;font-size:1rem;font-weight:700;line-height:1.25;color:#fff;text-align:center;text-shadow:0 .1rem .5rem rgba(0,0,0,.7);border-radius:0 0 1rem 1rem;background:linear-gradient(0deg,rgba(7,7,10,.92) 8%,rgba(7,7,10,.55) 55%,rgba(7,7,10,0));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+body.ui-cine .card .cm{position:absolute;left:0;right:0;bottom:.8rem;z-index:3;font-size:.85rem;font-weight:500;color:#c7c7d1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 .6rem;pointer-events:none}
+body.ui-cine .card .ct:last-child{padding-bottom:.9rem}
+body.ui-cine .card.focused{-webkit-transform:translateY(-.45rem) scale(1.05);transform:translateY(-.45rem) scale(1.05)}
+body.ui-cine .card.focused .poster{box-shadow:0 0 0 .16rem #fff,0 1.2rem 2.8rem rgba(0,0,0,.7),0 0 2.2rem rgba(var(--accent-rgb),.28)}
+body.desktop.ui-cine .card:hover{-webkit-transform:translateY(-.3rem);transform:translateY(-.3rem)}
+body.desktop.ui-cine .card:hover .poster{-webkit-filter:brightness(1.08);filter:brightness(1.08)}
+body.ui-cine .badge{top:.6rem;left:.6rem;padding:.2rem .6rem;border-radius:999px;background:rgba(7,7,10,.62);color:#fff;font-weight:700;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.12)}
+body.ui-cine .row{-webkit-animation:neoUp .6s var(--ease) both;animation:neoUp .6s var(--ease) both}
+body.ui-cine .row:nth-child(2){-webkit-animation-delay:.06s;animation-delay:.06s}
+body.ui-cine .row:nth-child(3){-webkit-animation-delay:.12s;animation-delay:.12s}
+body.ui-cine .row:nth-child(4){-webkit-animation-delay:.18s;animation-delay:.18s}
+body.ui-cine .btn{-webkit-transition:-webkit-transform .25s var(--ease),background .2s,box-shadow .25s;transition:transform .25s var(--ease),background .2s,box-shadow .25s}
+body.ui-cine .chip,body.ui-cine .tag{border-radius:999px}
+@media (prefers-reduced-motion:reduce){body.ui-cine #nav,body.ui-cine #heroBg,body.ui-cine #heroBody>*,body.ui-cine .row{-webkit-animation:none!important;animation:none!important}}
+body.ui-cine #heroDots{display:-webkit-flex;display:flex}
+body.ui-cine #heroBody,body.ui-cine #heroArrows,body.ui-cine #heroDots{-webkit-transition:opacity .35s;transition:opacity .35s}
+body.ui-cine #nav.solid~#viewHome #heroBody,body.ui-cine #nav.solid~#viewHome #heroArrows,body.ui-cine #nav.solid~#viewHome #heroDots{opacity:0;pointer-events:none}
