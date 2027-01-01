@@ -1939,7 +1939,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var pct = chk.on ? Math.round(100 * done / Math.max(1, rows.length)) : 100;
     var h = '<div class="ck-over">Auto · SourceIQ</div><div class="ck-head">' + esc(chk.title) + '<span class="ck-cnt">' + (chk.on ? done + ' of ' + rows.length + ' checked' : '') + '</span></div>'
       + '<div class="ck-bar"><i style="width:' + pct + '%"></i></div>';
-    for (i = 0; i < upto; i++) h += '<div class="ck-row ck-' + rows[i].s + '"><i></i><span>' + esc(rows[i].n) + '</span><b>' + CHK_LBL[rows[i].s] + '</b></div>';
+    for (i = 0; i < upto; i++) {
+      if (rows[i].s === 'check' || rows[i].s === 'start') { if (!rows[i].t0) rows[i].t0 = Date.now(); } else rows[i].t0 = 0;
+      var sec = rows[i].t0 ? Math.floor((Date.now() - rows[i].t0) / 1000) : 0;          // a counter, so a slow check never looks frozen
+      h += '<div class="ck-row ck-' + rows[i].s + '"><i></i><span>' + esc(rows[i].n) + '</span><b>' + CHK_LBL[rows[i].s] + (sec >= 2 ? ' ' + sec + 's' : '') + '</b></div>';
+    }
     if (rows.length > upto) h += '<div class="ck-more">+' + (rows.length - upto) + ' more</div>';
     if (chk.msg) h += '<div class="ck-msg">' + esc(chk.msg) + '</div>';
     el.innerHTML = h;
@@ -1979,7 +1983,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function chkMovieTick() {                                                       // movies: the current player is checked until it reports the video's length
     if (!chk.on || chk.kind !== 'movie' || !state.embed) return;
     var r = chk.rows[state.embedIdx || 0]; if (!r) return;
-    if (state.cin && (state.cin.d > 0 || state.embedMoved)) { r.s = 'ok'; chkDone('Playing on ' + r.n, true); }
+    if (state.cin && (state.cin.d > 0 || state.embedMoved)) { r.s = 'ok'; chkDone('Playing on ' + r.n, true); return; }
+    chk.tk2 = (chk.tk2 || 0) + 1; if (chk.tk2 % 2 === 0) chkPaint();                  // the seconds counter, once a second
   }
   function chkMovieStart(i) {                                                     // called by startEmbed: the players before this one did not have it
     if (!chk.on || chk.kind !== 'movie') return;
@@ -2020,7 +2025,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (lp && lp.url) toast('Source: ' + lp.name);
     var lonly = state.liteOnly || ''; state.liteOnly = '';
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
-      : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl() },
+      : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: state.mvia === 'addon' ? addonsParam() : '', cinepro: state.mvia === 'addon' ? cineproUrl() : '' },
         isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() }); })
       : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
@@ -2032,7 +2037,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       }
       if (!movie && chk.on && chk.kind === 'anime') { chkTrace(d.trace, d.key); if (d.key) chkSet(SRC_NAMES[d.key] || d.key, 'start'); clearInterval(chk.iv); chk.rows.forEach(function (r) { if (r.s === 'check') r.s = 'wait'; }); chk.title = 'Starting ' + (SRC_NAMES[d.key] || d.key || 'the stream'); chk.playKey = d.key; chkPaint(); }     // the tick comes when the picture really plays on this TV
       if (usedPre) d.pre = true;
-      if (movie && d.addonError) toast('Add-on: ' + d.addonError);
+      if (movie && d.addonError && state.mvia === 'addon') toast('Your add-ons: ' + (/Unexpected token|not valid JSON|<!DOCTYPE|HTTP 40[13]/i.test(d.addonError) ? 'an add-on\u2019s server sent a web page instead of streams (it may be down or blocking us). Using the players instead.' : d.addonError));   // Auto never asks add-ons (v1.54)
       if (movie) state.thMode = false;
       if (ED_LITE) { state.liteList = d.list || []; state.liteChosen = d.chosen || null; state.litePer = d.perAddon || []; paintLiteInfo(d);
         if (d.unverified) toast('Could not check this source from the server: trying it on the TV'); }
@@ -2220,14 +2225,21 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (state.embedLastT !== null && t > state.embedLastT + 0.5) state.embedMoved = true;
       state.embedLastT = t;
     }, 1000);
-    var stallMs = state.embedName === 'CineSrc' ? 150000 : 60000;
+    var stallMs = 60000;
+    clearTimeout(state.embedNoVid);                                                   // Auto: a player that talks but has not found the video (no length reported) in 20 s (25 s on TVs) does not have it: next server (v1.54)
+    if (/^(CineSrc|VidFast|VidCore|Videasy|BeamCube)$/.test(state.embedName) && (!state.mvia || state.mvia === 'auto') && !OLD_ENGINE) state.embedNoVid = setTimeout(function () {
+      if (etk !== state.token || !state.embed || (state.cin && state.cin.d > 0) || state.embedMoved) return;
+      var nv = state.embeds && state.embeds[(state.embedIdx || 0) + 1];
+      if (!nv) { if (chk.on) { var lr = chk.rows[state.embedIdx || 0]; if (lr) lr.s = 'no'; chkDone('No server has found this title yet. Press Up, then Server, to pick one', false); } return; }
+      state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not find the video — trying ' + srvName(nv.name)); startEmbed(nv.url);
+    }, IS_TV ? 25000 : 20000);
     state.embedStall = setTimeout(function () {
       if (etk !== state.token || !state.embed || state.embedMoved || OLD_ENGINE) return;
       if (state.mvia && state.mvia !== 'auto') return;                                 // a source the viewer picked is kept
       if (!state.embedHeard) return;                                                   // silent players: the 30 s watchdog above handles the ones that should talk
       var nx = state.embeds && state.embeds[(state.embedIdx || 0) + 1];
       if (!nx) { toast(srvName(state.embedName) + ' is still not playing — press Up, then Server, to pick another'); return; }
-      state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not start in ' + (stallMs === 150000 ? '2.5 minutes' : '1 minute') + ' — trying ' + srvName(nx.name)); startEmbed(nx.url);
+      state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not start in 1 minute — trying ' + srvName(nx.name)); startEmbed(nx.url);
     }, stallMs);
     startSubLoop();                                  // OpenSubtitles overlay, locked to the player clock
     osFetchList(function () { subAuto(); });
@@ -2235,7 +2247,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function hideEmbed() {
     state.mclock = null; state.embed = false; state.embedKind = null; $('player').removeAttribute('data-embed');
     $('embedSubs').textContent = ''; $('embedCtl').className = 'hidden'; state.ebar = { open: false, idx: 2 };
-    clearInterval(state.ebarTick); clearInterval(state.vcPoll); clearTimeout(state.ebarHide); clearTimeout(state.embedDog); clearTimeout(state.embedStall); clearInterval(state.embedMoveIv);
+    clearInterval(state.ebarTick); clearInterval(state.vcPoll); clearTimeout(state.ebarHide); clearTimeout(state.embedDog); clearTimeout(state.embedStall); clearTimeout(state.embedNoVid); clearInterval(state.embedMoveIv);
     var f = $('embedFrame');
     if (f.className !== '') { f.className = ''; f.removeAttribute('src'); }
   }
