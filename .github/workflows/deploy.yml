@@ -1,0 +1,53 @@
+# Deploys the Cloudflare Worker (the website, the API and the TV player page) whenever main changes, or by hand from the Actions tab.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (Cloudflare dashboard -> Account API tokens -> Create Token -> "Edit Cloudflare Workers"
+# template, your account only). CLOUDFLARE_ACCOUNT_ID is optional: with a token for one account, wrangler finds the account by itself.
+# The tests and the old-TV compatibility check run first; a failing check stops the deploy.
+name: Deploy Worker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Tests and old-TV compatibility check
+        run: |
+          node --test tests/*.test.js
+          python3 tools/check_compat.py
+
+      - name: Check the token is set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN secret (Settings -> Secrets and variables -> Actions) to deploy."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          npx wrangler deploy

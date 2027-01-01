@@ -278,6 +278,11 @@ npm start        # prints http://localhost:3000 and your TV address http://<LAN-
 Laptop: open `http://localhost:3000`. TV: open the app → **Settings** → *Stream server* → enter the TV address → Save → *Test streams*.
 Keep the computer on and on the same Wi-Fi as the TV while watching.
 
+## Automatic deploy (GitHub Actions)
+Every push to `main` runs the tests and the old-TV compatibility check, then deploys the Cloudflare Worker (`.github/workflows/deploy.yml`; it can also be started by hand from the Actions tab).
+It needs one repository secret: on GitHub open **Settings → Secrets and variables → Actions → New repository secret**, name it `CLOUDFLARE_API_TOKEN`, and paste a Cloudflare API token made from the **Edit Cloudflare Workers** template (Cloudflare dashboard → Manage account → Account API tokens → Create Token), limited to your account. `CLOUDFLARE_ACCOUNT_ID` is optional.
+The KV store is named by id in `wrangler.jsonc`, so every deploy keeps the same one.
+
 ## Stream sources
 Anime streams come from six sources with codenames (like the movie servers), tried in this order and then re-ranked by SourceIQ from
 real playback on your TV. The code is in `lib/anisrc.js`.

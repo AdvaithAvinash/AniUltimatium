@@ -14,7 +14,8 @@
   // KV (free plan: only 1,000 writes/day for the whole app) is no longer written to; it is only read once to carry old data over.
   "durable_objects": { "bindings": [{ "name": "PAIR", "class_name": "PairBox" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PairBox"] }],
-  "kv_namespaces": [{ "binding": "STORE" }],
+  // The existing store (aniultimatium-store). Named by id so every deploy, by hand or from GitHub Actions, keeps the same one (an id is not a secret).
+  "kv_namespaces": [{ "binding": "STORE", "id": "bb87d5ffbb72431f8669e966c631bfe1" }],
   // "VERCEL" only tells the bundled Anivexa API to skip its local-disk cache (Workers have no disk)
   // ANILIST_CLIENT_ID: id of your AniList API client (https://anilist.co/settings/developer, redirect URL = <site>/link.html)
   "vars": { "VERCEL": "1", "ANILIST_CLIENT_ID": "55560" },
