@@ -99,7 +99,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     view: 'home', tab: 'home', focusEl: null, anime: null, ep: 1, hls: null, token: 0,
     hero: [], heroIdx: 0, heroTimer: null, hudTimer: null, lastSave: 0, returnFocus: null,
     genre: '', epRange: 0, searchTimer: null, trackUrls: [],
-    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|thunderstream|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
+    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|thunderstream|streambert|cinextma|beamcube|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
   };
 
   // ======================= Persistence =======================
@@ -1480,12 +1480,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (store.get('ea_noads', false) !== true || state.mvia !== 'auto') return list;
     return list.filter(function (x) { return !hasAds(x.key); }).concat(list.filter(function (x) { return hasAds(x.key); }));
   }
-  // The movie / TV "Servers". Each has a codename (what you pick and see); the real player's name is the small text on the right. Auto tries them in this order.
-  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'], ['cinextma', 'Perseus', 'cinextma'],
+  // The movie / TV "Servers". Each has a codename (what you pick and see); the third field (the real player) is for this code only, never shown. Auto tries them in this order.
+  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'], ['cinextma', 'Perseus', 'cinextma'], ['beamcube', 'Capella', 'beamcube'],
                  ['2embed', 'Vega', '2embed'], ['superembed', 'Lyra', 'superembed'], ['vidsrcmov', 'Titan', 'vidsrc.mov'], ['vidzee', 'Rigel', 'vidzee'], ['vidrock', 'Altair', 'vidrock'],
                  ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'], ['embedsu', 'Zenith', 'embed.su'], ['moviesapi', 'Nova', 'moviesapi.club'],
                  ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere']];
-  var MOVIE_SOURCES = [['auto', 'Auto (best)', 'public domain, else Nebula']].concat(SERVERS, [['archive', 'Public domain', 'our own player']]);
+  var MOVIE_SOURCES = [['auto', 'Auto (best)', 'public domain, else Nebula']].concat(SERVERS.map(function (o) { return [o[0], o[1], /optional/.test(o[2]) ? 'optional, may not work everywhere' : '']; }), [['archive', 'Public domain', 'our own player']]);      // codenames only in the pickers (the real player is not named; Comet keeps its note)
   var SERVER_NAME = {}; SERVERS.forEach(function (o) { SERVER_NAME[o[0]] = o[1]; });
   function srvName(realName) { var n = SERVER_NAME[embedKey(realName).replace(/[^a-z0-9]/g, '')]; return n || realName; }          // "CineSrc" -> "Nebula" (names of a custom player stay as they are)
   var MOVIE_QUALITIES = [['auto', 'Auto (default)', 'best available'], ['2160', '4K (2160p)', ''], ['1440', '1440p', ''], ['1080', '1080p', ''], ['720', '720p', ''], ['480', '480p', '']];
@@ -1831,7 +1831,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var tk = ++state.token, movie = isVid(a);
     abortSources(); hideOldEng();                                                               // the previous lookup is not needed any more
     state.srcSkip = skip || [];                                                   // sources already tried for this episode
-    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; }
+    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; }
     if (!keepVia && state.via && state.anime && state.anime.id !== a.id) state.via = 'auto';
     state.anime = a; state.ep = ep; state.view = 'player'; state.skip = null; hideEmbed();
     if (state.os.key !== osKey()) state.os = newOs(osKey());
@@ -1851,6 +1851,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.srcCtl = !movie && window.AbortController ? new AbortController() : null;                  // Tizen 4 has no AbortController: stale answers are ignored instead
     var usedPre = false;
     if (ED_LITE && !movie) { pmsg('Not available in AniUltimatium Lite.   Back: leave', false); return; }
+    if (!movie && state.via === 'capella') { capellaPlay(a, ep, startAt); return; }        // Capella (BeamCube) picked in the Source menu: its player, keyed by AniList id
     var lp = ED_LITE ? litePick() : null;
     if (ED_LITE && !lp) { pmsg('None of your add-ons gives streams yet.   Settings → Extra sources → Add-ons: add one such as Torrentio or MediaFusion, or sign in to Stremio from your phone.   Back: leave', false); return; }
     if (lp && lp.url) toast('Source: ' + lp.name);
@@ -1914,8 +1915,26 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         return play(a, ep, startAt, true);
       }
       if (ED_LITE && e && e.data && e.data.perAddon) state.litePer = e.data.perAddon;
+      if (tk === state.token && !movie && !ED_LITE && !state.capTried && e.status === 502 && /^\d+$/.test(String(a.id))) {   // no anime source has it: Capella (BeamCube) as the last resort, if it lists the episode
+        state.capTried = true; pmsg('Trying Capella…', true);
+        return fetch(BCU + '/embed/anime/' + a.id + '/' + ep + '.json').then(function (r) { return r.json(); }).then(function (j) {
+          if (tk !== state.token) return;
+          if (j && j.available) { toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
+          else { state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
+        }).catch(function () { if (tk === state.token) { state.playFail = true; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); } });
+      }
       if (tk === state.token) { state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + (ED_LITE ? litePerText() : '') + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
     });
+  }
+  // Capella for anime: BeamCube's player by AniList id and episode (English subtitles, our accent colour, no episode list / auto-next of its own: the app moves on).
+  // On the TV apps it opens on the TV player page (its "frame-ancestors *" does not cover a local page); hosted players need a 2020+ browser.
+  function capellaPlay(a, ep, startAt) {
+    var url = BCU + '/embed/anime/' + encodeURIComponent(a.id) + '/' + ep + '?autoplay=1&sub=en&color=ff3d7f&next=0&episodes=0' + (startAt > 5 ? '&start=' + Math.floor(startAt) : '');
+    var e = { key: 'beamcube', name: 'BeamCube', url: url, feeds: [['Capella', url]] };
+    state.embeds = [e]; state.embedIdx = 0;
+    if (OLD_ENGINE && !state.oldTry) { showOldEng(false); return; }
+    if (tvPlayerPage(e, a, ep)) return;
+    startEmbed(url);
   }
   // Sponsor pre-roll (public/sponsor.js): one labelled video before a title, anime once per session, movies / TV once per different title; retries and source switches never show another
   var play0 = play;
@@ -1958,25 +1977,25 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // ---- The TV player page (public/player.html, on the website): the TV apps run from a local file, where many hosted players refuse to load (frame-ancestors) or miss
   // their referrer. That page frames them over https, draws a pointer the remote drives, and CH+/CH- (or Red/Green) switches players; Back returns here.
   // Used for Eclipse (Streambert's players) and Perseus (cinextma's players) on the Samsung and Android TV apps; in a web browser they play in the normal frame.
-  var TV_PAGE = { streambert: 1, cinextma: 1 };                                   // Eclipse (Streambert) and Perseus (cinextma): many players, one channel list
+  var TV_PAGE = { streambert: 1, cinextma: 1, beamcube: 1 };                                   // Eclipse (Streambert) and Perseus (cinextma): many players, one channel list
   function onTvApp() { return !/^https?:$/.test(location.protocol); }
   function tvPlayerPage(e, a, ep) {
     if (!e || !TV_PAGE[e.key] || !onTvApp() || !(e.feeds && e.feeds.length)) return false;
-    var title = tname(a) + (isTv(a) ? ' · S' + tvS(ep) + ' E' + tvE(ep) : '');
+    var title = tname(a) + (isTv(a) ? ' · S' + tvS(ep) + ' E' + tvE(ep) : !isVid(a) ? ' · Episode ' + ep : '');
     addHist(a, ep);                                                                 // it leaves this page: remember it in History first
     closePlayer();
     location.href = VERCEL_API_URL.replace(/\/+$/, '') + '/player.html?f=' + encodeURIComponent(JSON.stringify(e.feeds.slice(0, 40))) + '&i=0&t=' + encodeURIComponent(title);
     return true;
   }
   // Hosted embed player (iframe). Used for movies when no direct file exists; Back always exits.
-  var EMBED_NAMES = [[/vsembed\.su|vidnest|vidrift|vidlove/, 'Streambert'], [/vidking|autoembed\.co|filmku|vidsrc\.(cc|to|icu)|vidlink\.pro\/[^?]*\?primaryColor=(006fee|f5a524)/, 'Cinextma'], [/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
+  var EMBED_NAMES = [[/embed\.beamcube\.top/, 'BeamCube'], [/vsembed\.su|vidnest|vidrift|vidlove/, 'Streambert'], [/vidking|autoembed\.co|filmku|vidsrc\.(cc|to|icu)|vidlink\.pro\/[^?]*\?primaryColor=(006fee|f5a524)/, 'Cinextma'], [/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
                      [/vidsrc\.mov/, 'VidSrc.mov'], [/bingeapi/, 'BingeAPI'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su'], [/embed\.su/, 'Embed.su'], [/moviesapi\.club/, 'MoviesAPI']];
   function embedNameOf(url) { for (var i = 0; i < EMBED_NAMES.length; i++) if (EMBED_NAMES[i][0].test(url)) return EMBED_NAMES[i][1]; return 'VidCore'; }
   // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
   // Pop-ups and whole-app redirects are still refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
   function startEmbed(url, customName) {
     stopVideo();
-    state.mclock = null; state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
+    state.mclock = null; state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : !customName && /^https:\/\/embed\.beamcube\.top\//.test(url) ? 'beamcube' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
     state.embedName = customName || embedNameOf(url);
     if ($('pSub')) $('pSub').textContent = 'Server: ' + srvName(state.embedName);
     state.cin = { t: 0, d: 0, paused: true, stamp: performance.now(), live: false };
@@ -1997,7 +2016,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.embedDog = setTimeout(function () {
       if (etk !== state.token || !state.embed || state.embedHeard) return;
       if (OLD_ENGINE) { hideEmbed(); showOldEng(true); }
-      else if (/^(CineSrc|VidFast|VidCore|Videasy)$/.test(state.embedName) && state.embeds && state.embeds[(state.embedIdx || 0) + 1]) {         // these players always report back: silence means a dead player, so move on
+      else if (/^(CineSrc|VidFast|VidCore|Videasy|BeamCube)$/.test(state.embedName) && state.embeds && state.embeds[(state.embedIdx || 0) + 1]) {         // these players always report back: silence means a dead player, so move on
         state.embedIdx = (state.embedIdx || 0) + 1; var nx = state.embeds[state.embedIdx]; toast(srvName(state.embedName) + ' did not start — trying ' + srvName(nx.name)); startEmbed(nx.url);
       }
       else toast('Player not responding? Press Up, then Server, to try another server');
@@ -2274,12 +2293,16 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function rememberSub(idx) { var it = state.os.items[idx]; if (it) { store.set('ea_sublang', it.lang); store.set('ea_subkind', it.kind); } }
 
   // ---- Embeds with a documented postMessage API: CineSrc (cinesrc:*) and VidCore (timeupdate / PLAYER_EVENT / ended) ----
-  var CIN = 'https://cinesrc.st', VCO = 'https://vidcore.io';
+  var CIN = 'https://cinesrc.st', VCO = 'https://vidcore.io', BCU = 'https://embed.beamcube.top';
   state.cin = { t: 0, d: 0, paused: true, stamp: 0, last: 0 };
-  function isCin() { return state.embed && (state.embedKind === 'cinesrc' || (state.embedKind === 'vidcore' && state.cin.live)); }
+  function isCin() { return state.embed && (state.embedKind === 'cinesrc' || state.embedKind === 'beamcube' || (state.embedKind === 'vidcore' && state.cin.live)); }
   function cinSend(cmd, args) {
     try {
       var w = $('embedFrame').contentWindow;
+      if (state.embedKind === 'beamcube') {                                      // BeamCube: { player: 'beamcube', command, time }
+        var bm = { player: 'beamcube', command: cmd }; if (cmd === 'seek') bm.time = args && args.length ? args[0] : cinNow();
+        w.postMessage(bm, BCU); return;
+      }
       if (state.embedKind === 'vidcore') {
         var t = args && args.length ? args[0] : cinNow();
         w.postMessage({ command: cmd, time: t }, '*');
@@ -2321,6 +2344,23 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   window.addEventListener('message', function (e) {
     var fromFrame = false; try { fromFrame = e.source === $('embedFrame').contentWindow; } catch (er) {}
     var raw = e.data; if (typeof raw === 'string' && /^\s*\{/.test(raw)) { try { raw = JSON.parse(raw); } catch (er2) {} }   // some players post JSON strings
+    if (e.origin === BCU && raw && raw.player === 'beamcube') {                    // BeamCube: ready, play, pause, seeked, ended, time (time + duration), episode, error
+      if (!state.embed || state.embedKind !== 'beamcube') return;
+      var bc = state.cin; state.embedHeard = true; bc.live = true;
+      if (raw.time != null) { bc.t = +raw.time || 0; bc.stamp = performance.now(); }
+      if (raw.duration) bc.d = +raw.duration;
+      if (raw.event === 'ready') pmsg('', false);
+      else if (raw.event === 'play') { bc.paused = false; bc.stamp = performance.now(); }
+      else if (raw.event === 'pause') { bc.paused = true; }
+      else if (raw.event === 'time') { bc.paused = false; saveEmbedProgress(); }
+      else if (raw.event === 'ended') embedEnded();
+      else if (raw.event === 'error') {
+        var nx2 = state.embeds && state.embeds[(state.embedIdx || 0) + 1];
+        if (nx2) { state.embedIdx = (state.embedIdx || 0) + 1; toast('Capella could not start — trying ' + srvName(nx2.name)); startEmbed(nx2.url); }
+        else pmsg('Capella could not start this title.   Up: choose another source   ·   Back: leave', false);
+      }
+      return;
+    }
     if ((fromFrame || /vidcore|vidfast|videasy/i.test(e.origin)) && state.embed && state.embedKind === 'vidcore' && raw && typeof raw === 'object') {
       var v = raw, vd = v.data || {}, vc = state.cin; state.embedHeard = true;
       if (!vc.live && (v.type === 'timeupdate' || v.type === 'PLAYER_EVENT')) { vc.live = true; pmsg('', false); }
@@ -2360,7 +2400,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function ebarItems() { return [].slice.call(document.querySelectorAll('#embedCtl .ectl')); }
   function paintEbar() {
     if (!state.embed) return;
-    var c = state.cin, now = cinNow(), known = state.embedKind === 'cinesrc' || c.live;
+    var c = state.cin, now = cinNow(), known = state.embedKind === 'cinesrc' || state.embedKind === 'beamcube' || c.live;
     $('eTime').textContent = known ? fmt(now) : '--:--';
     $('eDur').textContent = known && c.d ? fmt(c.d) : '--:--';
     $('eFill').style.width = known && c.d ? Math.min(100, now / c.d * 100) + '%' : '0';
@@ -2406,6 +2446,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function embedEnded() {                                            // movie: done; TV: next episode
     var a = state.anime; if (!a) return;
+    if (!isVid(a)) {                                                    // anime in Capella: the next episode, the same source
+      if (a.episodes && state.ep < a.episodes && store.get('ea_autonext', true) !== false) { setProg(a, state.ep + 1, 0, 0); play(a, state.ep + 1, 0); return; }
+      removeProg(keyOf(a)); closePlayer(); return;
+    }
     if (isTv(a)) { var n = tvStep(a, state.ep, 1); if (n) { setProg(a, n, 0, 0); if (store.get('ea_autonext', true) === false) { closePlayer(); toast('Episode finished'); return; } play(a, n, 0); return; } setProg(a, state.ep, 0, 0); closePlayer(); return; }
     removeProg(keyOf(a)); closePlayer();
   }
@@ -2432,10 +2476,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function startSubLoop() { cancelAnimationFrame(state.subRaf); state.subRaf = requestAnimationFrame(renderSubs); }
 
   // Anime sources in Auto order (Polaris is the default; the rest are fallbacks, also pickable here). Codenames, like the movie servers;
-  // SRC_REAL is the site each one reads (shown small next to the name). The server side is lib/anisrc.js.
-  var SOURCES = ['auto', 'polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
-  var SRC_NAMES = { auto: 'Auto (Polaris first)', polaris: 'Polaris', aurora: 'Aurora', andromeda: 'Andromeda', eclipse: 'Eclipse', solaris: 'Solaris', meteor: 'Meteor' };
-  var SRC_REAL = { polaris: 'Ani.pm', aurora: 'Gogoanime', andromeda: 'ReAnime', eclipse: 'HiAnime', solaris: 'AllAnime', meteor: 'AnimePahe' };
+  // Only codenames are shown; which site each one reads is in lib/anisrc.js.
+  var SOURCES = ['auto', 'polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor', 'capella'];
+  var SRC_NAMES = { auto: 'Auto (Polaris first)', polaris: 'Polaris', aurora: 'Aurora', andromeda: 'Andromeda', eclipse: 'Eclipse', solaris: 'Solaris', meteor: 'Meteor', capella: 'Capella' };
   // subtitle languages available now (English, Japanese, Malayalam, Hindi, Tamil, Telugu first), plus Off
   function subLangs() {
     var seen = {}, langs = [];
@@ -2833,9 +2876,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var vias = movie ? srcOpts().map(function (o) { return o[0]; }) : SOURCES, cur = movie ? (state.mvia || 'auto') : (state.via || 'auto'), vi = Math.max(0, vias.indexOf(cur));
     var names = movie ? (function () { var n = {}; srcOpts().forEach(function (o) { n[o[0]] = o[1]; }); return n; })() : SRC_NAMES;
     function srcLabel(k) {                                          // SourceIQ status: Recommended / Reliable / Untested / Temporarily unavailable
-      if (movie) { var real = SERVERS.filter(function (o) { return o[0] === k; })[0]; return (names[k] || k) + (real ? '  (' + real[2].split(' ')[0] + ')' : ''); }
+      if (movie) return names[k] || k;                                               // codenames only: the real player stays hidden
       if (k === 'auto') return 'Auto · ' + (SRC_NAMES[iq.order(SRC_KEYS)[0]] || 'Polaris') + ' first';
-      var st = iq.status(k, SRC_KEYS); return (SRC_NAMES[k] || k) + (SRC_REAL[k] ? '  (' + SRC_REAL[k] + ')' : '') + (st && st.short ? ' · ' + st.short : '');
+      var st = iq.status(k, SRC_KEYS); return (SRC_NAMES[k] || k) + (st && st.short ? ' · ' + st.short : '');
     }
     var litePre = ED_LITE || state.thMode ? [{ key: 'sources', label: 'Sources', value: (state.liteList || []).length ? (state.liteList.length + ' found') : 'none yet', change: function () { openSources(); } }] : [];
     var srcRow = { key: 'source', label: movie ? 'Server' : 'Source', value: srcLabel(vias[vi]),
