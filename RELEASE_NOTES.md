@@ -1,9 +1,14 @@
-# Aniultimatium — Stable v1.51
+# Aniultimatium — Stable v1.52
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.51
+## What is new in v1.52
+- **Search works on Samsung TVs:** in the Modern looks, typing a search with the Samsung remote's on-screen keyboard did nothing, because that keyboard often hands over the text only when you press **Done** (or changes it silently). Search now runs on Done, on Cancel and whenever the text in the box changes.
+- **Modern is faster on TVs:** on TVs the app drops the effects TV graphics chips are slow at (frosted-glass bars, blurred and slowly zooming backgrounds, soft glows around the focused poster, shimmering placeholders) and keeps the layouts and animations. Scrolling with the remote is also a little shorter. Measured in a browser slowed down to TV speed, moving around the home screen went from about 19–26 to 30–39 frames per second.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium) with a Samsung TV identity and a slowed CPU, with the tests and the old-TV compatibility check.
+
+## What was new in v1.51
 - **ElfHosted add-ons removed:** the preinstalled **Comet** (full app) and **SubMaker** (Lite) ran on ElfHosted's free servers, which limit how often they may be used ("rate limited"). Comet also only answered "obsolete configuration" now, so it gave no videos. Both are gone; Torrentio and Peerflix stay preinstalled. An ElfHosted add-on you add yourself still works.
 - **Message "streams" ignored:** some add-ons answer with a fake entry that is only a message ("rate limited", "please re-configure"). The app no longer takes those for a video.
 - **Not tested on a real TV;** checked with the tests and the old-TV compatibility check.
