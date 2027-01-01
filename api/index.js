@@ -702,6 +702,7 @@ async function handle(req, res) {
       case 'simkl_start': return send(res, 200, await trackers.simklStart(), 'no-store');
       case 'simkl_poll': return send(res, 200, await trackers.simklPoll(q.device), 'no-store');
       case 'simkl_list': return send(res, 200, await trackers.simklList(req.headers['x-simkl']), 'no-store');
+      case 'simkl_refresh': return send(res, 200, await trackers.simklRefresh(req.headers['x-simkl-refresh']), 'no-store');
       case 'al_start': return send(res, 200, await alStart(origin), 'no-store');
       case 'al_poll': return send(res, 200, await alPoll(q.code), 'no-store');
       case 'al_put': return send(res, 200, await alPut(await readBody(req)), 'no-store');

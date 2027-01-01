@@ -1300,14 +1300,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     api({ action: s + '_start' }).then(function (r) {
       var box = $('lkBox'); box.className = '';
       box.innerHTML = '<div class="lkin"><h3>Link ' + name + '</h3><p>On your phone or computer open</p><b class="lku">' + esc(r.url.replace(/^https?:\/\//, '')) + '</b><p>and enter</p><b class="lkcode">' + esc(r.code) + '</b><div id="lkQr"></div><p class="lkw">Waiting for you to confirm…</p><button class="btn focusable" id="lkCancel">Cancel</button></div>';
-      if (EA.qr) EA.qr($('lkQr'), r.url + (s === 'trakt' ? '' : '/' + r.code));
+      if (EA.qr) EA.qr($('lkQr'), r.qr || r.url);                                  // Simkl gives a link with the code already filled in
       setFocus($('lkCancel'));
       var until = Date.now() + (r.expiresIn || 600) * 1000;
       clearInterval(state.lkPoll);
       state.lkPoll = setInterval(function () {
         if (Date.now() > until) { lkClose(); toast('The ' + name + ' code expired: try again'); return; }
         api({ action: s + '_poll', device: r.device }).then(function (p) {
-          if (p.status === 'ok') { store.set('ea_' + s, { token: p.token, at: Date.now() }); lkClose(); toast(name + ' linked'); lkImport(s, name); }
+          if (p.status === 'ok') { store.set('ea_' + s, { token: p.token, refresh: p.refresh || null, exp: p.expiresIn ? Date.now() + p.expiresIn * 1000 : 0, at: Date.now() }); lkClose(); toast(name + ' linked'); lkImport(s, name); }
           else if (p.status === 'denied' || p.status === 'expired') { lkClose(); toast(name + ': ' + (p.status === 'denied' ? 'linking was refused' : 'the code expired')); }
         }).catch(function () {});
       }, Math.max(5, r.interval || 5) * 1000);
@@ -1338,8 +1338,17 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       return;
     }
     var t = lkTok(s); if (!t) return;
-    var h = {}; h['X-' + (s === 'trakt' ? 'Trakt' : 'Simkl')] = t.token;
-    api({ action: s + '_list' }, { headers: h }).then(function (d) {
+    function renew() {                                                            // Simkl AUTH V2: access tokens last 7 days; the refresh token gets a new one
+      if (s !== 'simkl' || !t.refresh) return Promise.reject(new Error('Simkl sign-in expired: link it again'));
+      return api({ action: 'simkl_refresh' }, { headers: { 'X-Simkl-Refresh': t.refresh } }).then(function (r) {
+        t.token = r.token; t.refresh = r.refresh || t.refresh; t.exp = r.expiresIn ? Date.now() + r.expiresIn * 1000 : 0; store.set('ea_simkl', t); return t;
+      });
+    }
+    function list() { var h = {}; h['X-' + (s === 'trakt' ? 'Trakt' : 'Simkl')] = t.token; return api({ action: s + '_list' }, { headers: h }); }
+    (s === 'simkl' && t.refresh && t.exp && t.exp - Date.now() < 86400000 ? renew().then(list) : list()).catch(function (e) {
+      if (s === 'simkl' && t.refresh && (e.status === 401 || /expired|again/i.test(e.message))) return renew().then(list);     // refresh once on a 401, then give up
+      throw e;
+    }).then(function (d) {
       if (d.who) { t.who = d.who; store.set('ea_' + s, t); }
       var an = d.anime || [];
       return Promise.all([alIds(an.filter(function (x) { return x.anilist; }).map(function (x) { return x.anilist; }), 'id'),
