@@ -1146,6 +1146,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
   }
   function runSearch() {
+    state.sxLast = $('searchInput').value;
     if (SX) return sxRun();
     var q = $('searchInput').value.trim(), g = state.genre, movies = state.smode !== 'anime', mt = state.smode === 'tv' ? { type: 'series' } : {};
     var grid = $('searchGrid'), msg = $('searchMsg'), tk = ++state.token;
@@ -3359,7 +3360,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (!MOTION() || !window.requestAnimationFrame) { el[key] = 0; el[prop] = to; return; }
     if (Math.abs(to - from) < 2) { el[key] = 0; el[prop] = to; return; }
     el.style.scrollBehavior = 'auto';                                            // the browser's own smooth scroll would fight every frame
-    var id = (el[key + 'n'] || 0) + 1, t0 = performance.now(), dur = Math.min(460, 200 + Math.abs(to - from) * 0.22);
+    var id = (el[key + 'n'] || 0) + 1, t0 = performance.now(), dur = IS_TV ? Math.min(260, 140 + Math.abs(to - from) * 0.12) : Math.min(460, 200 + Math.abs(to - from) * 0.22);     // TVs: shorter, fewer frames to draw
     el[key + 'n'] = id; el[key] = to;
     (function step(now) {
       if (el[key + 'n'] !== id) return;
@@ -3740,8 +3741,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
     var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT';
     if (typing) {
-      if (k === KEY.ENTER) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') { clearTimeout(state.searchTimer); runSearch(); } return; }
-      if (k === KEY.BACK || k === KEY.ESC) { e.preventDefault(); ae.blur(); return; }
+      if (k === KEY.ENTER || k === 65376) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') { clearTimeout(state.searchTimer); sxKick(true); } return; }     // 65376: the Samsung keyboard's Done
+      if (k === KEY.BACK || k === KEY.ESC || k === 65385) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') sxKick(true); return; }                      // 65385: its Cancel
       if (k === KEY.DOWN) { e.preventDefault(); ae.blur(); move('down'); }
       else if (k === KEY.UP) { e.preventDefault(); ae.blur(); move('up'); }
       return; // everything else edits the text
@@ -3787,11 +3788,21 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (f !== state.focusEl) setFocus(f, true);
     activate(f);
   });
-  $('searchInput').addEventListener('input', function () {
+  // Samsung's on-screen keyboard does not always send "input" events: some versions only hand over the text when Done is pressed, some change the value
+  // without any event. So the search also runs on "change", on Done / Cancel, and from a light check of the box's text while it is open.
+  state.sxLast = '';
+  function sxKick(now) {
+    var v = $('searchInput').value;
+    if (v === state.sxLast) return;
+    state.sxLast = v;
     if (SX) state.genre = null;                                                      // typing replaces a chosen category
     clearTimeout(state.searchTimer);
-    state.searchTimer = setTimeout(runSearch, 450);
-  });
+    if (now) runSearch(); else state.searchTimer = setTimeout(runSearch, 450);
+  }
+  $('searchInput').addEventListener('input', function () { sxKick(false); });
+  $('searchInput').addEventListener('change', function () { sxKick(true); });
+  $('searchInput').addEventListener('focus', function () { clearInterval(state.sxPoll); state.sxPoll = setInterval(function () { sxKick(false); }, 600); });
+  $('searchInput').addEventListener('blur', function () { clearInterval(state.sxPoll); sxKick(true); });
   ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewSchedule', 'viewSports', 'viewDream'].forEach(function (id) {
     $(id).addEventListener('scroll', function () { $('nav').className = this.scrollTop > 40 ? 'solid' : ''; if (id === 'viewHome' && this.classList) this.classList[this.scrollTop > $('hero').offsetHeight - 260 ? 'add' : 'remove']('hero-off'); });
   });

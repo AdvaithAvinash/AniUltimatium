@@ -1821,3 +1821,20 @@ body.ui-cine .tab.active.focused svg.ic{fill:#0b0b0b}
 @keyframes ckIn{from{opacity:0;transform:translateX(-.6rem)}to{opacity:1;transform:none}}
 @-webkit-keyframes ckPop{0%{-webkit-transform:scale(.3)}100%{-webkit-transform:scale(1)}}
 @keyframes ckPop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+
+/* TVs (Samsung, Android TV, v1.52): the effects TV graphics chips are slow at are swapped for flat ones; the Modern layouts and their motion stay.
+   Frosted glass (backdrop blur) is redrawn on every frame of a scroll under it, a blurred full-screen picture and a slowly zooming one repaint the
+   whole screen, and large soft shadows around the focused poster repaint its neighbours on every move. */
+body.tv *,body.tv *:before,body.tv *:after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.tv.ui-cine #nav,body.tv.ui-cine .tg{background:rgba(18,18,24,.95)!important}
+body.tv.ui-cine .badge,body.tv.ui-cine #heroMeta>span{background:rgba(12,12,16,.85)!important}
+body.tv.ui-cine #heroInfo.btn{background:rgba(20,20,26,.88)!important}
+body.tv #dBg{-webkit-filter:none!important;filter:none!important;opacity:.3}
+body.tv #heroBg,body.tv.ui-cine #heroBg:not(.swap){-webkit-animation:none!important;animation:none!important}
+body.tv .skel .poster,body.tv .skel .ct,body.tv .sp-skel .sp-card{-webkit-animation:none!important;animation:none!important}
+body.tv .card.focused .poster{box-shadow:0 0 0 .18rem #fff!important}
+body.tv.ui-alt .card.focused .poster,body.tv.ed-lite .card.focused .poster{box-shadow:0 0 0 .18rem var(--accent)!important}
+body.tv .sp-card.focused{box-shadow:0 0 0 .2rem #fff!important}
+body.tv .card,body.tv .row.wide .card.wcard{-webkit-transition:-webkit-transform .16s ease-out!important;transition:transform .16s ease-out!important}      /* only the zoom moves: the graphics chip does it without repainting */
+body.tv .card .poster{-webkit-transition:none!important;transition:none!important}
+body.tv #nav,body.tv #nav.solid{box-shadow:none!important}
