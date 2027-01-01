@@ -5,10 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('Torrentio and Peerflix are preinstalled, on by default, switchable; no ElfHosted add-ons (their free copies are rate-limited)', () => {
+test('the full app has no preinstalled add-ons (no torrent add-ons, v1.53) and no ElfHosted ones; the switch for preinstalled add-ons still exists (Lite)', () => {
   const m = read('public/main.js');
-  assert.ok(m.includes('https://torrentio.strem.fun/qualityfilter=480p,720p,other/manifest.json'));
-  assert.ok(m.includes('https://addon.peerflix.mov/manifest.json'));
+  assert.ok(!m.includes('torrentio.strem.fun') && !m.includes('addon.peerflix.mov'));
+  assert.ok(/\] : \[\];\s+\/\/ the full app has no preinstalled add-ons any more/.test(m));
   for (const f of ['public/main.js', 'public/add.html', 'api/index.js']) assert.ok(!/elfhosted|id: 'comet'|\['comet', 'Comet'\]|submaker/i.test(read(f)), f);
   assert.ok(/function preState\(id\)[^}]*'on'/.test(m) && /already preinstalled/.test(m));
 });
@@ -40,10 +40,10 @@ test('AniUltimatium Lite: own entry page and package, only non-pirate preinstall
   const b = read('tools/build_wgt.py'); assert.ok(b.includes('--lite') && b.includes('AnUltLite1'));
 });
 
-test('Direct stream page, P2P switch (on by default), tutorial and Watch on phone exist', () => {
+test('Direct stream page, P2P switch (Lite only, on by default there), tutorial and Watch on phone exist', () => {
   const m = read('public/main.js'), h = read('public/index.html');
   assert.ok(h.includes('id="viewDirect"') && h.includes('id="dPhone"') && h.includes('id="setTour"'));
-  assert.ok(/function p2pOn\(\) \{ return store\.get\('ea_p2p', true\) !== false; \}/.test(m));
+  assert.ok(/function p2pOn\(\) \{ return ED_LITE && store\.get\('ea_p2p', true\) !== false; \}/.test(m));
   assert.ok(/function tourShow\(/.test(m) && /function phoneBoot\(/.test(m) && /function directPlay\(/.test(m));
   assert.ok(m.includes("'\u2714 Fast mode: On'") || m.includes('Fast mode: On'));
 });
@@ -63,22 +63,14 @@ test('Lite Gamehub lists only ClassiCube (OmniRift is for the full app only)', (
   assert.ok(/if \(ED_LITE\) GAMES = GAMES\.filter\(function \(g\) \{ return g\.id !== 'omnirift'; \}\)/.test(read('public/main.js')));
 });
 
-test('ThunderStream is a built-in Server (source), not a preinstalled add-on', () => {
-  const m = read('public/main.js'), mv = read('lib/movies.js');
-  assert.ok(m.includes("['thunderstream', state.thDown") && /custom\|addon\|thunderstream\|/.test(m));
-  assert.ok(!m.includes("id: 'thunderstream'"));
-  assert.ok(mv.includes("url: 'https://mayfeildd.vercel.app'") && mv.includes("via === 'thunderstream'"));
-});
-
-test('ThunderStream lets the viewer choose the torrent (list, pick, picker sheet)', () => {
+test('v1.53: no ThunderStream, no torrent picker and no torrent results in the full app (Auto goes straight to the hosted players)', () => {
   const m = read('public/main.js'), mv = read('lib/movies.js'), a = read('api/index.js');
-  assert.ok(mv.includes('async function viaThunder') && mv.includes('q.pick') && mv.includes("q.list === '1'"));
-  assert.ok(a.includes("r.thunder ? 'pick'") && m.includes('state.thPick') && m.includes('state.thMode'));
-});
-
-test('A torrent that the debrid service does not have cached falls back to normal P2P', () => {
-  assert.ok(/if \(!hit && p2p\)[\s\S]{0,200}e\.torrents/.test(read('lib/addons.js')));
-  assert.ok(read('lib/movies.js').includes('falls back to normal P2P') || read('lib/movies.js').includes('fall back to normal P2P'));
+  assert.ok(!/thunder/i.test(mv.replace("via === 'thunderstream'", '')), 'no ThunderStream code on the server');
+  assert.ok(!a.includes("case 'thunder_status'") && !m.includes("action: 'thunder_status'") && !m.includes("'thunderstream', state.thDown"));
+  assert.ok(mv.includes("const p2p = false;") && mv.includes('const torrents = null;'));
+  assert.ok(!/\|thunderstream\|/.test(m), 'a saved ThunderStream choice goes back to Auto');
+  assert.ok(/function p2pServer\(\) \{ if \(!ED_LITE\) return '';/.test(m));
+  assert.ok(/\(ED_LITE \|\| !\/\^p2p\/\.test\(r\[0\]\)\)/.test(m), 'no P2P rows in Extra sources');
 });
 
 test('P2P without a streaming server uses WebTorrent inside the page (https, modern engine only)', () => {
@@ -87,23 +79,10 @@ test('P2P without a streaming server uses WebTorrent inside the page (https, mod
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public/webtorrent.min.js')) && fs.existsSync(path.join(__dirname, '..', 'public/sw.min.js')));
 });
 
-test('The Android app has a built-in BitTorrent engine that the page uses when no streaming server is set', () => {
-  const m = read('public/main.js'), j = read('android/app/src/main/java/com/aniultimatium/tv/TorrentServer.java');
-  assert.ok(m.includes("BUILTIN_P2P = /AniUltimatiumTV") && m.includes("http://127.0.0.1:11470"));
-  assert.ok(j.includes('PORT = 11470') && j.includes('127.0.0.1') && read('android/app/build.gradle').includes('libtorrent4j'));
-  assert.ok(read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('new TorrentServer('));
-});
-
-test('A dead ThunderStream add-on is reported plainly (message and DOWN label)', () => {
-  const m = read('public/main.js'), mv = read('lib/movies.js');
-  assert.ok(mv.includes('ThunderStream is down right now') && mv.includes('down: true'));
-  assert.ok(m.includes('ThunderStream  ⚠ DOWN') && m.includes('state.thDown'));
-});
-
-test('ThunderStream asks every source and says DOWN only when none answers', () => {
-  const mv = read('lib/movies.js'), m = read('public/main.js');
-  assert.ok(mv.includes('THUNDER_SOURCES') && mv.includes('inmax-tmv.onrender.com') && mv.includes('got.every(r => r.status === \'rejected\')'));
-  assert.ok(m.includes("action: 'thunder_status'") && read('api/index.js').includes("case 'thunder_status'"));
+test('v1.53: the Android app has no BitTorrent engine any more (smaller APK)', () => {
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'android/app/src/main/java/com/aniultimatium/tv/TorrentServer.java')));
+  assert.ok(!read('android/app/build.gradle').includes('libtorrent4j'));
+  assert.ok(!read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('TorrentServer'));
 });
 
 test('The official notice bar hides during playback and can be switched off (burn-in)', () => {

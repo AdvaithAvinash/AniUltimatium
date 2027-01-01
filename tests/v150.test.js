@@ -17,9 +17,11 @@ test('checking card: its own element in the player (the centre message is hidden
 test('anime Auto: rows in SourceIQ order, marked from the backend trace; the winner gets the tick; Capella last resort joins the card', () => {
   assert.match(main, /if \(!movie && !ED_LITE && \(!state\.via \|\| state\.via === 'auto'\)\) chkAnimeStart\(keepVia\);/);
   assert.match(main, /chkOpen\('anime', 'Checking sources', iqOrder\(\)\.split\(','\)\.map\(function \(k\) \{ return SRC_NAMES\[k\] \|\| k; \}\)\)/);
-  assert.match(main, /chkTrace\(d\.trace, d\.key\);[^\n]*chkDone\('Found on '/);
+  assert.match(main, /chkTrace\(d\.trace, d\.key\); if \(d\.key\) chkSet\(SRC_NAMES\[d\.key\] \|\| d\.key, 'start'\);/, 'found: starting, not yet ticked');
+  assert.match(main, /chkSet\(pn, 'ok'\); chkDone\('Playing on ' \+ pn, true\);/, 'the tick comes when the picture plays');
+  assert.match(main, /if \(r\.s === 'start' \|\| r\.s === 'ok'\) r\.s = 'fail';/, 'a stream that did not play here is crossed, the same card goes on');
   assert.match(main, /if \(t\.k === winner\) chkSet\(n, 'ok'\);\s*else if \(t\.kind === 'cancelled'\) chkSet\(n, 'skip'\);/);
-  assert.match(main, /chkSet\('Capella', 'check'\)/); assert.match(main, /chkSet\('Capella', 'ok'\); chkDone\('Found on Capella', true\)/);
+  assert.match(main, /chkSet\('Capella', 'check'\)/); assert.match(main, /chkSet\('Capella', 'ok'\); chkDone\('Playing on Capella', true\)/);
   assert.match(main, /chkDone\('No source has this episode', false\)/);
 });
 
@@ -33,5 +35,5 @@ test('movie Auto: one row per server (codenames); a server gets the tick only wh
 
 test('the card closes with the player and on a new title, and is never shown for a server or source the viewer picked', () => {
   assert.match(main, /state\.token\+\+; abortSources\(\); dropPrefetch\(\); chkClose\(\);/);
-  assert.match(main, /state\.capTried = false; chkClose\(\); \}/);
+  assert.match(main, /state\.capTried = false; state\.hardFb = null; chkClose\(\); \}/);
 });

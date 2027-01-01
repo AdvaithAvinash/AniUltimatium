@@ -83,6 +83,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function MOTION() { return !LITE && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (MOTION() ? ' motion' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (UI_ALT ? ' ui-alt' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (function () { var v = store.get('ea_offbar', 'show'); return v === 'hide' || v === false ? ' nobar' : v === 'scroll' ? ' barscroll' : ''; })() + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
   document.body.className = bodyCls();
+  setTimeout(function () { altTopBar(); }, 0);
   (function () {                                                              // the official notice bar is hidden while the player is open (a fixed bar for hours can burn in on OLED TVs)
     var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
     new MutationObserver(function () { var open = !/(^|\s)hidden(\s|$)/.test(pl.className); if (document.body.classList) document.body.classList[open ? 'add' : 'remove']('pl-open'); }).observe(pl, { attributes: true, attributeFilter: ['class'] });
@@ -99,7 +100,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     view: 'home', tab: 'home', focusEl: null, anime: null, ep: 1, hls: null, token: 0,
     hero: [], heroIdx: 0, heroTimer: null, hudTimer: null, lastSave: 0, returnFocus: null,
     genre: '', epRange: 0, searchTimer: null, trackUrls: [],
-    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|thunderstream|streambert|cinextma|beamcube|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
+    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|streambert|cinextma|beamcube|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
   };
 
   // ======================= Persistence =======================
@@ -642,6 +643,42 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }, function () { if (row.parentNode) row.parentNode.removeChild(row); });
   }
 
+  // ---- Coming Soon (v1.53): titles not out yet. Anime: AniList "not yet released", most popular first. Movies / TV: Simkl's release calendar through the
+  // server (the most anticipated upcoming films, and the coming season / series premieres), soonest first. Each poster carries its date. Kept for an hour.
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function soonLabel(y, m, d) {
+    if (!y) return 'Coming soon';
+    var thisYr = new Date().getFullYear();
+    if (!m) return String(y);
+    if (!d) return MON3[m - 1] + ' ' + y;
+    return MON3[m - 1] + ' ' + d + (y !== thisYr ? ', ' + y : '');
+  }
+  function comingSoon(mode) {
+    state.soon = state.soon || {};
+    var c = state.soon[mode]; if (c && Date.now() - c.t < 3600000) return Promise.resolve(c.l);
+    var p;
+    if (mode === 'anime') {
+      p = aniQuery('query{up:Page(perPage:24){media(type:ANIME,isAdult:false,status:NOT_YET_RELEASED,sort:POPULARITY_DESC){...F startDate{year month day}}}} fragment F on Media{' + AL_F + '}', {}).then(function (d) {
+        return ((d.up && d.up.media) || []).map(function (m) { var a = aniMap(m), sd = m.startDate || {}; a.soon = soonLabel(sd.year, sd.month, sd.day); return a; });
+      });
+    } else {                                                                      // movies / TV: the server reads Simkl's calendar (too big for a TV to download)
+      p = api({ action: 'coming_soon', type: mode === 'tv' ? 'series' : '' }).then(function (d) {
+        return (d.results || []).map(function (a) { var pt = String(a.soonAt || '').split('-'); a.soon = soonLabel(+pt[0], +pt[1], +pt[2]); if (a.season && a.season > 1 && a.season < 100) a.soon += ' · S' + a.season; return a; });
+      });
+    }
+    return p.then(function (l) { state.soon[mode] = { t: Date.now(), l: l }; return l; });
+  }
+  function addComingRow() {
+    var mode = state.mode, row = el('div', 'row soonrow'), track = el('div', 'track');
+    row.appendChild(el('div', 'rowhead', '<h3>Coming Soon</h3><div class="rowbtns"><button class="rowbtn" data-dir="-1">&#8249;</button><button class="rowbtn" data-dir="1">&#8250;</button></div>'));
+    row.appendChild(track); row.style.display = 'none'; $('rows').appendChild(row);
+    comingSoon(mode).then(function (l) {
+      if (mode !== state.mode || !l.length) { if (row.parentNode) row.parentNode.removeChild(row); return; }
+      l.forEach(function (a) { var c = card(a); c.appendChild(el('span', 'soonb', esc(a.soon))); track.appendChild(c); });
+      row.style.display = '';
+    }, function () { if (row.parentNode) row.parentNode.removeChild(row); });
+  }
+
   // ---- Modern looks: wide cards (poster + text on a dark card) and the "Everything" grid with filters ----
   function wideCard(a) {
     var c = el('div', 'card wcard focusable'), p = el('div', 'poster'), img = el('img'); img.alt = '';
@@ -748,6 +785,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (i === 1 && (UI_CINE || UI_ALT) && r.items.length >= 3) addWideRow(r.title, r.items); else addRow(r.title, r.items);
       if (i === 0 && (UI_CINE || UI_ALT) && r.items.length >= 5) addTopRow('Top 10 ' + (state.mode === 'anime' ? 'Anime' : state.mode === 'tv' ? 'Shows' : 'Movies') + ' Today', r.items.slice(0, 10));
       if (i === 0 && (UI_CINE || UI_ALT) && state.mode === 'anime') addAiringRow();
+      if (i === 0 && !ED_LITE) addComingRow();                                    // Coming Soon, in every look
     });
     if (UI_CINE || UI_ALT) addEverything(rows);
     var feat = [];
@@ -775,6 +813,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.hero = list; state.heroIdx = 0;
     var dots = $('heroDots'); dots.innerHTML = '';
     list.forEach(function () { dots.appendChild(el('i')); });
+    dots.className = list.length > 1 && !LITE && store.get('ea_hero', true) !== false ? 'auto' : '';      // Modern: the active dash fills up until the next slide
     showHero(0, true);
     clearInterval(state.heroTimer);
     if (list.length > 1 && !LITE && store.get('ea_hero', true) !== false) state.heroTimer = setInterval(function () {
@@ -783,11 +822,34 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function stepHero(d) {
     var n = state.hero.length; if (n < 2) return;
-    showHero((state.heroIdx + d + n) % n);
+    showHero((state.heroIdx + d + n) % n, false, d);
     clearInterval(state.heroTimer);
     if (!LITE && store.get('ea_hero', true) !== false) state.heroTimer = setInterval(function () { if (isHomeTab(state.view) && state.view === state.tab) showHero((state.heroIdx + 1) % state.hero.length); }, 9000);
   }
-  function showHero(i, instant) {
+  // ---- Alternate Modern, AtlanticTV style (v1.53): a centred banner (logo, stars with a % score and the year, two lines of text, Play and + My List pills),
+  // the next three slides as picture cards on the right (the first fills up until it comes), a search pill and a bell at the top right.
+  function altHero(a, i) {
+    var sc = parseFloat(a.score) || 0, st = '';
+    if (sc) { var full = Math.round(sc / 2); for (var k = 0; k < 5; k++) st += '<i class="' + (k < full ? 'sf' : 'se') + '">' + (k < full ? '\u2605' : '\u2606') + '</i>'; }
+    $('heroMeta').innerHTML = (st ? '<span class="astars">' + st + '</span><b class="apct">' + Math.round(sc * 10) + '%</b>' : '') + (a.year ? (st ? '<em class="adot">\u00b7</em>' : '') + '<b class="ayr">' + esc(a.year) + '</b>' : '');
+    if ($('heroAdd')) $('heroAdd').innerHTML = inList(a) ? '<b class="hadd-on">&#10003;</b><span class="hal">In My List</span>' : ic('plus') + '<span class="hal">My List</span>';
+    var box = $('heroNext'), n = state.hero.length;
+    if (!box) { box = el('div', ''); box.id = 'heroNext'; $('hero').appendChild(box); }
+    box.innerHTML = '';
+    if (n < 2) return;
+    for (var j = 1; j <= Math.min(3, n - 1); j++) {
+      var x = state.hero[(i + j) % n], b = el('button', 'hnx focusable', '<span class="hnt">' + esc(tname(x)) + '</span>' + (j === 1 && $('heroDots').className.indexOf('auto') >= 0 ? '<i class="hnp"></i>' : ''));
+      b.style.backgroundImage = 'url("' + (x.banner || x.cover) + '")'; b.__heroGo = (i + j) % n; box.appendChild(b);
+    }
+  }
+  function altTopBar() {                                                          // the search pill and the bell (Alternate Modern only; hidden by CSS in the other looks)
+    if ($('altTop') || ED_LITE) return;
+    var t = el('div', ''); t.id = 'altTop';
+    var sb = el('button', 'focusable', ic('search') + '<span>Search movies, shows, anime</span>'); sb.id = 'altSearch';
+    var bl = el('button', 'focusable', ic('bell')); bl.id = 'altBell'; bl.title = 'What airs this week';
+    t.appendChild(sb); t.appendChild(bl); document.body.appendChild(t);
+  }
+  function showHero(i, instant, dir) {
     var a = state.hero[i]; if (!a) return;
     var body = $('heroBody'), bg = $('heroBg');
     function paint() {
@@ -821,12 +883,25 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       $('heroPlay').innerHTML = ic('play') + (isTv(a) ? (p ? 'Continue ' + epLabel(a, p.ep) : 'Play S1 E1') : movie ? (p ? 'Resume' : 'Play Movie') : (p ? 'Continue EP ' + p.ep : 'Play EP 1'));
       $('heroInfo').innerHTML = ic('info') + '<span class="hil">' + (UI_ALT ? 'See More' : UI_CINE ? 'More info' : ED_LITE ? 'View Details' : 'More Info') + '</span>';
       if ($('heroAdd')) $('heroAdd').innerHTML = inList(a) ? '<b class="hadd-on">&#10003;</b>' : ic('plus');
+      if (UI_ALT) altHero(a, i);                                                    // Alternate Modern (AtlanticTV style): stars, centred text, pills, up-next cards
       var dots = $('heroDots').children;
       for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : '';
       if ($('heroCount')) $('heroCount').textContent = (i + 1) + ' / ' + dots.length;
       body.className = ''; bg.className = ''; if (MOTION()) { void bg.offsetWidth; bg.className = 'kb'; }      // a slow zoom on each new picture
     }
     if (instant || LITE) return paint();
+    if (UI_CINE && MOTION()) {                                                    // Modern (top bar): the slide. The old picture slides out, the new one slides in from the side it comes from, the text rises in
+      var old = $('heroBgOld'), cs = window.getComputedStyle ? getComputedStyle(bg) : null;
+      if (!old) { old = el('div', ''); old.id = 'heroBgOld'; bg.parentNode.insertBefore(old, bg); }
+      old.style.backgroundImage = bg.style.backgroundImage; old.style.backgroundPosition = cs ? cs.backgroundPosition : ''; old.style.backgroundSize = cs ? cs.backgroundSize : 'cover';
+      if (cs) { old.style.left = cs.left; old.style.right = cs.right; old.style.top = cs.top; old.style.bottom = cs.bottom; }
+      var back = dir < 0;
+      old.className = ''; void old.offsetWidth; old.className = 'out' + (back ? ' rev' : '');
+      paint();
+      bg.className = ''; void bg.offsetWidth; bg.className = 'slin' + (back ? ' rev' : '');
+      var dt = $('heroDots'); if (dt.className.indexOf('auto') >= 0) { dt.className = ''; void dt.offsetWidth; dt.className = 'auto'; }   // the fill starts again
+      return;
+    }
     body.className = 'swap'; bg.className = 'swap';
     setTimeout(paint, 380);
   }
@@ -941,7 +1016,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (t === 'direct') { renderDirect(focusContent); }
     if (t === 'games') { renderGames(); if (focusContent) { var g0 = $('gamesGrid').querySelector('.focusable'); if (g0) setFocus(g0); } }
     if (t === 'account') renderAccount();
-    if (t === 'settings') { paintTipsBtn(); paintSetSubs(); paintSettingsApp(); paintExtras(); paintProf(); $('serverInput').value = store.get('ea_server', ''); $('setUsing').textContent = 'Currently using: ' + apiBase(); $('setSave').innerHTML = ic('check') + 'Save'; $('setTest').innerHTML = ic('play') + 'Test streams'; $('setReset').innerHTML = 'Reset'; cineSettings(); if (focusContent !== false) setFocus((UI_CINE || ED_LITE ? $('setCustomize').firstChild : $('setApp').firstChild) || $('serverInput')); }
+    if (t === 'settings') { paintTipsBtn(); paintSetSubs(); paintSettingsApp(); paintExtras(); paintProf(); $('serverInput').value = store.get('ea_server', ''); $('setUsing').textContent = 'Currently using: ' + apiBase(); $('setSave').innerHTML = ic('check') + 'Save'; $('setTest').innerHTML = ic('play') + 'Test streams'; $('setReset').innerHTML = 'Reset'; cineSettings(); if (focusContent !== false) setFocus((SHEET() ? $('setAcct').querySelector('.btn') : UI_CINE || ED_LITE ? $('setCustomize').firstChild : $('setApp').firstChild) || $('serverInput')); }
     if (focusContent && isHomeTab(t)) setFocus($('heroPlay'));
     if (focusContent && t === 'list') { var f = $('listGrid').firstChild; if (f) setFocus(f); }
     if (focusContent && t === 'history') { var hb = $('clearHist'); setFocus($('histGrid').firstChild || hb); }
@@ -1226,6 +1301,28 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       t0.appendChild(el('span', 'sxcn', esc(c[0]))); grid.appendChild(t0);
     });
     cs.appendChild(grid); home.appendChild(cs);
+    sxCatPics().then(function (by) {                                               // every tile: two posters of its own category, none repeated on another tile
+      if (!grid.parentNode) return;
+      var taken = {}, tiles = grid.children;
+      for (var t = 0; t < tiles.length; t++) {
+        var tile = tiles[t], list = (by[tile.__sxcat] || []).filter(function (m) { return !taken[m.id]; }).slice(0, 2);
+        if (list.length < 2) continue;                                             // keep what it has
+        list.forEach(function (m) { taken[m.id] = 1; });
+        var olds = tile.querySelectorAll('img'); for (var o = 0; o < olds.length; o++) tile.removeChild(olds[o]);
+        list.forEach(function (m, i) { var im = el('img', 'sxp sxp' + i); im.alt = ''; im.onload = function () { im.className += ' ld'; }; im.src = m.cover; tile.insertBefore(im, tile.lastChild); });
+      }
+    }).catch(function () {});
+  }
+  function sxCatPics() {                                                          // the most popular posters of every category, one AniList request, kept for a day (v1.53: every tile gets two)
+    var c = store.get('ea_sxcats', null);
+    if (c && Date.now() - c.t < 86400000 && c.d) return Promise.resolve(c.d);
+    if (state.sxCatP) return state.sxCatP;
+    var q = 'query{' + SX_CATS.map(function (x, i) { return 'g' + i + ':Page(perPage:10){media(type:ANIME,isAdult:false,genre:"' + x[0] + '",sort:POPULARITY_DESC){id coverImage{large}}}'; }).join(' ') + '}';
+    state.sxCatP = aniQuery(q, {}).then(function (d) {
+      var out = {}; SX_CATS.forEach(function (x, i) { out[x[0]] = ((d['g' + i] && d['g' + i].media) || []).map(function (m) { return { id: m.id, cover: m.coverImage && m.coverImage.large }; }).filter(function (m) { return m.cover; }); });
+      store.set('ea_sxcats', { t: Date.now(), d: out }); state.sxCatP = null; return out;
+    }, function (e) { state.sxCatP = null; throw e; });
+    return state.sxCatP;
   }
   function sxShow(results) { var h = $('sxHome'), t = $('sxTry'), r = $('sxRes'); if (h) h.style.display = results ? 'none' : ''; if (t) t.style.display = results ? 'none' : ''; if (r) r.style.display = results ? '' : 'none'; }
   function sxRun() {
@@ -1455,10 +1552,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     { id: 'cinemeta', name: 'Cinemeta', url: 'https://v3-cinemeta.strem.io/manifest.json', note: 'titles and details' },
     { id: 'watchhub', name: 'WatchHub', url: 'https://watchhub.strem.io/manifest.json', note: 'where it is streaming legally' },
     { id: 'opensubs', name: 'OpenSubtitles v3', url: 'https://opensubtitles-v3.strem.io/manifest.json', note: 'subtitles' }
-  ] : [
-    { id: 'torrentio', name: 'Torrentio', url: 'https://torrentio.strem.fun/qualityfilter=480p,720p,other/manifest.json' },
-    { id: 'peerflix', name: 'Peerflix', url: 'https://addon.peerflix.mov/manifest.json' }
-  ];
+  ] : [];                                                                  // the full app has no preinstalled add-ons any more: no torrent add-ons, no P2P (v1.53)
   function preState(id) { var s = store.get('ea_pre', null); return s && (s[id] === 'off' || s[id] === 'gone') ? s[id] : 'on'; }
   function setPre(id, v) { var s = store.get('ea_pre', null) || {}; if (v === 'on') delete s[id]; else s[id] = v; store.set('ea_pre', s); }
   function addonList() {                                                          // the add-ons that are used: the preinstalled ones that are on, then your own
@@ -1601,17 +1695,13 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       });
     }).catch(function (e) { if (tk === state.token) { wtStop(); state.playFail = true; state.failAt = startAt || 0; pmsg('P2P could not start: ' + (e && e.message || e) + '.   Use a debrid service or a P2P streaming server.   Back: leave', false); } });
   }
-  function p2pOn() { return store.get('ea_p2p', true) !== false; }
+  function p2pOn() { return ED_LITE && store.get('ea_p2p', true) !== false; }                 // the full app plays no torrents (v1.53); Lite keeps P2P
   var BUILTIN_P2P = /AniUltimatiumTV\//.test(navigator.userAgent) ? 'http://127.0.0.1:11470' : '';      // the Android TV / Fire TV app has a BitTorrent engine inside, like the Stremio app
-  function p2pServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : BUILTIN_P2P; }
+  function p2pServer() { if (!ED_LITE) return ''; var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : BUILTIN_P2P; }
   function srcOpts() {
     if (ED_LITE) return [['best', 'Best source', 'asks all your add-ons, checks the best ones'], ['rand', 'Random add-on', 'a different one of your add-ons each time'], ['first', 'First in list', 'your first add-on']].concat(liteStreamList().map(function (x) { return ['u:' + x.url, x.name, 'only this add-on']; }));
     var base = isTv(state.anime) ? MOVIE_SOURCES.filter(function (o) { return o[0] !== 'archive'; }).map(function (o) { return o[0] === 'auto' ? ['auto', 'Auto (best)', 'Nebula first'] : o; }) : MOVIE_SOURCES.slice();
     var c = customSrc(); if (c) base.push(['custom', 'Custom: ' + c.name, 'your own player address']);
-    if (state.thDown === undefined && !state.thChk) {                                  // is the ThunderStream add-on answering? (checked once per session)
-      state.thChk = 1; api({ action: 'thunder_status' }).then(function (r) { state.thDown = !(r && r.up && r.up.length); }).catch(function () { state.thDown = false; });
-    }
-    base.splice(1, 0, ['thunderstream', state.thDown ? 'ThunderStream  ⚠ DOWN' : 'ThunderStream', state.thDown ? 'none of its sources is answering right now' : 'Tamil · Telugu · Hindi · Malayalam · Kannada · English · needs a debrid service or P2P']);
     if (hasExtra()) base.unshift(['addon', 'Your add-ons' + (debridCfg() ? ' + ' + debridName(debridCfg().p) : ''), 'plays in our own player · works on every TV']);
     return base.map(function (o) { return hasAds(o[0]) && adWarnOn() ? [o[0], o[1] + '  ⚠ Ads', 'may open popup ads' + (o[2] ? ' · ' + o[2] : '')] : o; });
   }
@@ -1839,12 +1929,16 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // Anime: the rows follow the backend's own trace (what each source really answered). Movies / TV: the hosted players are tried one by one; a player gets its tick only
   // once it reports the video's length (the title really loaded). Players that never report back cannot be checked: they are marked "opened" instead.
   var chk = { on: false, kind: '', rows: [], title: '', msg: '' };
-  var CHK_LBL = { wait: '', check: 'checking…', no: 'not here', slow: 'too slow', ok: 'found', skip: 'not needed', open: 'opened' };
+  var CHK_LBL = { wait: '', check: 'checking…', no: 'not here', slow: 'too slow', ok: 'playing', skip: 'not needed', open: 'opened', hard: 'subtitles in the picture', start: 'starting…', fail: 'did not play here' };
   function chkPaint() {
     var el = $('chk'); if (!el) return;
     var rows = chk.rows, last = -1, i;
     for (i = 0; i < rows.length; i++) if (rows[i].s !== 'wait' && rows[i].s !== 'skip') last = i;
-    var upto = Math.min(rows.length, Math.max(last + (chk.on ? 4 : 2), 5)), h = '<div class="ck-head">' + esc(chk.title) + '</div>';
+    var upto = Math.min(rows.length, Math.max(last + (chk.on ? 4 : 2), 5)), done = 0;
+    for (i = 0; i < rows.length; i++) if (/^(no|slow|ok|open|hard|fail)$/.test(rows[i].s)) done++;
+    var pct = chk.on ? Math.round(100 * done / Math.max(1, rows.length)) : 100;
+    var h = '<div class="ck-over">Auto · SourceIQ</div><div class="ck-head">' + esc(chk.title) + '<span class="ck-cnt">' + (chk.on ? done + ' of ' + rows.length + ' checked' : '') + '</span></div>'
+      + '<div class="ck-bar"><i style="width:' + pct + '%"></i></div>';
     for (i = 0; i < upto; i++) h += '<div class="ck-row ck-' + rows[i].s + '"><i></i><span>' + esc(rows[i].n) + '</span><b>' + CHK_LBL[rows[i].s] + '</b></div>';
     if (rows.length > upto) h += '<div class="ck-more">+' + (rows.length - upto) + ' more</div>';
     if (chk.msg) h += '<div class="ck-msg">' + esc(chk.msg) + '</div>';
@@ -1852,14 +1946,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function chkOpen(kind, title, names) {
     clearTimeout(chk.hide); clearInterval(chk.iv);
-    chk.on = true; chk.kind = kind; chk.title = title; chk.msg = ''; chk.rows = names.map(function (n) { return { n: n, s: 'wait' }; });
+    chk.playKey = null; chk.on = true; chk.kind = kind; chk.title = title; chk.msg = ''; chk.rows = names.map(function (n) { return { n: n, s: 'wait' }; });
     $('chk').className = 'show'; chkPaint();
   }
   function chkRow(n) { for (var i = 0; i < chk.rows.length; i++) if (chk.rows[i].n === n) return chk.rows[i]; chk.rows.push({ n: n, s: 'wait' }); return chk.rows[chk.rows.length - 1]; }
   function chkSet(n, st) { if (!chk.on) return; chkRow(n).s = st; chkPaint(); }
   function chkDone(msg, ok) {
     if (!chk.on) return;
-    chk.on = false; clearInterval(chk.iv);
+    chk.on = false; clearInterval(chk.iv); chk.title = ok ? 'Source found' : 'Nothing found';
     chk.rows.forEach(function (r) { if (r.s === 'check' || (ok && r.s === 'wait')) r.s = ok ? 'skip' : 'no'; });
     chk.msg = msg || ''; chkPaint();
     $('chk').className = 'show' + (ok ? ' done' : '');
@@ -1877,7 +1971,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function chkAnimeStart(keepVia) {                                               // rows appear as the backend starts them: two at once, then one more every 1.2 s
     if (!chk.on || chk.kind !== 'anime' || !keepVia) chkOpen('anime', 'Checking sources', iqOrder().split(',').map(function (k) { return SRC_NAMES[k] || k; }));
-    (state.srcSkip || []).forEach(function (k) { var r = chkRow(SRC_NAMES[k] || k); if (r.s === 'wait' || r.s === 'check') r.s = 'no'; });
+    chk.title = 'Checking sources';
+    (state.srcSkip || []).forEach(function (k) { var r = chkRow(SRC_NAMES[k] || k); if (r.s === 'start' || r.s === 'ok') r.s = 'fail'; else if (r.s === 'wait' || r.s === 'check') r.s = 'no'; });     // a stream that was found but did not play here
     function next() { for (var i = 0; i < chk.rows.length; i++) if (chk.rows[i].s === 'wait') { chk.rows[i].s = 'check'; chkPaint(); return; } clearInterval(chk.iv); }
     clearInterval(chk.iv); next(); next(); chk.iv = setInterval(function () { if (chk.on && chk.kind === 'anime') next(); else clearInterval(chk.iv); }, 1200);
   }
@@ -1898,7 +1993,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var tk = ++state.token, movie = isVid(a);
     abortSources(); hideOldEng();                                                               // the previous lookup is not needed any more
     state.srcSkip = skip || [];                                                   // sources already tried for this episode
-    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; chkClose(); }
+    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; state.hardFb = null; chkClose(); }
     if (!keepVia && state.via && state.anime && state.anime.id !== a.id) state.via = 'auto';
     state.anime = a; state.ep = ep; state.view = 'player'; state.skip = null; hideEmbed();
     if (state.os.key !== osKey()) state.os = newOs(osKey());
@@ -1924,28 +2019,21 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (ED_LITE && !lp) { pmsg('None of your add-ons gives streams yet.   Settings → Extra sources → Add-ons: add one such as Torrentio or MediaFusion, or sign in to Stremio from your phone.   Back: leave', false); return; }
     if (lp && lp.url) toast('Source: ' + lp.name);
     var lonly = state.liteOnly || ''; state.liteOnly = '';
-    var th = movie && !ED_LITE && state.mvia === 'thunderstream', thKey = a.id + ':' + (isTv(a) ? tvS(ep) + 'x' + tvE(ep) : '');   // ThunderStream: you choose which torrent
-    if (th && state.thKey !== thKey) { state.thKey = thKey; state.thPick = ''; }
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
-      : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0, pick: th && state.thPick && state.thPick !== 'auto' ? state.thPick : '', list: th && !state.thPick ? 1 : '' },
+      : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl() },
         isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() }); })
       : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
       if (tk !== state.token) return;
       if (!movie && d.trace) iq.recordTrace(d.trace);                             // which sources answered / failed / timed out, as seen by the backend
-      if (!movie && chk.on && chk.kind === 'anime') { chkTrace(d.trace, d.key); if (d.key) chkSet(SRC_NAMES[d.key] || d.key, 'ok'); chkDone('Found on ' + (SRC_NAMES[d.key] || d.key || 'a source'), true); }
+      if (!movie && d.hardsub && d.key && subRep() && !state.hardFb && (!state.via || state.via === 'auto') && !ED_LITE && state.srcSkip.length < 10) {   // subtitles burned into the picture (cannot be synced or replaced): another source first, this one if nothing else has it
+        state.hardFb = d; if (chk.on && chk.kind === 'anime') { chkTrace(d.trace); chkSet(SRC_NAMES[d.key] || d.key, 'hard'); }
+        return play(a, ep, startAt, true, state.srcSkip.concat([d.key]));
+      }
+      if (!movie && chk.on && chk.kind === 'anime') { chkTrace(d.trace, d.key); if (d.key) chkSet(SRC_NAMES[d.key] || d.key, 'start'); clearInterval(chk.iv); chk.rows.forEach(function (r) { if (r.s === 'check') r.s = 'wait'; }); chk.title = 'Starting ' + (SRC_NAMES[d.key] || d.key || 'the stream'); chk.playKey = d.key; chkPaint(); }     // the tick comes when the picture really plays on this TV
       if (usedPre) d.pre = true;
       if (movie && d.addonError) toast('Add-on: ' + d.addonError);
-      if (movie && d.thunder) {                                                       // ThunderStream: every torrent it has, best first; OK plays the one you choose
-        if (d.thunder.down) { state.thDown = true; pmsg(d.thunder.error + '   Up: choose another server   ·   Back: leave', false); return; }
-        state.thDown = false;
-        state.thMode = true; state.liteChosen = d.thunder.chosen || null;
-        state.liteList = [{ id: 'auto', label: 'Best match (automatic)', addon: 'ThunderStream', kind: 'auto', tags: ['tries the best ones for you'] }].concat(d.thunder.list || []);
-        if (d.mode === 'pick') {
-          pmsg((d.thunder.error ? d.thunder.error + '   ' : '') + 'Choose a torrent.   OK: play the highlighted one   ·   Back: leave', false);
-          openSources(); return;
-        }
-      } else if (movie) state.thMode = false;
+      if (movie) state.thMode = false;
       if (ED_LITE) { state.liteList = d.list || []; state.liteChosen = d.chosen || null; state.litePer = d.perAddon || []; paintLiteInfo(d);
         if (d.unverified) toast('Could not check this source from the server: trying it on the TV'); }
       if (movie && d.mode === 'p2p' && d.torrents && d.torrents.length) {             // P2P: torrent-only title, played through the viewer's own streaming server (Stremio service), never ours
@@ -1985,11 +2073,16 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         return play(a, ep, startAt, true);
       }
       if (ED_LITE && e && e.data && e.data.perAddon) state.litePer = e.data.perAddon;
+      if (tk === state.token && !movie && state.hardFb) {                            // nothing without burned-in subtitles: play the one found first
+        var hf = state.hardFb; state.hardFb = null; state.hardUsed = true;
+        if (chk.on) { chkSet(SRC_NAMES[hf.key] || hf.key, 'start'); chk.title = 'Starting ' + (SRC_NAMES[hf.key] || hf.key) + ' (subtitles in the picture)'; chk.playKey = hf.key; chkPaint(); }
+        startVideo(hf, startAt, tk); if (hf.skip) state.skip = hf.skip; return;
+      }
       if (tk === state.token && !movie && !ED_LITE && !state.capTried && e.status === 502 && /^\d+$/.test(String(a.id))) {   // no anime source has it: Capella (BeamCube) as the last resort, if it lists the episode
         state.capTried = true; pmsg('Trying Capella…', true); chkSet('Capella', 'check');
         return fetch(BCU + '/embed/anime/' + a.id + '/' + ep + '.json').then(function (r) { return r.json(); }).then(function (j) {
           if (tk !== state.token) return;
-          if (j && j.available) { chkSet('Capella', 'ok'); chkDone('Found on Capella', true); toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
+          if (j && j.available) { chkSet('Capella', 'ok'); chkDone('Playing on Capella', true); toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
           else { chkDone('No source has this episode', false); state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
         }).catch(function () { if (tk === state.token) { state.playFail = true; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); } });
       }
@@ -2065,6 +2158,16 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
   // Pop-ups and whole-app redirects are still refused by the Android app itself (MainActivity); in a web browser the browser's own pop-up blocker applies.
   function startEmbed(url, customName) {
+    if (!customName && /^https:\/\/embed\.beamcube\.top\//.test(url) && subRep() && state.bcChecked !== url) {   // Capella: its own subtitles off when AniUltimatium has synced ones for this title
+      var bt0 = state.token, fin = false; state.bcChecked = url; pmsg('Loading player…', true);
+      var go = function () {
+        if (fin || bt0 !== state.token) return; fin = true;
+        var pref = store.get('ea_sublang', 'en'), has = itemsOf(pref === 'off' ? 'en' : pref, 'os').length > 0;
+        var u = !has ? url : /[?&]sub=/.test(url) ? url.replace(/([?&])sub=[^&]*/, '$1sub=off') : url + (url.indexOf('?') >= 0 ? '&' : '?') + 'sub=off';
+        state.bcChecked = u; startEmbed(u, customName);
+      };
+      osFetchList(go); setTimeout(go, 2500); return;
+    }
     stopVideo();
     state.mclock = null; state.embed = true; state.embedKind = !customName && /cinesrc\.st/.test(url) ? 'cinesrc' : !customName && /^https:\/\/embed\.beamcube\.top\//.test(url) ? 'beamcube' : 'vidcore';   // 'vidcore' = the VidCore/VidFast/Videasy message API (a custom player is treated the same way)
     state.embedName = customName || embedNameOf(url);
@@ -2551,15 +2654,17 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.subRaf = requestAnimationFrame(renderSubs);
     var box = $('embedSubs'), o = state.os;
     if (state.view !== 'player' || o.idx < 0 || !o.cues.length || (state.embed && !subClockOn()) || hideOverlay()) { if (box.textContent) box.textContent = ''; return; }
-    var t = (state.embed ? subClock() : video.currentTime) + o.off, cues = o.cues, lo = 0, hi = cues.length - 1, hit = null;
-    while (lo <= hi) {                                               // last cue starting at or before t
+    var t = (state.embed ? subClock() : video.currentTime) + o.off, cues = o.cues, lo = 0, hi = cues.length - 1, hit = null, lead = subLead();
+    while (lo <= hi) {                                               // last cue starting at or before t; each line comes up "lead" seconds before it is spoken (reading time), and still goes on time
       var mid = (lo + hi) >> 1;
-      if (cues[mid].s <= t) { hit = mid; lo = mid + 1; } else hi = mid - 1;
+      if (cues[mid].s - lead <= t) { hit = mid; lo = mid + 1; } else hi = mid - 1;
     }
     var txt = '';
     for (var i = hit; i !== null && i >= 0 && i > hit - 3; i--) if (cues[i].e >= t) { txt = cues[i].text; break; }
     if (box.textContent !== txt) box.textContent = txt;
   }
+  function subLead() { if (state.subLead === undefined) state.subLead = +store.get('ea_sublead', 0.75) || 0; return state.subLead; }
+  function subRep() { return store.get('ea_subrep', true) !== false; }
   function startSubLoop() { cancelAnimationFrame(state.subRaf); state.subRaf = requestAnimationFrame(renderSubs); }
 
   // Anime sources in Auto order (Polaris is the default; the rest are fallbacks, also pickable here). Codenames, like the movie servers;
@@ -2634,6 +2739,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_start', 'Start on', 'home', [['home', 'Anime'], ['movies', 'Movies'], ['tv', 'TV Shows'], ['live', 'Live TV'], ['sports', 'Sports']]],
     ['ea_autonext', 'Play the next episode automatically', true, [[true, 'On'], [false, 'Off']]],
     ['ea_autoskip', 'Skip intro, recap and outro automatically', false, [[false, 'Off'], [true, 'On']]],
+    ['ea_sublead', 'Subtitles: show each line early', 0.75, [[0, 'Off (exactly on time)'], [0.5, '0.5 s before it is spoken'], [0.75, '0.75 s before it is spoken'], [1, '1 s before it is spoken']], function (v) { state.subLead = +v || 0; }],
+    ['ea_subrep', 'Replace late player subtitles with AniUltimatium\u2019s (synced)', true, [[true, 'On'], [false, 'Off']]],
     ['ea_audio', 'Default audio (anime)', 'sub', [['sub', 'Japanese (sub)'], ['dub', 'English (dub)']], function (v) { state.audioPref = v; }],
     ['ea_q', 'Default quality (anime)', 'auto', QOPTS],
     ['ea_mq', 'Default quality (movies and TV)', 'auto', [['auto', 'Auto'], ['2160', '4K'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], function (v) { state.mq = v; }],
@@ -2674,11 +2781,18 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_ads', 'Ads', true, [[true, 'On · supports the app'], [false, 'Off']], function () { if (EA.sponsor && EA.sponsor.hidePause) EA.sponsor.hidePause(); }]
   ];
   function setLabel(row) { var cur = store.get(row[0], row[2]), o = row[3].filter(function (x) { return String(x[0]) === String(cur); })[0]; return o ? o[1] : String(cur); }
+  function SHEET() { return UI_CINE && !ED_LITE; }                                 // Modern (top bar): settings as one sheet of grouped cards (v1.53)
+  function isBoolRow(row) { return row[3].length === 2 && typeof row[3][0][0] === 'boolean' && typeof row[3][1][0] === 'boolean'; }
+  function setRowHtml(row) {
+    if (!SHEET()) return '<span>' + esc(row[1]) + '</span><b>' + esc(setLabel(row)) + '</b>';
+    var d = SETDESC[row[0]], on = store.get(row[0], row[2]) === true;
+    return '<span>' + esc(row[1]) + (d ? '<em>' + esc(d) + '</em>' : '') + '</span>' + (isBoolRow(row) ? '<i class="stg' + (on ? ' on' : '') + '"></i>' : '<b>' + esc(setLabel(row)) + '</b>');
+  }
   function paintSettingsApp() {
-    var cbx = $('setCustomize'); if (cbx) { cbx.innerHTML = ''; CUSTOMSET.forEach(function (row, i) { if (ED_LITE && (row[0] === 'ea_c_anime' || row[0] === 'ea_ads')) return; var b = el('button', 'setr focusable', '<span>' + esc(row[1]) + '</span><b>' + esc(setLabel(row)) + '</b>'); b.__set = 'c' + i; cbx.appendChild(b); }); }
+    var cbx = $('setCustomize'); if (cbx) { cbx.innerHTML = ''; CUSTOMSET.forEach(function (row, i) { if (ED_LITE && (row[0] === 'ea_c_anime' || row[0] === 'ea_ads')) return; var b = el('button', 'setr focusable', setRowHtml(row)); b.__set = 'c' + i; cbx.appendChild(b); }); }
     var box = $('setApp'); if (!box) return; box.innerHTML = '';
     var LHIDE = { ea_tlang: 1, ea_airbadge: 1, ea_alerts: 1, ea_audio: 1, ea_q: 1, ea_adwarn: 1, ea_noads: 1, ea_autoskip: 1 };
-    APPSET.forEach(function (row, i) { if (ED_LITE && LHIDE[row[0]]) return; var b = el('button', 'setr focusable', '<span>' + esc(row[1]) + '</span><b>' + esc(setLabel(row)) + '</b>'); b.__set = i; box.appendChild(b); });
+    APPSET.forEach(function (row, i) { if (ED_LITE && LHIDE[row[0]]) return; var b = el('button', 'setr focusable', setRowHtml(row)); b.__set = i; box.appendChild(b); });
     var c = customSrc(), cb = el('button', 'setr focusable', '<span>Custom movie player</span><b>' + (c ? esc(c.name) : 'None') + '</b>'); cb.__set = 'custom'; if (!ED_LITE) box.appendChild(cb);
     if ((UI_CINE || ED_LITE) && cineQ && $('setRail')) cineSearch();
     $('setCustomHelp').textContent = c ? c.url : 'Add a player of your own with an address like https://player.example/movie/{tmdb} ({imdb} {tmdb} {s} {e} are filled in).';
@@ -2699,6 +2813,15 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ea_autoskip: 'Jumps over openings and endings when the player knows where they are.',
     ea_hero: 'The big banner at the top changes title every few seconds. Off keeps it still and saves power.',
     ea_noads: 'Movies and TV try the sources with fewer popups before the others.',
+    ea_sublead: 'Each subtitle line comes up a moment before it is spoken, so you can read it in time. It still goes away on time.',
+    ea_subrep: 'When a player\u2019s own subtitles run late, AniUltimatium\u2019s synced subtitles are used instead: Capella\u2019s are switched off, and anime sources with subtitles burned into the picture are tried last.',
+    ea_intro: 'The short animation when the app opens.',
+    ea_alerts: 'A note on the home page when a new episode of something you watch is out.',
+    ea_recs: 'Rows of titles picked from what you have watched.',
+    ea_audio: 'Japanese with subtitles, or the English dub when there is one.',
+    ea_q: 'The picture quality anime starts in. Auto picks the best your connection can keep up with.',
+    ea_mq: 'The picture quality movies and shows ask for, where the player lets the app choose.',
+    ea_adwarn: 'Marks the servers that were seen opening popup ads.',
     ea_offbar: 'The bar at the top that says where the official apps are. It is always hidden while a video plays. Scrolling moves the text slowly and removes the fixed underline; Hide removes the bar. Both help against screen burn-in.',
   };
   var cineGroup = 0, cineQ = '';
@@ -2711,7 +2834,24 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function cineKey(e) { var s = e.__set; if (s === undefined) return ''; var c = typeof s === 'string' && s.charAt(0) === 'c' && s !== 'custom'; var row = s === 'custom' ? null : (c ? CUSTOMSET[+s.slice(1)] : APPSET[s]); return row ? row[0] : ''; }
   function cineDiff() { var n = 0; APPSET.concat(CUSTOMSET).forEach(function (r) { if (String(store.get(r[0], r[2])) !== String(r[2])) n++; }); return n; }
+  function sheetSettings() {                                                      // Modern (top bar): one centred sheet, grouped cards, switches; Alternate Modern and Lite keep their layouts
+    var v = $('viewSettings'), p = $('setPanel'), i;
+    v.setAttribute('data-sheet', '1');
+    ['setRail', 'setInfo'].forEach(function (id) { var x = $(id); if (x) x.parentNode.removeChild(x); });
+    for (i = 0; i < p.children.length; i++) p.children[i].className = p.children[i].className.replace(/\s*\b(sg|gon)\b/g, '');
+    var head = v.querySelector('.pagehead');
+    if (head && !$('setClose')) { var x = el('button', 'focusable', '<svg class="ic" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>'); x.id = 'setClose'; x.title = 'Close'; head.appendChild(x); }
+    var acc = $('setAcct');
+    if (!acc) { acc = el('div', ''); acc.id = 'setAcct'; p.insertBefore(acc, p.firstChild); }
+    var au = auth();
+    acc.innerHTML = '<h3>Account</h3>';
+    var card = el('div', 'msets sacct', '<div class="sat"><b>' + (au ? 'Signed in as ' + esc(au.username) : 'Take AniUltimatium everywhere') + '</b><span>' + (au ? 'Your list, progress and history sync by themselves.' : 'Sign in to keep your list, progress and history on every device.') + '</span></div>');
+    var btns = el('div', 'sab');
+    (au ? [['acct', 'Account', 1]] : [['login', 'Sign In', 1], ['register', 'Create Account', 0]]).forEach(function (o) { var b = el('button', 'btn focusable' + (o[2] ? ' primary' : ''), esc(o[1])); b.__acct = o[0]; btns.appendChild(b); });
+    card.appendChild(btns); acc.appendChild(card);
+  }
   function cineSettings() {
+    if (SHEET()) return sheetSettings();
     if (!UI_CINE && !ED_LITE) return;
     var v = $('viewSettings'), p = $('setPanel'), kids = p.children, g = -1, names = [], i, k;
     for (i = 0; i < kids.length; i++) { k = kids[i]; if (k.tagName === 'H3') { g++; names.push(k.textContent.replace(/\s*\(.*\)/, '')); } k.__g = Math.max(g, 0); k.className = k.className.replace(/\s*\bsg\b/g, '') + ' sg'; }
@@ -2836,7 +2976,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintExtras() {
     var box = $('setExtra'); if (!box) return; box.innerHTML = '';
     var d = debridCfg(), l = addonList(), c = cineproUrl();
-    [['debrid', 'Debrid service', d ? debridName(d.p) + ' · connected' : 'None'], ['addons', 'Add-ons (Stremio / Nuvio)', l.length + ' on' + (userAddons().length ? ' · ' + userAddons().length + ' yours' : ' · preinstalled')], ['cinepro', 'CinePro Core server', c ? hostOf(c) : 'None'], ['p2p', 'P2P (peer-to-peer) streams', p2pOn() ? 'On' : 'Off'], ['p2psrv', 'P2P streaming server', p2pServer() === BUILTIN_P2P && BUILTIN_P2P ? 'Built into this app' : p2pServer() ? hostOf(p2pServer()) : 'None']].filter(function (r) { return !(ED_LITE && r[0] === 'cinepro'); }).forEach(function (r) {
+    [['debrid', 'Debrid service', d ? debridName(d.p) + ' · connected' : 'None'], ['addons', 'Add-ons (Stremio / Nuvio)', l.length + ' on' + (userAddons().length ? ' · ' + userAddons().length + ' yours' : ' · preinstalled')], ['cinepro', 'CinePro Core server', c ? hostOf(c) : 'None'], ['p2p', 'P2P (peer-to-peer) streams', p2pOn() ? 'On' : 'Off'], ['p2psrv', 'P2P streaming server', p2pServer() === BUILTIN_P2P && BUILTIN_P2P ? 'Built into this app' : p2pServer() ? hostOf(p2pServer()) : 'None']].filter(function (r) { return !(ED_LITE && r[0] === 'cinepro') && (ED_LITE || !/^p2p/.test(r[0])); }).forEach(function (r) {
       var b = el('button', 'setr focusable', '<span>' + r[1] + '</span><b>' + esc(r[2]) + '</b>'); b.__x = r[0]; box.appendChild(b);
     });
   }
@@ -3091,6 +3231,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   video.addEventListener('playing', function () {
     if (state.liveOn) return;
     clearTimeout(state.waitTimer); pmsg('', false); paintPlayBtn();
+    if (chk.on && chk.kind === 'anime' && chk.playKey) { var pn = SRC_NAMES[chk.playKey] || chk.playKey; chk.playKey = null; chkSet(pn, 'ok'); chkDone('Playing on ' + pn, true); }   // the picture moves: now it gets its tick
     a4kAuto();                                                                        // "2160p (Anime4K)" chosen before: start it on the new picture
     if (state.pq && state.pq.waitAt) { state.pq.stallMs += Date.now() - state.pq.waitAt; state.pq.waitAt = 0; }
     var p = state.pPlay;
@@ -3503,6 +3644,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.__lst !== undefined) { state.lst = e.__lst; renderList(); var again = $('listChips').querySelectorAll('.chip'); for (var q = 0; q < again.length; q++) if (again[q].__lst === e.__lst) setFocus(again[q]); return; }
     if (e.__genre !== undefined) { state.genre = state.genre === e.__genre ? '' : e.__genre; paintChips(); runSearch(); return; }
     if (e.__season !== undefined) { state.tvSeason = e.__season; renderEpisodes(); setFocus($('dRanges').children[e.__season]); return; }
+    if (e.id === 'setClose') { goBack(); return; }                                  // the sheet's close button
+    if (e.__heroGo !== undefined) { stepHero(e.__heroGo - state.heroIdx); return; }   // Alternate Modern: an up-next card
+    if (e.id === 'altSearch') { showTab('search'); setFocus($('searchInput')); return; }
+    if (e.id === 'altBell') { showTab(catOn('home') ? 'schedule' : 'list'); return; }
+    if (e.__acct) { showTab('account'); setFocus($(e.__acct === 'register' ? 'accUser' : e.__acct === 'login' ? 'accUser' : 'accSync') || $('accUser')); return; }
     if (e.__set !== undefined) { if (e.__set === 'custom') editCustomSource(); else cycleAppSetting(e.__set); return; }
     if (e.__feed && EA.feed) { EA.feed.activate(e); return; }
     if (e.__rows) { rowsAct(e.__rows); return; }
