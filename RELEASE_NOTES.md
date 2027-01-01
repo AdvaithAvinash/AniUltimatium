@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.38
+# Aniultimatium — Stable v1.39
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.38
+## What is new in v1.39
+- **Two looks now: Classic and Modern.** Classic is unchanged and stays the light look for older or low-end TVs. Modern is a new full look for normal devices; the old Modern, Cinematic and Zangetsu looks move to it automatically (Lite keeps its own side-rail look).
+- **Modern look:** a frosted-glass top bar with icons and labels, a big banner with info chips (genre, runtime, year, ★ rating), a glowing accent Play button, a centred page indicator, posters with the title and genre · year laid over the bottom, and a › after each row title. Motion: the top bar slides in, the banner slowly zooms, its text rises in one line after another, rows fade up, and the highlighted poster lifts. Turned off when the device asks for reduced motion.
+- **Fixed:** in the Zangetsu look, dark and red pieces of the banner showed above the posters; that look is gone, and in Modern the banner's text and buttons now fade out once you scroll down to the rows.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.38
 - **New look: Zangetsu** (Settings → Look, or when a profile is first opened). Like Zangetsu's TV home: the backdrop of the title you highlight fills the screen, its title, details and synopsis sit at the top left, and the rows scroll in the lower half with the highlighted row kept at the top. Side icon rail, near-black surfaces, coral accent.
 - **Each profile has its own look, colour and poster size.** The first time a profile is opened it asks **Choose your look** and **Pick a colour**; "Who's watching?" shows each profile's look under its name (for example "Zangetsu · Coral"). Existing profiles that never chose a look are asked once; the others keep theirs.
 - **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
