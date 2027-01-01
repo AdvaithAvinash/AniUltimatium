@@ -1,9 +1,16 @@
-# Aniultimatium — Stable v1.46
+# Aniultimatium — Stable v1.47
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.46
+## What is new in v1.47
+- **New Search** (Modern looks): one big search bar for films, shows and anime (with a microphone where the browser supports voice input), a "Try …" suggestion, **Top Searches** in two columns and **Browse Categories** as coloured tiles with posters. Typing searches anime, movies and TV shows at once, with a section for each.
+- **New My List** (Modern looks): a big heading, your saved titles under **Saved**, and when the list is empty a short note with **Open the Library**.
+- **Link AniList, Simkl and Trakt** from My List: each card shows a code to confirm on your phone, then **Import** adds your AniList planning list, Simkl plan-to-watch list or Trakt watchlist to My List (titles already there are skipped). Simkl and Trakt need the server owner's API app (see the README); until then the card says so.
+- **Fixed:** in the Modern top bar a focused tab that is also the active one showed as a blank white pill.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check. The Simkl and Trakt sign-in was checked against simulated answers, not real accounts.
+
+## What was new in v1.46
 - **Anime4K:** in the player press **Up → Quality → 2160p (Anime4K)**. The picture is upscaled x2 on the TV's graphics chip with Anime4K (bloc97, MIT): sharper lines on anime. It is remembered for the next episodes. A 1080p stream becomes 2160p, a 720p one 1440p. Not available with Samsung's AVPlay engine (its picture is drawn behind the page). If your device cannot keep up (fewer than about 15 pictures a second) it turns itself off and says so.
 - **Perseus for movies and TV shows:** a new Server with cinextma's players (VidLink, VidKing, VidSrc and 10 more). Like Eclipse, the TV apps open it on the TV player page, where **CH +/−** switches between the players.
 - **Smoother:** moving with the remote now glides rows and pages into place (also on older TVs), a new screen's headings and first posters rise in one after another, the banner picture slowly zooms and its title slides in on every change, and in the Modern top bar a highlight slides to the tab you pick. Fast mode and the system's "reduce motion" turn all of this off.

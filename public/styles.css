@@ -1723,3 +1723,76 @@ body.ui-cine .tg-main .tab.active.focused{background:#fff}
 body.lite .tg-ind{-webkit-transition:none;transition:none}
 @media (prefers-reduced-motion:reduce){.tg-ind{-webkit-transition:none;transition:none}}
 
+
+/* ===== Search and My List, Modern looks (v1.47). Layout after cno's search and list pages; our own CSS ===== */
+#viewSearch[data-sx] .pagehead{display:block;padding:7rem 4rem 0}
+#viewSearch[data-sx] #typeChips,#viewSearch[data-sx] #chips{display:none}
+#sxBar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:64rem;max-width:100%;height:4.4rem;margin:0 auto;padding:0 1.2rem 0 1.5rem;box-sizing:border-box;border-radius:999px;background:#151518;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.07);-webkit-transition:box-shadow .2s,background .2s;transition:box-shadow .2s,background .2s}
+#sxBar .sxico svg.ic{width:1.55rem;height:1.55rem;fill:#d4d4d8;margin:0}
+#viewSearch[data-sx] #searchInput{-webkit-flex:1;flex:1;min-width:0;height:100%;margin:0 .8rem;padding:0;border:0;outline:0;background:transparent;box-shadow:none;color:#f5f5f5;font-size:1.45rem;font-weight:500}
+#viewSearch[data-sx] #searchInput::-webkit-input-placeholder{color:#71717a}
+#viewSearch[data-sx] #searchInput::placeholder{color:#71717a}
+#viewSearch[data-sx] #searchInput.focused{box-shadow:none;background:transparent}
+#sxBar:focus-within{background:#1b1b1f;box-shadow:inset 0 0 0 .1rem rgba(255,255,255,.28)}
+#viewSearch[data-sx] #searchInput.focused+.sxmic,#sxBar.has-focus{box-shadow:inset 0 0 0 .1rem rgba(255,255,255,.28)}
+.sxmic{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;width:2.8rem;height:2.8rem;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.sxmic svg.ic{width:1.45rem;height:1.45rem;fill:#a1a1aa;margin:0}
+.sxmic.focused,.sxmic:hover,.sxmic.on{background:#fff}.sxmic.focused svg.ic,.sxmic:hover svg.ic,.sxmic.on svg.ic{fill:#111}
+.sxtry{margin:2.4rem 0 0;text-align:center;font-size:1.1rem;color:#71717a}
+.sxtryb{margin-left:.35rem;padding:.2rem .5rem;border:0;border-radius:.5rem;background:transparent;color:#f5f5f5;font-size:1.1rem;font-weight:700;cursor:pointer}
+.sxtryb.focused,.sxtryb:hover{background:#fff;color:#111}
+.sxsec{padding:0 4rem}
+.sxsec h3{margin:2.6rem 0 1.1rem;font-size:1.75rem;font-weight:700;letter-spacing:-.01em;color:#f5f5f5}
+.sxtop{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:space-between;justify-content:space-between}
+.sxq{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:49%;margin:0 0 .35rem;padding:.95rem 1.2rem;box-sizing:border-box;border:0;border-radius:.85rem;background:transparent;color:#f5f5f5;text-align:left;cursor:pointer;-webkit-transition:background .18s;transition:background .18s}
+.sxq svg.ic{-webkit-flex:none;flex:none;width:1.25rem;height:1.25rem;margin:0 1.2rem 0 0;fill:#8b8b93}
+.sxq b{-webkit-flex:1;flex:1;min-width:0;font-size:1.2rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sxq i{-webkit-flex:none;flex:none;margin-left:1rem;font-style:normal;font-size:1rem;color:#71717a}
+.sxq.focused,.sxq:hover{background:rgba(255,255,255,.08)}
+.sxq.focused b{color:#fff}
+.sxcats{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-right:-1.2rem}
+.sxcat{position:relative;width:calc(20% - 1.2rem);height:11.2rem;margin:0 1.2rem 1.2rem 0;padding:0;border:0;border-radius:.9rem;overflow:hidden;cursor:pointer;text-align:left;-webkit-transition:-webkit-transform .25s,box-shadow .25s;transition:transform .25s,box-shadow .25s}
+.sxcat .sxcn{position:absolute;left:1.15rem;bottom:1rem;z-index:2;font-size:1.5rem;font-weight:700;color:#fff;text-shadow:0 .1rem .6rem rgba(0,0,0,.35)}
+.sxcat .sxp{position:absolute;top:1.3rem;width:6.2rem;height:9.3rem;object-fit:cover;border-radius:.55rem;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.45);opacity:0;-webkit-transition:opacity .4s;transition:opacity .4s}
+.sxcat .sxp.ld{opacity:.9}
+.sxcat .sxp0{right:4.2rem;-webkit-transform:rotate(-9deg);transform:rotate(-9deg)}
+.sxcat .sxp1{right:.9rem;top:.6rem;-webkit-transform:rotate(7deg);transform:rotate(7deg)}
+.sxcat:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,.28),rgba(0,0,0,0));pointer-events:none}
+.sxcat.focused,.sxcat:hover{-webkit-transform:scale(1.04);transform:scale(1.04);box-shadow:0 0 0 .18rem #fff,0 1rem 2.4rem rgba(0,0,0,.55)}
+#sxRes .cards{padding:0}
+#viewSearch[data-sx] #searchMsg{text-align:center;margin-top:2rem}
+/* My List */
+#viewList[data-sx] .pagehead{display:block;padding:7rem 4rem 0}
+#viewList[data-sx] .pagehead h2{margin:0;font-size:3.6rem;font-weight:800;letter-spacing:-.02em}
+#viewList[data-sx] .lksub{margin:.5rem 0 0;font-size:1.15rem;color:#8b8b93}
+#lkCards{display:-webkit-flex;display:flex;padding:2rem 4rem 0}
+.lkc{position:relative;-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;margin-right:1.2rem;padding:1.2rem 1.3rem;border-radius:1rem;background:#131316;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.07)}
+.lkc:last-child{margin-right:0}
+.lkc .lkm{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;width:2.6rem;height:2.6rem;margin-right:.9rem;border-radius:.7rem;font-size:1.25rem;font-weight:800;color:#fff;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.14)}
+.lkc b{font-size:1.25rem;font-weight:700}
+.lkc i{display:block;width:100%;margin:.6rem 0 .9rem;font-style:normal;font-size:.95rem;color:#8b8b93}
+.lkc .btn{margin:0 .5rem 0 0;padding:.55rem 1.1rem;font-size:.95rem;border-radius:2rem}
+.lkc .lkx{background:transparent;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.18)}
+.lksaved{margin:2.4rem 4rem .6rem;font-size:1.75rem;font-weight:700}
+#viewList[data-sx] #listChips{padding:0 4rem}
+#listEmpty{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;margin:5rem auto 0;text-align:center}
+#listEmpty.hidden{display:none}
+#listEmpty svg.ic{width:3.4rem;height:3.4rem;fill:#d4d4d8;margin:0}
+#listEmpty h4{margin:1.6rem 0 .6rem;font-size:1.75rem;font-weight:700}
+#listEmpty p{margin:0 0 1.8rem;max-width:30rem;font-size:1.15rem;line-height:1.5;color:#8b8b93}
+#listEmpty .btn{padding:.9rem 1.5rem;border-radius:2rem;background:#161619;font-size:1.1rem}
+#listEmpty .btn svg.ic{width:1.3rem;height:1.3rem;margin:0 .6rem 0 0}
+#listEmpty .btn.focused,#listEmpty .btn:hover{background:#fff;color:#111}#listEmpty .btn.focused svg.ic,#listEmpty .btn:hover svg.ic{fill:#111}
+#lkBox{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:rgba(0,0,0,.78)}
+#lkBox.hidden{display:none}
+.lkin{width:30rem;max-width:90%;padding:2rem 2.2rem;border-radius:1.2rem;background:#151518;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.1),0 2rem 4rem rgba(0,0,0,.6);text-align:center}
+.lkin h3{margin:0 0 1rem;font-size:1.6rem}
+.lkin p{margin:.4rem 0;color:#a1a1aa}
+.lkin .lku{display:block;font-size:1.3rem;color:#fff}
+.lkin .lkcode{display:block;margin:.4rem 0 1rem;font-size:2.6rem;letter-spacing:.2em;color:#fff}
+.lkin #lkQr{display:inline-block;margin:.4rem 0 .8rem;background:#fff;padding:.5rem;border-radius:.5rem}
+.lkin #lkQr:empty{display:none}
+/* a focused tab is always dark on its white pill, also when it is the active tab (the tools pill showed white on white) */
+body.ui-cine .tab.active.focused{color:#0b0b0b}
+body.ui-cine .tab.active.focused svg.ic{fill:#0b0b0b}
+#viewList[data-sx] #listGrid{padding-left:4rem;padding-right:4rem}

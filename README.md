@@ -283,6 +283,14 @@ Every push to `main` runs the tests and the old-TV compatibility check, then dep
 It needs one repository secret: on GitHub open **Settings → Secrets and variables → Actions → New repository secret**, name it `CLOUDFLARE_API_TOKEN`, and paste a Cloudflare API token made from the **Edit Cloudflare Workers** template (Cloudflare dashboard → Manage account → Account API tokens → Create Token), limited to your account. `CLOUDFLARE_ACCOUNT_ID` is optional.
 The KV store is named by id in `wrangler.jsonc`, so every deploy keeps the same one.
 
+## Simkl and Trakt (My List)
+In the Modern looks, **My List** has three cards: **AniList**, **Simkl** and **Trakt**. Each links with a code on the TV that you confirm on your phone, then **Import** adds that service's list (AniList *Planning*, Simkl *Plan to watch*, Trakt *Watchlist*) to My List. Tokens stay on the device; the server only relays and keeps nothing.
+Simkl and Trakt only work with the server owner's own API app (both services require one):
+- **Trakt:** create an app at https://trakt.tv/oauth/applications (redirect URI `urn:ietf:wg:oauth:2.0:oob`), then add `TRAKT_CLIENT_ID` and `TRAKT_CLIENT_SECRET`.
+- **Simkl:** create an app at https://simkl.com/settings/developer, then add `SIMKL_CLIENT_ID`.
+
+On Cloudflare add them as Worker secrets (`npx wrangler secret put TRAKT_CLIENT_ID` …, or Workers & Pages → aniultimatium → Settings → Variables and Secrets). Until they are set, the cards say the service is not set up on this server.
+
 ## Stream sources
 Anime streams come from six sources with codenames (like the movie servers), tried in this order and then re-ranked by SourceIQ from
 real playback on your TV. The code is in `lib/anisrc.js`.
