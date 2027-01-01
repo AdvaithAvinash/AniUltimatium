@@ -20,7 +20,7 @@ test('Cinematic hero: one meta line ("Movie • Horror • 1h 35m • 2026 • I
   const main = read('public/main.js'), html = read('public/index.html');
   assert.match(main, /movie \? \(isTv\(a\) \? 'TV Show' : 'Movie'\) : 'Anime'/);
   assert.match(main, /'<span class="score">★ ' \+ esc\(a\.score\) \+ \(movie \? '\/10' : ''\)/);
-  assert.match(main, /UI_ALT \? 'See More' : \(UI_CINE \|\| ED_LITE\) \? 'View Details' : 'More Info'/);
+  assert.match(main, /UI_ALT \? 'See More' : UI_CINE \? 'More info' : ED_LITE \? 'View Details' : 'More Info'/);        // Modern: a "More info" pill (v1.45); Lite keeps View Details
   assert.match(main, /if \(dir === 'left' && cur === \$\('heroPlay'\)\) \{ stepHero\(-1\); return; \}/);
   assert.match(main, /if \(dir === 'right' && cur === \(\$\('heroAdd'\) && \$\('heroAdd'\)\.offsetParent \? \$\('heroAdd'\) : \$\('heroInfo'\)\)\) \{ stepHero\(1\); return; \}/);
   assert.match(html, /id="heroArrows"><button class="harr" data-hd="-1"[^>]*>&#8249;<\/button><button class="harr" data-hd="1"/);

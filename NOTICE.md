@@ -11,6 +11,8 @@ Aniultimatium's own code is MIT licensed (see `LICENSE`). It includes or depends
 | Anime source methods in `lib/anisrc.js`, re-implemented (no code copied) after: [ReAnime.to-API](https://github.com/walterwhite-69/ReAnime.to-API) (walterwhite-69; FlixCloud playlist/segment decoding steps), [node-anime-scraper](https://github.com/roflmuffin/node-anime-scraper) (roflmuffin, ISC; Gogoanime search → episode → player steps), [Streambert](https://github.com/truelockmc/streambert) (truelockmc, GPL-3.0; HiAnime ZokoAnime steps), [monkey-dl](https://github.com/Oshan96/monkey-dl) (Oshan Mendis, MIT; AnimePahe + kwik steps), [Zangetsu](https://github.com/Spyou/Zangetsu) (Krishna Vishwakarma, GPL-3.0; AllAnime provider and embed extractor steps). Addresses, parameter names and keys are facts about those sites; the code is this project's own | `lib/anisrc.js` | MIT (this project); the projects named keep their own licences |
 | [Anivexa API](https://github.com/walterwhite-69/Anivexa-API) (`all-api` npm dependency, used by the full app's anime sources only, not by AniUltimatium Lite) | `package.json` | Its own terms; not part of this repository |
 
+The Modern look's v1.45 layout (split top bar, banner buttons, "Airing this week" with day chips) takes design ideas from the ShuttleTV website; no code, styles or images of it are included. Eclipse for movies and TV uses the public player addresses listed by [Streambert](https://github.com/truelockmc/streambert) (GPL-3.0); no Streambert code is included.
+
 The names and artwork of third-party streaming services, anime and films shown inside the app belong to their owners. Aniultimatium hosts no media and is not affiliated with any of them.
 
 ## WebTorrent

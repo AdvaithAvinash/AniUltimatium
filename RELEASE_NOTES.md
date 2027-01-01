@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.44
+# Aniultimatium — Stable v1.45
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.44
+## What is new in v1.45
+- **Eclipse for movies and TV shows:** a new Server that uses Streambert's players (VidSrc first, then Vidnest, Vidfast, Vidrift and Vidlove). On the Samsung and Android TV apps it opens the TV player page, the same one Live Sports uses: players that refuse to load inside the app work there, the remote drives a pointer, and **CH +/−** (or Red/Green) switches between Streambert's players. In a web browser it plays in the normal frame.
+- **Modern look, streaming-site layout** (ideas from ShuttleTV; our own code): the top bar is now the name on the left, the main tabs in a centred pill and the tools with your profile in a second pill on the right; the banner has a white **Play** pill, a **More info** pill and the round (+), with thin dashes for the titles.
+- **Airing this week** (anime, Modern and Modern Alternate): the coming 7 days of episodes with day chips (All, Today, Tomorrow, weekdays) and wide episode cards showing the day and time, **Premiere** on a first episode and **Finale** on the last.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.44
 - **New anime sources, with codenames like the movie servers** (fixes issue #39: all four old sources had stopped working). In the player menu each shows its codename with the site in brackets:
   - **Polaris** (Ani.pm), tried first: 1080p, subtitles in about 10 languages, sub and English dub. Works on the Node server (laptop / home server); Ani.pm refuses Cloudflare Workers, so on the hosted server it is tried second.
   - **Aurora** (Gogoanime mirrors → AniHoshi player): plain MP4 files, sub and dub, English subtitles, intro/outro skip times. Fastest (one request), works on the hosted server too.

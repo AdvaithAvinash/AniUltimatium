@@ -1582,3 +1582,54 @@ body.ui-cine #heroInfo.btn.focused svg.ic,body.ui-cine #heroAdd.btn.focused svg.
 body.ui-cine #heroAdd .hadd-on{font-size:1.3rem;font-weight:800;color:inherit}
 body.ui-cine #heroAdd.btn.focused .hadd-on{color:#18181b}
 body.ui-cine #heroInfo.btn{margin-left:.9rem}
+
+/* ===== Modern, streaming-site layout (v1.45). Layout ideas from ShuttleTV (shuttletv.pk); this is our own CSS, none of theirs is copied ===== */
+/* top bar in three parts: the name left, the main tabs in a centred glass pill, tools + profile in a glass pill on the right */
+body.ui-cine #nav{left:0;right:0;width:auto;max-width:none;height:3.7rem;padding:0 2.6rem;-webkit-transform:none;transform:none;-webkit-justify-content:space-between;justify-content:space-between;background:transparent!important;border:0;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;-webkit-animation:none;animation:none;pointer-events:none}
+body.ui-cine #nav.solid{background:linear-gradient(180deg,rgba(0,0,0,.82) 0,rgba(0,0,0,.45) 60%,rgba(0,0,0,0) 100%)!important}
+body.ui-cine #nav>*{pointer-events:auto}
+body.ui-cine .brand{display:-webkit-flex;display:flex;font-size:1.35rem;letter-spacing:.01em}
+body.ui-cine .brand .logo{width:2.2rem;height:2.2rem;margin-right:.6rem;box-shadow:none}
+body.ui-cine .brand .bt{display:inline;text-shadow:0 .1rem .8rem rgba(0,0,0,.6)}
+body.ui-cine .brand b{color:var(--accent)}
+body.ui-cine #tabs{position:static;-webkit-flex:1 1 auto;flex:1 1 auto;display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;overflow:visible}
+body.ui-cine .tg{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.3rem;border-radius:999px;background:rgba(20,20,26,.62);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.12),0 .8rem 2.4rem rgba(0,0,0,.45);-webkit-animation:tgIn .6s var(--ease) both;animation:tgIn .6s var(--ease) both}
+@-webkit-keyframes tgIn{from{opacity:0}to{opacity:1}}@keyframes tgIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){body.ui-cine .tg{-webkit-animation:none;animation:none}}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.ui-cine .tg{background:rgba(24,24,30,.42);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}}
+body.ui-cine .tg-main{margin:0 auto}
+body.ui-cine .tg-tools{-webkit-flex:none;flex:none}
+body.ui-cine .tg>*+*{margin-left:.15rem}
+body.ui-cine .tg-main .tab{padding:.55rem 1.15rem;font-size:1rem}
+body.ui-cine .tg-main .tab.active{background:rgba(255,255,255,.16);color:#fff}
+body.ui-cine .tg-tools .tab{padding:.55rem .62rem}
+body.ui-cine .tg-tools .tab[data-tab="dream"]{margin-left:0}
+body.ui-cine .tg-tools .tab[data-tab="dream"]:before{display:none}
+body.ui-cine .tg-tools #navProf{width:2.45rem;height:2.45rem;margin:0 0 0 .3rem}
+/* banner: white Play pill, "More info" pill with its label, round (+); thin dashes for the titles, bottom left */
+body.ui-cine #heroPlay.btn{background:#fff;color:#0b0b0b;box-shadow:0 .6rem 1.8rem rgba(0,0,0,.35)}
+body.ui-cine #heroPlay.btn svg.ic{fill:#0b0b0b}
+body.ui-cine #heroPlay.btn.focused{background:#fff;color:#0b0b0b;-webkit-transform:scale(1.06);transform:scale(1.06);box-shadow:0 0 0 .2rem var(--accent),0 .9rem 2.4rem rgba(0,0,0,.55)}
+body.ui-cine #heroInfo.btn{width:auto;height:3.3rem;padding:0 1.35rem 0 1.05rem;font-size:1.02rem;font-weight:700;border-radius:2rem;color:#f5f5f5;background:rgba(39,39,42,.62)}
+body.ui-cine #heroInfo.btn svg.ic{width:1.3rem;height:1.3rem;margin:0 .5rem 0 0}
+body.ui-cine #heroInfo.btn.focused{background:#f5f5f5;color:#18181b;-webkit-transform:scale(1.06);transform:scale(1.06)}
+body.ui-cine #heroDots{display:-webkit-flex;display:flex;left:4rem;right:auto;bottom:2.4rem;-webkit-transform:none;transform:none}
+body.ui-cine #heroDots i{width:2.3rem;height:.2rem;margin-right:.45rem;border-radius:.2rem;background:rgba(255,255,255,.26)}
+body.ui-cine #heroDots i.on{width:2.3rem;background:#fff}
+body.ui-cine #heroBody{bottom:5rem}
+/* Airing this week: day chips and wide episode cards */
+.row.airing .achips{display:-webkit-flex;display:flex;-webkit-flex-wrap:nowrap;flex-wrap:nowrap;overflow:hidden;padding:0 4rem;margin:.3rem 0 .2rem}
+body .row.airing .achip.btn{-webkit-flex:none;flex:none;margin:0 .5rem 0 0;padding:.32rem .95rem;font-size:.84rem;font-weight:600;border-radius:2rem;color:#d4d4d8;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.14)}
+body .row.airing .achip.btn.on{color:#fff;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.3)}
+body .row.airing .achip.btn.focused{color:#0b0b0b;background:#fff;box-shadow:0 .4rem 1.2rem rgba(0,0,0,.45)}
+.row.airing .card.acard{width:25rem}
+.row.airing .acard .poster{height:14.06rem;aspect-ratio:auto;border-radius:.9rem;box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.08)}
+.acard .ab{position:absolute;top:.7rem;z-index:3;padding:.18rem .6rem;font-size:.76rem;font-weight:700;border-radius:2rem;white-space:nowrap}
+.acard .ab-day{left:.7rem;color:#fff;background:rgba(10,10,14,.74)}
+.acard .ab-day.aired{color:#d4d4d8}
+.acard .ab-tag{right:.7rem;color:#fff;background:var(--accent)}
+.acard .atx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:2.6rem 3.6rem .85rem 1rem;background:linear-gradient(0deg,rgba(6,6,9,.92) 0,rgba(6,6,9,.6) 55%,rgba(6,6,9,0) 100%);pointer-events:none}
+.acard .atx b{display:block;font-size:1.08rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acard .atx i{display:block;margin-top:.15rem;font-style:normal;font-size:.82rem;font-weight:500;color:#c9c9d3}
+.acard .cadd{right:.75rem;bottom:.8rem}
+.aempty{padding:3rem 1rem;color:#8b8b96;font-size:1rem}
