@@ -151,3 +151,9 @@ test('v1.42: refined Modern looks (true black, glass rim, white focus ring, smoo
   const c = read('public/styles.css');
   assert.ok(c.includes('v1.42 refined Modern looks') && c.includes('body.ui-cine,body.ui-alt{--bg:#000;') && c.includes('.row.top10 .rank{-webkit-text-stroke:.14rem rgba(255,255,255,.4)}'));
 });
+
+test('v1.43: cno-style Modern banner — full-width picture, chips, round (i) and (+) buttons, logo animation', () => {
+  const m = read('public/main.js'), c = read('public/styles.css'), h = read('public/index.html');
+  assert.ok(h.includes('<button id="heroAdd" class="btn focusable"') && m.includes("if (e.id === 'heroAdd')") && m.includes("'<span class=\"chip-y\">' + ic('cal')"));
+  assert.ok(c.includes('body.ui-cine #heroBg{left:0;') && c.includes('@keyframes neoLogo') && c.includes('#heroAdd{display:none}'));
+});
