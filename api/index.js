@@ -8,7 +8,7 @@
 //   ?action=debug&title=...&ep=1                -> per-provider status/timing (use this to diagnose 502s)
 //
 // Metadata: AniList GraphQL (English titles).
-// Streams: AnimeX, AniKoto, AnimeYubi, AniWaves — tried one at a time in that order (see SOURCES below).
+// Streams: Polaris, Aurora, Andromeda, Eclipse, Solaris, Meteor (codenames; lib/anisrc.js says which site each one reads).
 
 // Scraper libraries sometimes reject after the race is already won; never let that crash the function.
 try {
@@ -246,7 +246,7 @@ async function avGet0(pathname) {
   return res.json();
 }
 const AV_ORDER = ['anizone', 'anikoto', 'animegg', 'kaa', 'animenosub', 'aniwaves', 'senshi'];
-const AV_ALL = [...AV_ORDER, 'anipm', 'animedunya', 'animeonsen', 'mkissa'];
+const AV_ALL = [...AV_ORDER, 'anipm', 'reanime', 'animedunya', 'animeonsen', 'mkissa'];
 // Keep several subtitle tracks (English variants first, then Japanese and a few other languages) so the player can offer a language choice.
 const LANG_CODES = { english: 'en', japanese: 'ja', spanish: 'es', portuguese: 'pt', french: 'fr', german: 'de', arabic: 'ar', italian: 'it', indonesian: 'id', russian: 'ru' };
 function avSubtitles(list) {
@@ -288,150 +288,53 @@ function avPick(d) {
 }
 // Make sure a stream really plays from THIS host (some CDNs answer 404/HTML to cloud IPs) before we hand it out.
 // lib/verify.js reads the playlist, a variant and the first segment (Node server); on Workers it checks the playlist only, to save subrequests.
-async function probeStream(r) {
-  return verify.verifyStream(r, { fetch: (...a) => fetch(...a), ua: UA, timeout: 5000, deep: !globalThis.__AV_WORKER });
+async function probeStream(r, o) {
+  return verify.verifyStream(r, { fetch: (o && o.fetch) || ((...a) => fetch(...a)), ua: UA, timeout: 5000, deep: !globalThis.__AV_WORKER });
 }
-async function viaAnivexa(anilistId, ep, only, audio) {
-  if (!anilistId) throw new Error('no anilist id');
-  const aud = audio === 'dub' ? 'dub' : 'sub';
-  const order = (only && AV_ALL.includes(only) ? [only] : AV_ORDER).filter(p => aud === 'sub' || p !== 'anizone');   // AniZone has no separate dub (its HLS carries an English audio track)
-  const T = 14000;
-  if (globalThis.__AV_WORKER && !(only && AV_ALL.includes(only))) {
-    // Cloudflare Workers allow only a handful of outgoing requests per call: try the reliable providers one at a time
-    const seq = ['animegg', 'aniwaves', 'kaa', 'anikoto', 'senshi', 'animenosub', 'anizone'].filter(p => order.includes(p));
-    const errs = [];
-    for (const p of seq) {
-      try {
-        const r = await withTimeout(avGet(`/watch/${p}/${anilistId}/${aud}/${p}-${ep}`).then(d => probeStream({ ...avPick(d), via: p })), T, p);
-        return { ...r, matched: p + (r.quality ? ' ' + r.quality : '') };
-      } catch (e) { errs.push(p + ': ' + clean(e.message, 50)); }
-    }
-    throw new Error(errs.join('; '));
-  }
-  const runs = order.map(p => withTimeout(avGet(`/watch/${p}/${anilistId}/${aud}/${p}-${ep}`).then(d => probeStream({ ...avPick(d), via: p })), T + 6000, p));
-  runs.forEach(r => r.catch(() => {}));
-  const errs = [];
-  for (let i = 0; i < runs.length; i++) {            // priority order; all already running in parallel
-    try { const r = await runs[i]; return { ...r, matched: order[i] + (r.quality ? ' ' + r.quality : '') }; }
-    catch (e) { errs.push(order[i] + ': ' + clean(e.message, 50)); }
-  }
-  throw new Error(errs.join('; '));
+// MyAnimeList id of a show: sent by the app, else the AniList record the app sent (?am=), else one AniList lookup (cached)
+async function malOf(q) {
+  if (/^\d+$/.test(String(q.mal || ''))) return q.mal;
+  try { const am = q.am ? JSON.parse(q.am) : null; const m = am && (am.idMal || am.mal); if (m) return String(m); } catch (e) { /* not JSON */ }
+  if (!q.id) return null;
+  const d = await anilist('query($id:Int){Media(id:$id){idMal}}', { id: parseInt(q.id, 10) });
+  return d && d.Media && d.Media.idMal ? String(d.Media.idMal) : null;
 }
-
-// 0d) animex.one — player backend keyed by AniList id (plyr.animex.one/e/{id}/{ep}/__data.json -> pp.animex.one sources).
-//     Providers that work through a relay: yuki (megaplay files), zuna, loli. Streams need the Referer the API returns.
-const AX_PLYR = 'https://plyr.animex.one', AX_API = 'https://pp.animex.one';
-function devalue(arr, i, depth = 0) {                       // SvelteKit flat JSON: numbers index into the same array
-  if (typeof i !== 'number' || i < 0 || depth > 40) return undefined;
-  const v = arr[i];
-  if (Array.isArray(v)) return v.map(j => devalue(arr, j, depth + 1));
-  if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = devalue(arr, v[k], depth + 1); return o; }
-  return v;
-}
-const AX_HDR = { 'User-Agent': UA, Referer: AX_PLYR + '/', Origin: AX_PLYR, Accept: 'application/json' };
-// show lookup (internal id + which hosts carry sub/dub): stable for a show, so it is cached and shared between episodes and callers
-const axMeta = (anilistId, ep) => turbo.cached('ax:meta:' + anilistId, 30 * 60 * 1000, async () => {
-  const meta = await fetchJson(`${AX_PLYR}/e/${encodeURIComponent(anilistId)}/${ep}/__data.json`, { headers: AX_HDR }, 8000);
-  const node = (meta.nodes || []).find(n => n && Array.isArray(n.data) && n.data[0] && typeof n.data[0] === 'object' && 'servers' in n.data[0]);     // cheap check (no JSON.stringify of the whole page data)
-  const root = node ? devalue(node.data, 0) : null;
-  if (!root || !root.id || !root.servers) throw turbo.absent('not found');
-  const ids = l => (l || []).map(x => x && x.id).filter(Boolean);
-  return { id: root.id, sub: ids(root.servers.subProviders), dub: ids(root.servers.dubProviders), at: Date.now() };
-}, { negTtl: e => (e && e.absent ? 90 * 1000 : 0) });
-async function viaAnimex(anilistId, ep, audio) {
-  if (!anilistId) throw new Error('no anilist id');
-  const type = audio === 'dub' ? 'dub' : 'sub';
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const root = await axMeta(anilistId, ep);
-    const order = ['yuki', 'zuna', 'loli'].filter(x => (type === 'dub' ? root.dub : root.sub).includes(x));
-    if (!order.length) throw turbo.absent('no ' + type);
-    const errs = [];
-    for (const pv of order.slice(0, 2)) {
-      try {
-        const d = await fetchJson(`${AX_API}/rest/api/sources?id=${encodeURIComponent(root.id)}&epNum=${ep}&type=${type}&providerId=${pv}`, { headers: AX_HDR }, 8000);
-        const src = (d.sources || []).find(x => x && x.url);
-        if (!src) throw turbo.absent('no sources');
-        const h = d.headers || {}, ref = h.Referer || h.referer || '';
-        const subtitles = (d.tracks || []).filter(t => t && t.url && /captions|subtitles/i.test(t.kind || 'captions') && /\.(vtt|srt|ass)(\?|$)/i.test(t.url)).map(t => {
-          const l = String(t.lang || t.label || '').toLowerCase(); let lang = l.length === 2 ? l : '';
-          for (const k of Object.keys(LANG_CODES)) if (l.includes(k)) { lang = LANG_CODES[k]; break; }
-          return { lang: lang || 'en', label: t.label || t.lang || 'English', url: t.url, default: !!t.default };
-        });
-        const ch = d.chapters || [], iv = n => { const c = ch.find(x => x && new RegExp(n, 'i').test(x.title || '')); return c && c.end > c.start ? { start: +c.start, end: +c.end } : null; };
-        const mp4 = /mp4/i.test(src.type || '') || /\.mp4(\?|$)/i.test(src.url);
-        return { url: src.url, headers: ref ? { Referer: ref } : {}, subtitles, mp4, quality: mp4 ? (src.quality || '') : 'adaptive', matched: 'animex ' + pv,
-                 skip: (iv('intro') || iv('outro')) ? { op: iv('intro'), ed: iv('outro') } : null, forceProxy: true };
-      } catch (e) { if (turbo.isAbort(e)) throw e; errs.push(pv + ': ' + clean(e.message, 40)); }
-    }
-    if (attempt === 0 && Date.now() - root.at > 3000) { turbo.drop('ax:meta:' + anilistId); continue; }   // the cached host list may be stale: look the show up again once
-    throw new Error(errs.join('; '));
-  }
-}
-
-// 0e) AnimeYubi — plain JSON API (search by title -> episode -> videos[]). We use its ZokoAnime host:
-//     plain HLS up to 1080p, sub + dub, English VTT. Needs Referer/Origin zokoanime.video, so it goes through our relay.
-const AY = 'https://animeyubi.com/api/v4/hianime';
-const AY_HDR = { headers: { Referer: 'https://animeyubi.com/', Accept: 'application/json' } };
-const ayList = t => turbo.cached('ay:s:' + norm(t), 6 * 3600 * 1000, async () => {
-  const list = ((await fetchJson(`${AY}/?q=${encodeURIComponent(t)}`, AY_HDR, 8000)).list) || [];
-  return list.filter(x => x && x.slug).slice(0, 25).map(x => ({ anime: x.anime, slug: x.slug }));
-});
-async function viaAnimeYubi(titles, ep, audio) {
-  const ts = [...new Set(titles)].slice(0, 3);
-  const lists = [ayList(ts[0]), ts[1] ? ayList(ts[1]) : null];          // the first two spellings are searched at the same time
-  lists.forEach(l => l && l.catch(() => {}));
-  let hit = null, lastErr = null;
-  for (let i = 0; i < ts.length && !hit; i++) {
-    try {
-      const list = await (lists[i] || (lists[i] = ayList(ts[i])));
-      hit = bestMatch(list.filter(x => !/\(dub\)/i.test(x.anime || '')), titles, x => x.anime, 80);
-    } catch (e) { if (turbo.isAbort(e)) throw e; lastErr = e; }
-  }
-  if (!hit) { if (lastErr) throw lastErr; throw turbo.absent('no match'); }
-  const d = await turbo.cached(`ay:e:${hit.slug}:${ep}`, 3 * 60 * 1000, async () => {      // short: keeps media links fresh
-    const r = await fetchJson(`${AY}/episode/?anime=${encodeURIComponent(hit.slug)}&episode=${ep}`, AY_HDR, 10000);
-    return { videos: (r.videos || []).filter(x => x && /zoko/i.test(x.title || '')) };
-  });
-  const want = audio === 'dub' ? 'DUB' : 'SUB';
-  const v = (d.videos || []).find(x => x && x.is_public !== false && /zoko/i.test(x.title || '') && String(x.audio || '').toUpperCase() === want && /url=/.test(x.url || ''));
-  if (!v) throw new Error('no ' + want.toLowerCase());
-  const raw = v.url.slice(v.url.indexOf('url=') + 4).split('&headers=')[0];
-  let h = {}; try { h = JSON.parse(decodeURIComponent((v.url.split('&headers=')[1] || '').split('&')[0] || '{}')); } catch (e) { /* ignore */ }
-  const ref = h.referer || h.Referer || 'https://zokoanime.video/';
-  if (!/^https:\/\//.test(raw)) throw new Error('bad url');
-  const subtitles = (v.subtitles || []).filter(x => x && x.src).map(x => {
-    const l = String(x.name || 'English').toLowerCase(); let lang = 'en';
-    for (const k of Object.keys(LANG_CODES)) if (l.includes(k)) { lang = LANG_CODES[k]; break; }
-    return { lang, label: x.name || 'English', url: x.src };
-  });
-  return { url: raw, headers: { Referer: ref }, subtitles, mp4: false, quality: 'adaptive', matched: 'animeyubi ' + hit.anime, forceProxy: true };
-}
-
+const anisrc = require('../lib/anisrc');
+const SRC = anisrc.create({ avGet, bestMatch, probe: probeStream, cached: turbo.cached, isAbort: turbo.isAbort, malOf });
 function parseQuery(q) {
   const titles = [q.title, q.alt, ...String(q.syn || '').split('|')].map(x => (x || '').trim()).filter(Boolean);
   if (!titles.length) { const e = new Error('title required'); e.status = 400; throw e; }
   return { titles, ep: parseInt(q.ep, 10) || 1 };
 }
 
-// ---------- Anime sources ----------
-// Default order (from tests on a Samsung TV): AnimeX > AniKoto > AnimeYubi > AniWaves. The app may send its own order
-// (?order=a,b,c) learned from real playback outcomes on that TV (SourceIQ); unknown names are ignored, missing ones are appended.
+// ---------- Anime sources (lib/anisrc.js) ----------
+// Each source has a codename: Polaris (Ani.pm), Andromeda (ReAnime), Aurora (Gogoanime / AniHoshi), Eclipse (HiAnime ZokoAnime, Streambert's method),
+// Solaris (AllAnime, Zangetsu's method), Meteor (AnimePahe + kwik, monkey-dl's method). Default order: Polaris first (1080p, subtitles in ~10 languages,
+// and it plays from cloud servers). The app may send its own order (?order=a,b,c) learned from real playback outcomes on that TV (SourceIQ);
+// unknown names are ignored, missing ones are appended.
 // TurboScrape: sources are raced with a hedge (the next source starts early when the current one is slow, losers are cancelled),
 // every source has its own timeout, lookups are cached and de-duplicated. `cost` ~ outgoing requests (keeps overlaps inside the
 // Workers free-plan budget of ~50 per call); when a call runs low the app continues with ?skip=<sources already tried>.
 const SOURCES = {
-  animex:    (q, titles, ep) => viaAnimex(q.id, ep, q.audio).then(probeStream),
-  anikoto:   (q, titles, ep) => viaAnivexa(q.id, ep, 'anikoto', q.audio),
-  animeyubi: (q, titles, ep) => viaAnimeYubi(titles, ep, q.audio).then(probeStream),
-  aniwaves:  (q, titles, ep) => viaAnivexa(q.id, ep, 'aniwaves', q.audio),
+  polaris:   (q, titles, ep) => SRC.polaris(q, titles, ep),
+  andromeda: (q, titles, ep) => SRC.andromeda(q, titles, ep),
+  aurora:    (q, titles, ep) => SRC.aurora(q, titles, ep),
+  eclipse:   (q, titles, ep) => SRC.eclipse(q, titles, ep),
+  solaris:   (q, titles, ep) => SRC.solaris(q, titles, ep),
+  meteor:    (q, titles, ep) => SRC.meteor(q, titles, ep),
 };
-const AUTO_ORDER = ['animex', 'anikoto', 'animeyubi', 'aniwaves'];
-const NEEDS_ID = new Set(['animex', 'anikoto', 'aniwaves']);
-const COST = { animex: 4, animeyubi: 4, anikoto: 70, aniwaves: 30 };           // starting estimates; the race learns the real numbers
-const MAX_MS = { animex: 9000, animeyubi: 10000, anikoto: 14000, aniwaves: 14000 };
+const AUTO_ORDER = ['polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
+const NEEDS_ID = new Set(['polaris', 'andromeda']);
+const COST = { polaris: 12, andromeda: 14, aurora: 3, eclipse: 5, solaris: 8, meteor: 7 };           // starting estimates; the race learns the real numbers
+const MAX_MS = { polaris: 13000, andromeda: 13000, aurora: 9000, eclipse: 10000, solaris: 13000, meteor: 12000 };
+// Ani.pm refuses Cloudflare Workers (HTTP 403, checked Jan 2027; on the Node server it plays): there Polaris goes behind Aurora
+// so it does not delay every lookup. SourceIQ still sees it and can move it up again if that changes.
+const WORKER_LATER = ['polaris'];
 function pickOrder(orderStr, skip, hasId) {
   const want = String(orderStr || '').split(',').map(x => x.trim()).filter(k => SOURCES[k]);
-  return [...new Set([...want, ...AUTO_ORDER])].filter(k => !skip.includes(k) && (hasId || !NEEDS_ID.has(k)));
+  let order = [...new Set([...want, ...AUTO_ORDER])].filter(k => !skip.includes(k) && (hasId || !NEEDS_ID.has(k)));
+  if (globalThis.__AV_WORKER && order[0] && WORKER_LATER.includes(order[0]) && order.length > 1) order = [order[1], order[0], ...order.slice(2)];
+  return order;
 }
 function noStream(dub, errs) {
   const err = new Error(dub ? 'No English dub was found for this episode.' : 'Not available yet — this title or episode has not been found on any source. Try another episode or title.');
@@ -478,18 +381,20 @@ async function sources(req, q, origin) {
 // Turn a provider result into the response the app plays (proxying where a browser/TV could not fetch directly)
 function finish(r, origin) {
   const ref = (r.headers && (r.headers.Referer || r.headers.referer)) || '';
-  const isHls = /m3u8/i.test(r.url);
+  const isHls = r.mp4 === false || /m3u8/i.test(r.url);                  // a source saying mp4:false is HLS even without .m3u8 in its address (Ani.pm)
   // Route through our proxy when the CDN demands a Referer / CORS (browsers can't set it); HLS always goes through it
   // AnimeGG mp4 links redirect to a CDN that needs no Referer: the TV fetches it directly (no relay = no buffering), relay is the fallback
-  const direct = r.cors || (!isHls && /^https:\/\/(www\.)?animegg\.org\/play\//.test(r.url));
-  const url = !direct && (ref || r.forceProxy || isHls) ? `${origin}/api?action=proxy&ref=${encodeURIComponent(ref)}&url=${encodeURIComponent(r.url)}` : r.url;
+  // Aurora's MP4s (AniHoshi) need no Referer either (r.cors)
+  const direct = !r.fx && (r.cors || (!isHls && /^https:\/\/(www\.)?animegg\.org\/play\//.test(r.url)));
+  const fx = r.fx ? '&fx=' + encodeURIComponent(r.fx) : '';                 // ReAnime/FlixCloud: the relay decodes its playlists and segments
+  const url = !direct && (ref || r.forceProxy || isHls || fx) ? `${origin}/api?action=proxy${fx}&ref=${encodeURIComponent(ref)}&url=${encodeURIComponent(r.url)}` : r.url;
   // Subtitle files are relayed too so the app can fetch them cross-origin (CORS *)
   const subtitles = (r.subtitles || []).map(t => ({ ...t, url: `${origin}/api?action=proxy&fmt=vtt${ref ? '&ref=' + encodeURIComponent(ref) : ''}&url=${encodeURIComponent(t.url)}` }));
   // Same stream relayed through this server (used by the app if the direct link fails in the viewer's browser)
-  const proxyUrl = `${origin}/api?action=proxy&ref=${encodeURIComponent(ref || r.referer || '')}&url=${encodeURIComponent(r.url)}`;
+  const proxyUrl = `${origin}/api?action=proxy${fx}&ref=${encodeURIComponent(ref || r.referer || '')}&url=${encodeURIComponent(r.url)}`;
   const qualities = (r.qualities || []).length > 1 ? r.qualities.map(x => ({ label: x.label, url: `${origin}/api?action=proxy&ref=${encodeURIComponent(ref)}&url=${encodeURIComponent(x.url)}` })) : undefined;
   // sources whose picture already has English subtitles burned in (so no overlay is added automatically)
-  const hardsub = !!r.hardsub || ['animeheaven', 'gogoanime'].includes(r.provider) || /^animegg/.test(r.matched || '');
+  const hardsub = !!r.hardsub;
   return { url, proxyUrl, type: isHls ? 'hls' : 'mp4', subtitles, provider: r.provider, matched: r.matched, qualities, hardsub, skip: r.skip || undefined };
 }
 
@@ -644,6 +549,7 @@ async function proxy(req, res, q, origin) {
   if (req.headers.range) headers.Range = req.headers.range;
   const r = await fetch(target, { headers });
   cors(res);
+  if (q.fx) return flixRelay(res, r, q, target, origin, ref);
   if (q.fmt === 'vtt') {
     res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -686,6 +592,25 @@ async function proxy(req, res, q, origin) {
   res.on('close', () => stream.destroy());
   stream.on('error', () => res.end());
   stream.pipe(res);
+}
+
+// ReAnime / FlixCloud relay: playlists arrive as base64(text XOR key) and some segments inside a PNG/WebP header; both are turned back into
+// plain HLS here (the player then sees an ordinary stream). Child playlists and segments keep the key (&fx=) so they are handled the same way.
+async function flixRelay(res, r, q, target, origin, ref) {
+  const buf = Buffer.from(await r.arrayBuffer());
+  res.setHeader('Cache-Control', 'no-store');
+  if (/\.m3u8$/i.test(new URL(target).pathname)) {
+    const text = anisrc.flixPlaylist(buf, q.fx);
+    if (!r.ok || text.indexOf('#EXTM3U') < 0) return send(res, r.ok ? 502 : r.status, { error: 'upstream playlist unavailable (' + r.status + ')' }, 'no-store');
+    const wrap = u => `${origin}/api?action=proxy&fx=${encodeURIComponent(q.fx)}&ref=${encodeURIComponent(ref)}&url=${encodeURIComponent(new URL(u, target).href)}`;
+    const out = text.split('\n').map(line => { const t = line.trim(); if (!t) return line; if (t.startsWith('#')) return line.replace(/URI="([^"]+)"/g, (_, u) => `URI="${wrap(u)}"`); return wrap(t); }).join('\n');
+    res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+    return res.status(200).send(out);
+  }
+  const seg = r.ok ? anisrc.flixSegment(buf) : null;
+  res.setHeader('Content-Type', seg ? 'video/mp2t' : (r.headers.get('content-type') || 'application/octet-stream'));
+  res.statusCode = r.status;
+  return res.end(seg || buf);
 }
 
 const bearer = req => String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');

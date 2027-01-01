@@ -234,7 +234,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
 
   // ======================= SourceIQ: ranks sources from real outcomes on this device (see iq.js) =======================
-  var SRC_KEYS = ['animex', 'anikoto', 'animeyubi', 'aniwaves'];
+  var SRC_KEYS = ['polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
   var iq = window.SourceIQ ? SourceIQ.create({ get: function () { return store.get('ea_iq', null); }, set: function (v) { store.set('ea_iq', v); } })
     : { order: function (k) { return k; }, recordTrace: function () {}, recordPlay: function () {}, status: function () { return { short: '' }; }, rank: function (k) { return k; } };
   function iqOrder() { return iq.order(SRC_KEYS).join(','); }
@@ -1560,7 +1560,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
       : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: addonsParam(), cinepro: cineproUrl(), p2p: p2pOn() ? 1 : 0, pick: th && state.thPick && state.thPick !== 'auto' ? state.thPick : '', list: th && !state.thPick ? 1 : '' },
         isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() }); })
-      : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
+      : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
       if (tk !== state.token) return;
       if (!movie && d.trace) iq.recordTrace(d.trace);                             // which sources answered / failed / timed out, as seen by the backend
@@ -2070,9 +2070,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function startSubLoop() { cancelAnimationFrame(state.subRaf); state.subRaf = requestAnimationFrame(renderSubs); }
 
-  // Anime sources in Auto order (AnimeX is the default; the rest are fallbacks, also pickable here)
-  var SOURCES = ['auto', 'animex', 'anikoto', 'animeyubi', 'aniwaves'];
-  var SRC_NAMES = { auto: 'Auto (AnimeX first)', animex: 'AnimeX', anikoto: 'AniKoto', animeyubi: 'AnimeYubi', aniwaves: 'AniWaves' };
+  // Anime sources in Auto order (Polaris is the default; the rest are fallbacks, also pickable here). Codenames, like the movie servers;
+  // SRC_REAL is the site each one reads (shown small next to the name). The server side is lib/anisrc.js.
+  var SOURCES = ['auto', 'polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
+  var SRC_NAMES = { auto: 'Auto (Polaris first)', polaris: 'Polaris', aurora: 'Aurora', andromeda: 'Andromeda', eclipse: 'Eclipse', solaris: 'Solaris', meteor: 'Meteor' };
+  var SRC_REAL = { polaris: 'Ani.pm', aurora: 'Gogoanime', andromeda: 'ReAnime', eclipse: 'HiAnime', solaris: 'AllAnime', meteor: 'AnimePahe' };
   // subtitle languages available now (English, Japanese, Malayalam, Hindi, Tamil, Telugu first), plus Off
   function subLangs() {
     var seen = {}, langs = [];
@@ -2471,8 +2473,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var names = movie ? (function () { var n = {}; srcOpts().forEach(function (o) { n[o[0]] = o[1]; }); return n; })() : SRC_NAMES;
     function srcLabel(k) {                                          // SourceIQ status: Recommended / Reliable / Untested / Temporarily unavailable
       if (movie) { var real = SERVERS.filter(function (o) { return o[0] === k; })[0]; return (names[k] || k) + (real ? '  (' + real[2].split(' ')[0] + ')' : ''); }
-      if (k === 'auto') return 'Auto · ' + (SRC_NAMES[iq.order(SRC_KEYS)[0]] || 'AnimeX') + ' first';
-      var st = iq.status(k, SRC_KEYS); return (SRC_NAMES[k] || k) + (st && st.short ? ' · ' + st.short : '');
+      if (k === 'auto') return 'Auto · ' + (SRC_NAMES[iq.order(SRC_KEYS)[0]] || 'Polaris') + ' first';
+      var st = iq.status(k, SRC_KEYS); return (SRC_NAMES[k] || k) + (SRC_REAL[k] ? '  (' + SRC_REAL[k] + ')' : '') + (st && st.short ? ' · ' + st.short : '');
     }
     var litePre = ED_LITE || state.thMode ? [{ key: 'sources', label: 'Sources', value: (state.liteList || []).length ? (state.liteList.length + ' found') : 'none yet', change: function () { openSources(); } }] : [];
     var srcRow = { key: 'source', label: movie ? 'Server' : 'Source', value: srcLabel(vias[vi]),
@@ -2612,7 +2614,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   video.addEventListener('volumechange', function () { store.set('ea_vol', { v: video.volume, m: video.muted }); });
   // Look up the next episode's stream while this one plays, so "next episode" starts instantly
   function sourceParams(a, ep) {
-    return { action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: '', order: iqOrder() };
+    return { action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: '', order: iqOrder() };
   }
   function abortSources() {                         // leaving a search / episode: stop work nobody is waiting for
     if (state.srcCtl) { try { state.srcCtl.abort(); } catch (e) {} state.srcCtl = null; }

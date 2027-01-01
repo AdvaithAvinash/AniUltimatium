@@ -15,9 +15,10 @@
   'use strict';
 
   var VERSION = 1;
-  var DEFAULT_ORDER = ['animex', 'anikoto', 'animeyubi', 'aniwaves'];
-  // Starting preference when nothing has been observed yet (user reports from Samsung TVs). Real outcomes outweigh it after a few samples.
-  var PRIOR = { animex: 0.2, anikoto: 0.12, animeyubi: 0.06, aniwaves: 0 };
+  var DEFAULT_ORDER = ['polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
+  // Starting preference when nothing has been observed yet (measured: Polaris = Ani.pm 1080p with many subtitle languages, Aurora = fast MP4).
+  // Real outcomes outweigh it after a few samples.
+  var PRIOR = { polaris: 0.2, aurora: 0.14, andromeda: 0.08, eclipse: 0.05, solaris: 0.02, meteor: 0 };
   var MAX_EVENTS = 16;                     // recent events kept per source
   var HALF_LIFE = 24 * 3600 * 1000;        // evidence loses half its weight per day
   var KEEP_MS = 7 * 24 * 3600 * 1000;      // events older than this are dropped
