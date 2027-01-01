@@ -1,9 +1,17 @@
-# Aniultimatium — Stable v1.43
+# Aniultimatium — Stable v1.44
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.43
+## What is new in v1.44
+- **New anime sources, with codenames like the movie servers** (fixes issue #39: all four old sources had stopped working). In the player menu each shows its codename with the site in brackets:
+  - **Polaris** (Ani.pm), tried first: 1080p, subtitles in about 10 languages, sub and English dub. Works on the Node server (laptop / home server); Ani.pm refuses Cloudflare Workers, so on the hosted server it is tried second.
+  - **Aurora** (Gogoanime mirrors → AniHoshi player): plain MP4 files, sub and dub, English subtitles, intro/outro skip times. Fastest (one request), works on the hosted server too.
+  - **Andromeda** (ReAnime), **Eclipse** (HiAnime ZokoAnime, Streambert's method), **Solaris** (AllAnime, Zangetsu's method) and **Meteor** (AnimePahe, monkey-dl's method): fallbacks. Each is checked before it is handed out, and SourceIQ re-ranks all six from what really plays on your TV.
+- **Poster info and (+) buttons:** hover a poster (or rest on it with the remote for half a second) to see the title, ★ rating, year, type, episode count, genres and a short synopsis. The round **(+)** in the corner adds the show to My List (✓ when it is there); on a remote, press **Yellow** or **+** on a poster.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check. Sources were tested from a cloud machine (details in the README).
+
+## What was new in v1.43
 - **Modern banner, cno style:** the picture now fills the whole banner (it used to start a third of the way across, leaving the left side black, most visible on anime), the title logo is shown big when one exists, the chips read ★ rating, year, length (for example "1180 Episodes") and genres, and next to the Play pill are round (i) Details and (+) My List buttons. The logo settles in and the chips rise in one after another. Left / Right on the buttons still flips titles at the ends.
 - **Anime sources (issue #39):** every built-in anime source currently fails: AnimeX ("stream address is not public"), AniKoto and AniWaves (their shared backend answers "no data") and AnimeYubi (HTTP 403). These sources scrape third-party streaming sites that have changed or block requests; this release does not change them.
 - **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.

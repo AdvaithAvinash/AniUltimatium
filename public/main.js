@@ -499,6 +499,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       p.appendChild(el('div', 'badge ep', movie ? 'MOVIE' : epLabel(a, extra.ep)));
     } else if (a.score) p.appendChild(el('div', 'badge', '★ ' + esc(a.score)));
     if (extra && (extra.cont || extra.hist)) p.appendChild(el('button', 'cx', '✕'));
+    else if (!extra || !extra.noAdd) p.appendChild(el('button', 'cadd' + (inList(a) ? ' on' : ''), addMark(a)));            // round (+): My List straight from the poster (✓ when it is there)
     if (extra && extra.st) p.appendChild(el('div', 'badge st st-' + extra.st, esc(ST_LABEL[extra.st] || extra.st)));
     c.appendChild(p);
     c.appendChild(el('div', 'ct', esc(tname(a))));
@@ -511,6 +512,38 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (extra && extra.cont) { c.__cont = extra; }
     if (extra && extra.hist) { c.__hist = extra; }
     return c;
+  }
+  // ---- Poster info (hover / focus) and the (+) button ----
+  // The info panel is built the first time a card is hovered or focused (rows hold hundreds of cards; old TVs should not lay out all of them),
+  // then shown by CSS: at once under the mouse, after a short pause under the remote's focus (so scrolling through a row stays calm).
+  function addMark(a) { return inList(a) ? '<b class="cadd-on">&#10003;</b>' : ic('plus'); }
+  function cardMeta(a) {
+    var movie = a.kind === 'movie', tv = a.kind === 'tv';
+    var eps = !movie && a.episodes ? a.episodes + (a.episodes === 1 ? ' ep' : ' eps') : '';
+    return [a.score ? '★ ' + a.score : '', a.year, movie ? 'Movie' : tv ? 'Series' : (FORMAT_NAME[a.format] || a.format || ''), movie ? runtimeOf(a.runtime) : eps].filter(Boolean);
+  }
+  var FORMAT_NAME = { TV: 'TV', TV_SHORT: 'TV short', MOVIE: 'Movie', SPECIAL: 'Special', OVA: 'OVA', ONA: 'ONA', MUSIC: 'Music' };
+  function cardInfo(c) {
+    var a = c.__anime; if (!a || c.__info || c.__cont || c.__hist) return;
+    var p = c.querySelector('.poster'); if (!p) return;
+    c.__info = true;
+    var d = String(a.description || a.overview || '').replace(/\s+/g, ' ').trim();
+    if (d.length > 220) d = d.slice(0, 217).replace(/\s+\S*$/, '') + '…';
+    var g = (a.genres || []).slice(0, 3);
+    p.appendChild(el('div', 'cinfo', '<div class="ci-t">' + esc(tname(a)) + '</div>' +
+      '<div class="ci-m">' + cardMeta(a).map(esc).join(' <i>·</i> ') + '</div>' +
+      (g.length ? '<div class="ci-g">' + g.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      (d ? '<div class="ci-d">' + esc(d) + '</div>' : '')));
+    void p.offsetWidth;                                                  // settle its hidden state now (a new element would otherwise skip the fade)
+  }
+  function cardAdd(c) {                                              // (+) on a poster, the Yellow key or "+" on a focused poster
+    var a = c && c.__anime; if (!a || c.__cont || c.__hist) return false;
+    toggleList(a);
+    var k = keyOf(a), cs = document.querySelectorAll('.card');
+    for (var i = 0; i < cs.length; i++) if (cs[i].__anime && keyOf(cs[i].__anime) === k) { var b = cs[i].querySelector('.cadd'); if (b) { b.innerHTML = addMark(a); b.className = 'cadd' + (inList(a) ? ' on' : ''); } }
+    var hb = $('heroAdd'), h = state.hero && state.hero[state.heroIdx]; if (hb && h && keyOf(h) === k) hb.innerHTML = inList(h) ? '<b class="hadd-on">&#10003;</b>' : ic('plus');
+    if (state.tab === 'list') renderList();
+    return true;
   }
   // Pictures load only when their card is near the screen (IntersectionObserver: Chromium 51+, so Tizen 4 too); everything else waits.
   // A remote moves one card at a time, so the next few cards in a row are loaded when a card gets focus (see setFocus).
@@ -2846,6 +2879,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (prev) prev.className = prev.className.replace(/\s*\bfocused\b/g, '');
     if (document.activeElement && document.activeElement !== e && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
     state.focusEl = e;
+    if (hasCls(e, 'card')) cardInfo(e);                                    // before "focused", so its panel fades in after the pause instead of popping up
     e.className += ' focused';
     if (hasCls(e, 'card')) warmNear(e);
     if ((UI_CINE || ED_LITE) && state.view === 'settings') cineFocus(e);
@@ -3221,6 +3255,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       return; // everything else edits the text
     }
     if ((k === 46 || k === 88 || k === 403) && state.focusEl && removeCard(state.focusEl)) { e.preventDefault(); return; }
+    if ((k === 405 || k === 107 || k === 187 || k === 61 || k === 171) && state.focusEl && hasCls(state.focusEl, 'card') && cardAdd(state.focusEl)) { e.preventDefault(); return; }     // Yellow / + : My List
     switch (k) {
       case KEY.UP: e.preventDefault(); move('up'); break;
       case KEY.DOWN: e.preventDefault(); move('down'); break;
@@ -3238,7 +3273,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var lastMouseMove = 0;                                                         // a still cursor under a screen that changed must not steal the remote's focus
   document.addEventListener('mousemove', function () { lastMouseMove = Date.now(); }, true);
   document.addEventListener('mouseover', function (e) {
-    if (state.view === 'player' || Date.now() - lastMouseMove > 350) return;
+    if (state.view === 'player') return;
+    var hc = up(e.target, 'card'); if (hc) cardInfo(hc);                    // the poster's info panel is built on hover too (shown by CSS on :hover)
+    if (Date.now() - lastMouseMove > 350) return;
     var f = up(e.target, 'focusable');
     if (f && f !== state.focusEl && f.tagName !== 'INPUT') setFocus(f, true);
   });
@@ -3251,6 +3288,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (state.view === 'detail' && anyDropOpen() && !up(e.target, 'dsopt') && e.target.id !== 'dSrcBtn' && e.target.id !== 'dQBtn' && !up(e.target, 'focusable')) closeDrops(false);
     var cx = up(e.target, 'cx');
     if (cx) { removeCard(up(cx, 'card')); return; }
+    var ca = up(e.target, 'cadd');
+    if (ca) { cardAdd(up(ca, 'card')); return; }
     var f = up(e.target, 'focusable');
     if (!f) return;
     if (f !== state.focusEl) setFocus(f, true);
