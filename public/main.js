@@ -117,7 +117,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintAir(c) {                                                           // (re)draw the airing badge of one card
     var a = c.__anime, p = c.querySelector('.poster'); if (!p) return;
     var old = p.querySelector('.badge.air'); if (old) p.removeChild(old);
-    if (!a || !a.next || !airBadgeOn() || c.__cont || c.__hist || a.kind !== 'anime') return;
+    if (!a || !a.next || !airBadgeOn() || c.__cont || c.__hist || a.kind !== 'anime' || hasCls(c, 'acard')) return;      // airing cards carry their own day and time
     if (a.next.at * 1000 - Date.now() > 7 * 86400000) return;
     p.appendChild(el('div', 'badge air', esc(airBadgeText(a.next))));
   }
@@ -524,7 +524,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   var FORMAT_NAME = { TV: 'TV', TV_SHORT: 'TV short', MOVIE: 'Movie', SPECIAL: 'Special', OVA: 'OVA', ONA: 'ONA', MUSIC: 'Music' };
   function cardInfo(c) {
-    var a = c.__anime; if (!a || c.__info || c.__cont || c.__hist) return;
+    var a = c.__anime; if (!a || c.__info || c.__cont || c.__hist || hasCls(c, 'wcard') || hasCls(c, 'acard')) return;      // wide and airing cards show their text already
     var p = c.querySelector('.poster'); if (!p) return;
     c.__info = true;
     var d = String(a.description || a.overview || '').replace(/\s+/g, ' ').trim();
@@ -586,6 +586,58 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     });
     row.appendChild(head); row.appendChild(track);
     $('rows').appendChild(row);
+  }
+
+  // ---- Modern looks: "Airing this week" (anime): the coming 7 days of episodes from AniList's airing schedule, with day chips (All, Today, Tomorrow, weekdays)
+  // and wide episode cards: the day and time, "Premiere" on an episode 1, "Finale" on the last episode. One AniList request, kept for 30 minutes.
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYS_L = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function dayStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function hhmm(t) { var d = new Date(t), h = d.getHours(), m = d.getMinutes(); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
+  function airDayLabel(t, today) { var k = Math.round((dayStart(t) - today) / 86400000); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : DAYS[new Date(t).getDay()]; }
+  function airingWeek() {
+    var today = dayStart(Date.now()), c = store.get('ea_airc', null);
+    if (c && c.day === today && Date.now() - c.t < 30 * 60000 && c.list) return Promise.resolve(c.list);
+    var a = Math.floor(today / 1000), q = 'query($a:Int,$b:Int){Page(perPage:50){airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){episode airingAt media{...F}}}} fragment F on Media{' + AL_F + '}';
+    return aniQuery(q, { a: a, b: a + 7 * 86400 }).then(function (d) {
+      var list = ((d.Page && d.Page.airingSchedules) || []).filter(function (x) { return x.media && !x.media.isAdult && (x.media.popularity || 0) >= 4000; })
+        .slice(0, 60).map(function (x) { return { at: x.airingAt * 1000, ep: x.episode, total: x.media.episodes || 0, a: aniMap(x.media) }; });
+      store.set('ea_airc', { t: Date.now(), day: today, list: list });
+      return list;
+    });
+  }
+  function airCard(x, today) {
+    var a = x.a, c = el('div', 'card acard focusable'), p = el('div', 'poster'), img = el('img'); img.alt = '';
+    img.onload = function () { img.className = 'ld'; };
+    img.onerror = function () { if (img.__alt) { var u = img.__alt; img.__alt = null; img.src = u; } else img.style.display = 'none'; };
+    lazyImg(img, a.banner || a.cover, a.cover);
+    p.appendChild(img);
+    var aired = x.at <= Date.now();
+    p.appendChild(el('div', 'ab ab-day' + (aired ? ' aired' : ''), esc(airDayLabel(x.at, today)) + ' · ' + hhmm(x.at)));
+    var tag = x.ep === 1 ? 'Premiere' : x.total && x.ep === x.total ? 'Finale' : '';
+    if (tag) p.appendChild(el('div', 'ab ab-tag', tag));
+    p.appendChild(el('div', 'atx', '<b>' + esc(tname(a)) + '</b><i>Episode ' + x.ep + (x.total ? ' of ' + x.total : '') + (aired ? ' · out now' : '') + '</i>'));
+    p.appendChild(el('button', 'cadd' + (inList(a) ? ' on' : ''), addMark(a)));
+    c.appendChild(p); c.__anime = a; return c;
+  }
+  function addAiringRow() {
+    var row = el('div', 'row airing'), head = el('div', 'rowhead'), chips = el('div', 'achips'), track = el('div', 'track'), f = { day: -1 }, list = [];
+    head.innerHTML = '<h3>Airing this week</h3><div class="rowbtns"><button class="rowbtn" data-dir="-1">&#8249;</button><button class="rowbtn" data-dir="1">&#8250;</button></div>';
+    row.appendChild(head); row.appendChild(chips); row.appendChild(track); row.style.display = 'none';
+    $('rows').appendChild(row);
+    function paint() {
+      var today = dayStart(Date.now()), shown = list.filter(function (x) { return f.day < 0 || dayStart(x.at) === today + f.day * 86400000; });
+      track.innerHTML = ''; track.scrollLeft = 0;
+      shown.forEach(function (x) { track.appendChild(airCard(x, today)); });
+      if (!shown.length) track.appendChild(el('div', 'aempty', 'Nothing airs that day.'));
+      var cs = chips.children; for (var i = 0; i < cs.length; i++) cs[i].className = 'btn achip focusable' + (cs[i].__day === f.day ? ' on' : '') + (cs[i] === state.focusEl ? ' focused' : '');
+    }
+    airingWeek().then(function (l) {
+      list = l; if (!list.length) { row.parentNode && row.parentNode.removeChild(row); return; }
+      var today = dayStart(Date.now()), opts = [[-1, 'All']];
+      for (var k = 0; k < 7; k++) { var t = today + k * 86400000; if (list.some(function (x) { return dayStart(x.at) === t; })) opts.push([k, k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : DAYS_L[new Date(t).getDay()]]); }
+      opts.forEach(function (o) { var b = el('button', 'btn achip focusable', esc(o[1])); b.__day = o[0]; b.__achip = function () { f.day = o[0]; paint(); }; chips.appendChild(b); });
+      row.style.display = ''; paint();
+    }, function () { if (row.parentNode) row.parentNode.removeChild(row); });
   }
 
   // ---- Modern looks: wide cards (poster + text on a dark card) and the "Everything" grid with filters ----
@@ -693,6 +745,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     rows.forEach(function (r, i) {
       if (i === 1 && (UI_CINE || UI_ALT) && r.items.length >= 3) addWideRow(r.title, r.items); else addRow(r.title, r.items);
       if (i === 0 && (UI_CINE || UI_ALT) && r.items.length >= 5) addTopRow('Top 10 ' + (state.mode === 'anime' ? 'Anime' : state.mode === 'tv' ? 'Shows' : 'Movies') + ' Today', r.items.slice(0, 10));
+      if (i === 0 && (UI_CINE || UI_ALT) && state.mode === 'anime') addAiringRow();
     });
     if (UI_CINE || UI_ALT) addEverything(rows);
     var feat = [];
@@ -763,7 +816,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       $('heroDesc').textContent = a.description;
       var p = progOf(a);
       $('heroPlay').innerHTML = ic('play') + (isTv(a) ? (p ? 'Continue ' + epLabel(a, p.ep) : 'Play S1 E1') : movie ? (p ? 'Resume' : 'Play Movie') : (p ? 'Continue EP ' + p.ep : 'Play EP 1'));
-      $('heroInfo').innerHTML = ic('info') + (UI_ALT ? 'See More' : (UI_CINE || ED_LITE) ? 'View Details' : 'More Info');
+      $('heroInfo').innerHTML = ic('info') + '<span class="hil">' + (UI_ALT ? 'See More' : UI_CINE ? 'More info' : ED_LITE ? 'View Details' : 'More Info') + '</span>';
       if ($('heroAdd')) $('heroAdd').innerHTML = inList(a) ? '<b class="hadd-on">&#10003;</b>' : ic('plus');
       var dots = $('heroDots').children;
       for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : '';
@@ -820,7 +873,18 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // ======================= Tabs =======================
   var VIEW_OF = { home: 'viewHome', movies: 'viewHome', tv: 'viewHome', live: 'viewLive', sports: 'viewSports', dream: 'viewDream', schedule: 'viewSchedule', games: 'viewGames', direct: 'viewDirect', search: 'viewSearch', list: 'viewList', history: 'viewHistory', account: 'viewAccount', settings: 'viewSettings' };
   var TAB_ICON = { home: 'home', movies: 'film', tv: 'tv', live: 'live', sports: 'sports', dream: 'star', schedule: 'cal', games: 'game', direct: 'play', search: 'search', list: 'list', history: 'history', account: 'person', settings: 'gear' };
+  // Modern: the top bar in three parts, the way streaming sites lay it out: the name on the left, the main tabs in a centred pill, the tools and the profile
+  // in a second pill on the right. Only the grouping changes (same buttons, same keys); the other looks keep one bar.
+  var MAIN_TABS = { home: 1, movies: 1, tv: 1, live: 1, sports: 1 };
+  function groupTabs() {
+    var tabs = $('tabs'); if (!UI_CINE || !tabs || tabs.querySelector('.tg')) return;
+    var main = el('div', 'tg tg-main'), tools = el('div', 'tg tg-tools'), list = [].slice.call(tabs.querySelectorAll('.tab'));
+    list.forEach(function (b) { (MAIN_TABS[b.getAttribute('data-tab')] ? main : tools).appendChild(b); });
+    tabs.appendChild(main); tabs.appendChild(tools);
+    var pb = $('navProf'); if (pb) tools.appendChild(pb);
+  }
   function paintTabs() {
+    groupTabs();
     var tabs = document.querySelectorAll('.tab'), names = { direct: 'Direct stream', home: 'Anime', movies: 'Movies', tv: 'TV Shows', live: 'Live TV', sports: 'Sports', dream: 'DreamStream', schedule: 'Schedule', games: 'Gamehub', search: 'Search', list: 'My List', history: 'History', account: auth() ? auth().username : 'Account', settings: 'Settings' };
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i].getAttribute('data-tab');
@@ -1214,7 +1278,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     return list.filter(function (x) { return !hasAds(x.key); }).concat(list.filter(function (x) { return hasAds(x.key); }));
   }
   // The movie / TV "Servers". Each has a codename (what you pick and see); the real player's name is the small text on the right. Auto tries them in this order.
-  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'],
+  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'],
                  ['2embed', 'Vega', '2embed'], ['superembed', 'Lyra', 'superembed'], ['vidsrcmov', 'Titan', 'vidsrc.mov'], ['vidzee', 'Rigel', 'vidzee'], ['vidrock', 'Altair', 'vidrock'],
                  ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'], ['embedsu', 'Zenith', 'embed.su'], ['moviesapi', 'Nova', 'moviesapi.club'],
                  ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere']];
@@ -1624,6 +1688,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         if (state.mvia === 'custom') { var cu = customUrl(d, a, ep); if (cu) elist = [{ key: 'custom', name: customSrc().name, url: cu }].concat(elist); else toast('The custom player needs a TMDB id this title does not have — using another source'); }
         state.embeds = elist; state.embedIdx = 0;
         if (OLD_ENGINE && !state.oldTry) { showOldEng(false); return; }          // this TV cannot run the hosted players: say so instead of hanging on "fetching media"
+        if (tvPlayerPage(elist[0], a, ep)) return;                                // Eclipse on a TV app: the website's TV player page, with all of Streambert's players as channels
         startEmbed(elist[0].url, elist[0].key === 'custom' ? elist[0].name : null); return;
       }
       if (!d.url) throw new Error(d.error || 'No stream found');
@@ -1687,8 +1752,20 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (cur === 0) { if (k === KEY.ENTER && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { e.preventDefault(); $('oeUrl').focus(); } return; }   // OK opens the TV keyboard; while typing, keys go to it
     if (k === KEY.ENTER) { e.preventDefault(); if (cur === 1) oldEngGo(true); else oldEngGo(false); }
   }
+  // ---- The TV player page (public/player.html, on the website): the TV apps run from a local file, where many hosted players refuse to load (frame-ancestors) or miss
+  // their referrer. That page frames them over https, draws a pointer the remote drives, and CH+/CH- (or Red/Green) switches players; Back returns here.
+  // Used for Eclipse (Streambert's players) on the Samsung and Android TV apps; in a web browser Eclipse plays in the normal frame.
+  function onTvApp() { return !/^https?:$/.test(location.protocol); }
+  function tvPlayerPage(e, a, ep) {
+    if (!e || e.key !== 'streambert' || !onTvApp() || !(e.feeds && e.feeds.length)) return false;
+    var title = tname(a) + (isTv(a) ? ' · S' + tvS(ep) + ' E' + tvE(ep) : '');
+    addHist(a, ep);                                                                 // it leaves this page: remember it in History first
+    closePlayer();
+    location.href = VERCEL_API_URL.replace(/\/+$/, '') + '/player.html?f=' + encodeURIComponent(JSON.stringify(e.feeds.slice(0, 40))) + '&i=0&t=' + encodeURIComponent(title);
+    return true;
+  }
   // Hosted embed player (iframe). Used for movies when no direct file exists; Back always exits.
-  var EMBED_NAMES = [[/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
+  var EMBED_NAMES = [[/vsembed\.su|vidnest|vidrift|vidlove/, 'Streambert'], [/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
                      [/vidsrc\.mov/, 'VidSrc.mov'], [/bingeapi/, 'BingeAPI'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su'], [/embed\.su/, 'Embed.su'], [/moviesapi\.club/, 'MoviesAPI']];
   function embedNameOf(url) { for (var i = 0; i < EMBED_NAMES.length; i++) if (EMBED_NAMES[i][0].test(url)) return EMBED_NAMES[i][1]; return 'VidCore'; }
   // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
@@ -2935,7 +3012,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (tgt) { setFocus(tgt); return; }
     }
     candidates().forEach(function (e) {
-      if (e === cur || e.offsetParent === null && !(e.parentNode && e.parentNode.id === 'tabs')) return;
+      if (e === cur || e.offsetParent === null && !$('tabs').contains(e)) return;
       if (UI_MODERN && !inNav && (dir === 'up' || dir === 'down') && nav.contains(e)) return;      // side-bar looks: Up / Down stay in the page; Left is the way into the side bar
       var p = center(e), dx = p.x - c.x, dy = p.y - c.y, main, off;
       if (dir === 'left' || dir === 'right') {
@@ -2949,13 +3026,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       var score = main + off * 3;
       if (score < bestScore) { bestScore = score; best = e; }
     });
-    if (UI_MODERN && dir === 'left' && !inNav && (!best || nav.contains(best))) { var at = $('tabs').querySelector('.tab.active') || $('tabs').firstChild; if (at) best = at; }   // Left from the content goes to the current tab, not to whatever sits at the same height
+    if (UI_MODERN && dir === 'left' && !inNav && (!best || nav.contains(best))) { var at = $('tabs').querySelector('.tab.active') || $('tabs').querySelector('.tab'); if (at) best = at; }   // Left from the content goes to the current tab, not to whatever sits at the same height
     if (best) setFocus(best);
   }
 
   function activate(e) {
     if (e.tagName === 'INPUT') { e.focus(); return; }
     if (e.__evf) { e.__evf(); return; }                                           // Everything grid: filter / sort / shuffle buttons
+    if (e.__achip) { e.__achip(); return; }                                       // Airing this week: day chips
     if (e.__live && EA.live) { EA.live.activate(e); return; }
     if (e.id && /^live[A-Z]/.test(e.id) && EA.live) { EA.live.activate(e); return; }
     if (e.__sports && EA.sports) { EA.sports.activate(e); return; }
