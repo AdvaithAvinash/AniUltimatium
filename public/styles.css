@@ -1392,4 +1392,81 @@ body.ui-cine .chip,body.ui-cine .tag{border-radius:999px}
 @media (prefers-reduced-motion:reduce){body.ui-cine #nav,body.ui-cine #heroBg,body.ui-cine #heroBody>*,body.ui-cine .row{-webkit-animation:none!important;animation:none!important}}
 body.ui-cine #heroDots{display:-webkit-flex;display:flex}
 body.ui-cine #heroBody,body.ui-cine #heroArrows,body.ui-cine #heroDots{-webkit-transition:opacity .35s;transition:opacity .35s}
-body.ui-cine #nav.solid~#viewHome #heroBody,body.ui-cine #nav.solid~#viewHome #heroArrows,body.ui-cine #nav.solid~#viewHome #heroDots{opacity:0;pointer-events:none}
+body.ui-cine #viewHome.hero-off #heroBody,body.ui-cine #viewHome.hero-off #heroArrows,body.ui-cine #viewHome.hero-off #heroDots{opacity:0;pointer-events:none}
+/* ===== v1.40 fixes and polish =====
+   The airing countdown ("EP 1226 · in 1d 2h") keeps its own corner: the Modern badge rule gave it a top edge as well as its bottom edge, which stretched it
+   into a tall dark panel over the poster. Classic: bottom left as always; Modern looks: top right, away from the rating. */
+.badge.air{top:auto;bottom:.5rem;right:auto}
+body.ui-modern .badge.air,body.ui-cine .badge.air{top:.6rem;bottom:auto;left:auto;right:.6rem;border-left:0;border-radius:999px;background:rgba(var(--accent-rgb),.9);color:#fff}
+/* Top 10 row: a big number beside each poster (outlined in Modern, solid white in Modern Alternate) */
+.row.top10 .card{width:calc(var(--cw) + 4.6rem);padding-left:4.6rem}
+.row.top10 .rank{position:absolute;left:-.3rem;bottom:-.6rem;z-index:0;font-size:10.5rem;font-weight:900;line-height:1;letter-spacing:-.07em;color:transparent;-webkit-text-stroke:.16rem rgba(255,255,255,.6);pointer-events:none;-webkit-transition:-webkit-text-stroke-color .3s,color .3s;transition:-webkit-text-stroke-color .3s,color .3s}
+.row.top10 .poster{z-index:1}
+.row.top10 .card.focused .rank{-webkit-text-stroke-color:#fff}
+body.ui-cine .row.top10 .card .ct,body.ui-cine .row.top10 .card .cm{left:4.6rem}
+/* Modern, calmer: thinner focus ring, softer card lift, tidier headings */
+body.ui-cine .rowhead h3{font-size:1.6rem}
+body.ui-cine .card.focused{-webkit-transform:translateY(-.35rem) scale(1.04);transform:translateY(-.35rem) scale(1.04)}
+body.ui-cine .card.focused .poster{box-shadow:0 0 0 .12rem rgba(255,255,255,.92),0 1.1rem 2.6rem rgba(0,0,0,.65)}
+body.ui-cine .poster{border-radius:.9rem}
+body.ui-cine .card .ct{border-radius:0 0 .9rem .9rem}
+body.ui-cine #heroMeta>span{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.ui-cine #heroInfo.btn{background:rgba(20,20,26,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+
+/* ===== v1.40 Modern Alternate look (ea_ui = 'alt'): the side-bar navigation of the old Modern look, restyled =====
+   Slim black icon bar with a white marker, big banner with the title (or logo), one meta line, a round white Play button and a "See More" pill;
+   posters with the title and "★ rating · year · type" under them; Top 10 with big solid numbers. */
+body.ui-alt{--bg:#000;--bg2:#0d0d10;--card:#16161b;--text:#fff;--muted:#8d8d98;--rail:5.2rem;--ease:cubic-bezier(.2,.8,.2,1)}
+body.ui-alt #nav{background:#000;border-right:0;padding-top:1.6rem}
+body.ui-alt .brand{margin-bottom:2rem}
+body.ui-alt .brand .logo{width:2.4rem;height:2.4rem}
+body.ui-alt .tab{padding:.85rem 0;color:#8a8a94}
+body.ui-alt .tab .tl{display:none}
+body.ui-alt .tab svg.ic{width:1.55rem;height:1.55rem;margin:0}
+body.ui-alt .tab.active{color:#fff}
+body.ui-alt .tab.active:before{left:0;top:25%;bottom:25%;width:.2rem;background:#fff}
+body.ui-alt .tab.focused{margin:0 .7rem;border-radius:.9rem;background:#fff;color:#000}
+body.ui-alt .tab.focused svg.ic{fill:#000}
+body.ui-alt #hero{height:80vh}
+body.ui-alt #heroBg:not(.swap){-webkit-animation:neoZoom 16s ease-out both;animation:neoZoom 16s ease-out both}
+body.ui-alt #heroShade{background:linear-gradient(0deg,#000 0,rgba(0,0,0,.7) 18%,rgba(0,0,0,0) 55%),linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.4) 40%,rgba(0,0,0,0) 72%)}
+body.ui-alt #heroBody{left:4rem;bottom:5rem;width:56%;max-width:50rem}
+body.ui-alt #heroBody:not(.swap)>*{-webkit-animation:neoUp .7s var(--ease) both;animation:neoUp .7s var(--ease) both}
+body.ui-alt #heroBody:not(.swap)>:nth-child(4){-webkit-animation-delay:.1s;animation-delay:.1s}
+body.ui-alt #heroBody:not(.swap)>:nth-child(5){-webkit-animation-delay:.18s;animation-delay:.18s}
+body.ui-alt #heroBody:not(.swap)>:nth-child(6){-webkit-animation-delay:.26s;animation-delay:.26s}
+body.ui-alt #heroTitle{font-size:4.2rem;font-weight:800;letter-spacing:-.03em;line-height:1.02}
+body.ui-alt #heroLogo{max-width:28rem;max-height:9rem}
+body.ui-alt #heroTags:empty{display:none}
+body.ui-alt #heroMeta{margin:1rem 0 .8rem;font-size:1.1rem;font-weight:600;color:#fff;gap:0}
+body.ui-alt #heroMeta>span+span:before{content:"\00b7";margin:0 .6rem;color:#7d7d88}
+body.ui-alt #heroMeta .score{color:#fff}
+body.ui-alt #heroDesc{max-width:40rem;margin-bottom:1.5rem;font-size:1.15rem;line-height:1.55;color:#bdbdc7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.ui-alt #heroPlay.btn{width:4.4rem;height:4.4rem;padding:0;-webkit-justify-content:center;justify-content:center;border-radius:50%;font-size:0;background:#fff;color:#000;box-shadow:0 .6rem 1.8rem rgba(0,0,0,.5)}
+body.ui-alt #heroPlay.btn svg.ic{width:1.7rem;height:1.7rem;margin:0 0 0 .2rem;fill:#000}
+body.ui-alt #heroPlay.btn.focused{background:#fff;color:#000;-webkit-transform:scale(1.1);transform:scale(1.1);box-shadow:0 0 0 .2rem rgba(255,255,255,.45),0 .8rem 2.2rem rgba(0,0,0,.6)}
+body.ui-alt #heroInfo.btn{height:3.9rem;margin-left:.6rem;padding:0 1.8rem;border-radius:999px;background:transparent;color:#fff;box-shadow:inset 0 0 0 .1rem rgba(255,255,255,.32)}
+body.ui-alt #heroInfo.btn.focused{background:#fff;color:#000;box-shadow:none}
+body.ui-alt #heroInfo.btn.focused svg.ic{fill:#000}
+body.ui-alt #heroDots,body.ui-alt #heroCount,body.ui-alt #heroArrows{display:none}
+body.ui-alt .rowhead{padding:0 4rem}
+body.ui-alt .rowhead h3{font-size:1.6rem;font-weight:600;letter-spacing:-.01em}
+body.ui-alt .track{padding-left:4rem;padding-right:4rem}
+body.ui-alt .card{-webkit-transition:-webkit-transform .35s var(--ease);transition:transform .35s var(--ease)}
+body.ui-alt .poster{border-radius:.7rem;box-shadow:none}
+body.ui-alt .card.focused{-webkit-transform:scale(1.05);transform:scale(1.05)}
+body.ui-alt .card.focused .poster{box-shadow:0 0 0 .14rem #fff,0 1rem 2.4rem rgba(0,0,0,.7)}
+body.ui-alt .ct{margin-top:.75rem;font-size:1.05rem;font-weight:600;color:#fff}
+body.ui-alt .cm{margin-top:.25rem;font-size:.88rem;color:#8d8d98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui-alt .poster>.badge:not(.ep):not(.air):not(.st){display:none}
+body.ui-alt .row{-webkit-animation:neoUp .6s var(--ease) both;animation:neoUp .6s var(--ease) both}
+body.ui-alt .row.top10 .rank{color:#fff;-webkit-text-stroke:0;bottom:2rem;font-size:11rem}
+body.ui-alt .row.top10 .card.focused .rank{color:#fff}
+body.ui-alt .btn{border-radius:999px}
+.mock.alt .m-rail{left:0;top:0;bottom:0;width:1.3rem;background:#000;border-right:.06rem solid #1d1d22}
+.mock.alt .m-hero{left:1.3rem;right:0;top:0;height:8rem;background:linear-gradient(90deg,#000 10%,rgba(0,0,0,0) 60%),linear-gradient(0deg,#000,rgba(0,0,0,0) 50%),linear-gradient(120deg,#1d2b22,#2d3a2a 50%,#15181d)}
+.mock.alt .m-row{left:2.2rem;right:.8rem;height:3rem;background:repeating-linear-gradient(90deg,#24242b 0,#24242b 2.5rem,transparent 2.5rem,transparent 3rem)}
+.mock.alt .m-row:nth-of-type(3){top:8.6rem}.mock.alt .m-row:nth-of-type(4){top:11.8rem}
+@media (prefers-reduced-motion:reduce){body.ui-alt #heroBg,body.ui-alt #heroBody>*,body.ui-alt .row{-webkit-animation:none!important;animation:none!important}}
+body.ui-alt .row.top10 .rank{bottom:auto;top:calc(var(--cw) * 1.5 - 8.9rem)}
+.poster .badge.air{z-index:2}
