@@ -24,7 +24,7 @@
   // ------------------------------------------------------------------ profiles
   var PERP = /^(ea_list|ea_hist|ea_progress|ea_anilist|ea_al_auto|ea_auth|ea_del|ea_lastsub|ea_ad_day|ea_ui|ea_accent|ea_pz)$/;    // the keys that belong to one profile (the first profile keeps the old, unsuffixed names)
   function pkey(k, id) { return id && id !== 'p1' ? k + '@' + id : k; }               // a per-profile setting of profile id (the first profile keeps the plain name)
-  var LOOKS = { classic: 'Classic', modern: 'Modern', cine: 'Modern', zan: 'Modern' };
+  var LOOKS = { classic: 'Classic', modern: 'Modern', cine: 'Modern', alt: 'Modern Alternate', zan: 'Modern' };
   var ACCS = [['coral', 'Coral', '255,77,87'], ['pink', 'Pink', '255,61,127'], ['red', 'Red', '235,64,64'], ['orange', 'Orange', '255,150,50'], ['gold', 'Gold', '240,190,50'],
               ['green', 'Green', '61,220,151'], ['teal', 'Teal', '20,184,166'], ['cyan', 'Cyan', '0,200,230'], ['blue', 'Blue', '64,132,255'], ['violet', 'Violet', '150,110,255']];
   function lookOf(id) { var l = get(pkey('ea_ui', id), null), a = get(pkey('ea_accent', id), null), an = ''; ACCS.forEach(function (x) { if (x[0] === a) an = x[1]; }); return l ? (LOOKS[l] || l) + (an ? ' · ' + an : '') : 'Look not chosen yet'; }
@@ -229,11 +229,12 @@
   }
   function lookStep(ctx, done) {                                                   // "Choose your look"
     var p = panel('wide'); p.innerHTML = (ctx.steps ? stepDots(4, ctx.steps) : '') + '<h1>Choose your look</h1><p class="ssub">You can switch any time in Settings.</p><div class="looks"></div>';
-    var box = p.querySelector('.looks'), cl, mo;
+    var box = p.querySelector('.looks'), cl, mo;      // Classic, Modern (top bar), Modern Alternate (side bar)
     function card(kind, title, cap, mock) { var b = el('button', 'look', '<div class="mock ' + kind + '">' + mock + '</div><b>' + title + '</b><i>' + cap + '</i>'); b.__go = function () { set(pkey('ea_ui', ctx.pid), kind); done(); }; box.appendChild(b); return b; }
     cl = card('classic', 'Classic', 'Light and fast · low-end devices', '<u class="m-top"></u><u class="m-hero"></u><u class="m-row"></u><u class="m-row"></u>');
     mo = card('cine', 'Modern', 'Glass bar, big banner, animations · normal devices', '<u class="m-hero"></u><u class="m-nav"></u><u class="m-title"></u><u class="m-btn"></u><u class="m-row"></u>');
-    screen([[cl, mo]], { start: [0, LOWEND || get('ea_lite', false) ? 0 : 1], back: ctx.lookBack || function () { listStep(ctx); } });
+    var al = card('alt', 'Modern Alternate', 'Slim icon side bar, titles under posters · normal devices', '<u class="m-rail"></u><u class="m-hero"></u><u class="m-row"></u><u class="m-row"></u>');
+    screen([[cl, mo, al]], { start: [0, LOWEND || get('ea_lite', false) ? 0 : 1], back: ctx.lookBack || function () { listStep(ctx); } });
   }
   function accentStep(ctx, done) {                                                 // "Pick a colour" (buttons, highlights and progress bars)
     var p = panel('wide'); p.innerHTML = '<h1>Pick a colour</h1><p class="ssub">Used for highlights, buttons and progress bars. You can change it any time in Settings.</p><div class="accs"></div>';

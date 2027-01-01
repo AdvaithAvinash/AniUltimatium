@@ -1,9 +1,17 @@
-# Aniultimatium — Stable v1.39
+# Aniultimatium — Stable v1.40
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.39
+## What is new in v1.40
+- **Fixed: dark blurred panels with a red edge on posters** that show an airing countdown ("EP 1226 · in 1d 2h"). The countdown badge was stretched over the whole poster; it is a small badge again (bottom left in Classic, top right in the Modern looks, no longer covering the rating).
+- **Fixed: the banner's title and buttons vanished** in Modern as soon as the page moved a little, leaving the left half of the banner empty. They now fade only once the banner has scrolled out of view.
+- **New look: Modern Alternate** (Settings → Look, or when a profile is first opened): a slim black icon side bar, a big banner with one meta line ("Anime · Action · 1999 · ★ 8.6"), a round white Play button and a "See More" pill, and titles with "★ rating · year · type" under the posters. Looks are now Classic, Modern (top bar) and Modern Alternate (side bar).
+- **Top 10 row** in both Modern looks, with a big number beside each poster (outlined in Modern, solid white in Modern Alternate).
+- **Modern, calmer:** thinner highlight ring, softer lift, smaller row titles, frosted info chips.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.39
 - **Two looks now: Classic and Modern.** Classic is unchanged and stays the light look for older or low-end TVs. Modern is a new full look for normal devices; the old Modern, Cinematic and Zangetsu looks move to it automatically (Lite keeps its own side-rail look).
 - **Modern look:** a frosted-glass top bar with icons and labels, a big banner with info chips (genre, runtime, year, ★ rating), a glowing accent Play button, a centred page indicator, posters with the title and genre · year laid over the bottom, and a › after each row title. Motion: the top bar slides in, the banner slowly zooms, its text rises in one line after another, rows fade up, and the highlighted poster lifts. Turned off when the device asks for reduced motion.
 - **Fixed:** in the Zangetsu look, dark and red pieces of the banner showed above the posters; that look is gone, and in Modern the banner's text and buttons now fade out once you scroll down to the rows.

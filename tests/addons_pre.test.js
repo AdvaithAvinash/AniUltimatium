@@ -131,3 +131,11 @@ test('Per-profile setup: look/accent per profile, asked when a profile is first 
   assert.ok(m.includes("/^(modern|zan)$/.test(store.get('ea_ui', 'classic'))) store.set('ea_ui', 'cine')"), 'old looks move to Modern');
   assert.ok(c.includes('v1.39 Modern look') && c.includes('@keyframes neoUp') && m.includes("el('div', 'cm', esc(cmx))"));
 });
+
+test('v1.40: air badge keeps its corner, banner text fades only after the banner scrolls away, Top 10 row, Modern Alternate look', () => {
+  const m = read('public/main.js'), c = read('public/styles.css'), st = read('public/start.js');
+  assert.ok(c.includes('.badge.air{top:auto;bottom:.5rem;right:auto}') && c.includes('body.ui-modern .badge.air,body.ui-cine .badge.air{top:.6rem;bottom:auto;'));
+  assert.ok(m.includes("$('hero').offsetHeight - 260 ? 'add' : 'remove']('hero-off')") && c.includes('#viewHome.hero-off #heroBody') && !c.includes('#nav.solid~#viewHome'));
+  assert.ok(m.includes('function addTopRow') && c.includes('.row.top10 .rank{'));
+  assert.ok(m.includes("var UI_ALT = !ED_LITE && store.get('ea_ui', 'classic') === 'alt'") && c.includes('body.ui-alt #heroPlay.btn{') && st.includes("card('alt', 'Modern Alternate'"));
+});
