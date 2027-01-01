@@ -1836,11 +1836,70 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // Fullscreen on every browser (Safari on Mac needs the webkit names; some need the video itself)
   function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
   function leaveFS() { try { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { /* ignore */ } }
+  // ---- Auto: the "checking sources" card. One row per source (codenames): a spinner while it is checked, a cross when it does not have the title, a tick on the one that plays.
+  // Anime: the rows follow the backend's own trace (what each source really answered). Movies / TV: the hosted players are tried one by one; a player gets its tick only
+  // once it reports the video's length (the title really loaded). Players that never report back cannot be checked: they are marked "opened" instead.
+  var chk = { on: false, kind: '', rows: [], title: '', msg: '' };
+  var CHK_LBL = { wait: '', check: 'checking…', no: 'not here', slow: 'too slow', ok: 'found', skip: 'not needed', open: 'opened' };
+  function chkPaint() {
+    var el = $('chk'); if (!el) return;
+    var rows = chk.rows, last = -1, i;
+    for (i = 0; i < rows.length; i++) if (rows[i].s !== 'wait' && rows[i].s !== 'skip') last = i;
+    var upto = Math.min(rows.length, Math.max(last + (chk.on ? 4 : 2), 5)), h = '<div class="ck-head">' + esc(chk.title) + '</div>';
+    for (i = 0; i < upto; i++) h += '<div class="ck-row ck-' + rows[i].s + '"><i></i><span>' + esc(rows[i].n) + '</span><b>' + CHK_LBL[rows[i].s] + '</b></div>';
+    if (rows.length > upto) h += '<div class="ck-more">+' + (rows.length - upto) + ' more</div>';
+    if (chk.msg) h += '<div class="ck-msg">' + esc(chk.msg) + '</div>';
+    el.innerHTML = h;
+  }
+  function chkOpen(kind, title, names) {
+    clearTimeout(chk.hide); clearInterval(chk.iv);
+    chk.on = true; chk.kind = kind; chk.title = title; chk.msg = ''; chk.rows = names.map(function (n) { return { n: n, s: 'wait' }; });
+    $('chk').className = 'show'; chkPaint();
+  }
+  function chkRow(n) { for (var i = 0; i < chk.rows.length; i++) if (chk.rows[i].n === n) return chk.rows[i]; chk.rows.push({ n: n, s: 'wait' }); return chk.rows[chk.rows.length - 1]; }
+  function chkSet(n, st) { if (!chk.on) return; chkRow(n).s = st; chkPaint(); }
+  function chkDone(msg, ok) {
+    if (!chk.on) return;
+    chk.on = false; clearInterval(chk.iv);
+    chk.rows.forEach(function (r) { if (r.s === 'check' || (ok && r.s === 'wait')) r.s = ok ? 'skip' : 'no'; });
+    chk.msg = msg || ''; chkPaint();
+    $('chk').className = 'show' + (ok ? ' done' : '');
+    chk.hide = setTimeout(function () { $('chk').className = ''; }, ok ? 1800 : 2600);
+  }
+  function chkClose() { chk.on = false; clearTimeout(chk.hide); clearInterval(chk.iv); if ($('chk')) $('chk').className = ''; }
+  function chkTrace(trace, winner) {                                              // anime: what each source answered, from the backend
+    (trace || []).forEach(function (t) {
+      var n = SRC_NAMES[t.k] || t.k;
+      if (t.k === winner) chkSet(n, 'ok');
+      else if (t.kind === 'cancelled') chkSet(n, 'skip');
+      else if (t.kind === 'budget') chkSet(n, 'wait');                            // not reached this round: the next round asks it
+      else if (!t.ok) chkSet(n, t.kind === 'timeout' ? 'slow' : 'no');
+    });
+  }
+  function chkAnimeStart(keepVia) {                                               // rows appear as the backend starts them: two at once, then one more every 1.2 s
+    if (!chk.on || chk.kind !== 'anime' || !keepVia) chkOpen('anime', 'Checking sources', iqOrder().split(',').map(function (k) { return SRC_NAMES[k] || k; }));
+    (state.srcSkip || []).forEach(function (k) { var r = chkRow(SRC_NAMES[k] || k); if (r.s === 'wait' || r.s === 'check') r.s = 'no'; });
+    function next() { for (var i = 0; i < chk.rows.length; i++) if (chk.rows[i].s === 'wait') { chk.rows[i].s = 'check'; chkPaint(); return; } clearInterval(chk.iv); }
+    clearInterval(chk.iv); next(); next(); chk.iv = setInterval(function () { if (chk.on && chk.kind === 'anime') next(); else clearInterval(chk.iv); }, 1200);
+  }
+  function chkMovieTick() {                                                       // movies: the current player is checked until it reports the video's length
+    if (!chk.on || chk.kind !== 'movie' || !state.embed) return;
+    var r = chk.rows[state.embedIdx || 0]; if (!r) return;
+    if (state.cin && (state.cin.d > 0 || state.embedMoved)) { r.s = 'ok'; chkDone('Playing on ' + r.n, true); }
+  }
+  function chkMovieStart(i) {                                                     // called by startEmbed: the players before this one did not have it
+    if (!chk.on || chk.kind !== 'movie') return;
+    chk.rows.forEach(function (r, j) { if (j < i && r.s !== 'ok') r.s = 'no'; });
+    if (chk.rows[i]) chk.rows[i].s = 'check';
+    chkPaint();
+    clearInterval(chk.iv); chk.iv = setInterval(chkMovieTick, 500);
+  }
+
   function play(a, ep, startAt, keepVia, skip) {
     var tk = ++state.token, movie = isVid(a);
     abortSources(); hideOldEng();                                                               // the previous lookup is not needed any more
     state.srcSkip = skip || [];                                                   // sources already tried for this episode
-    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; }
+    if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; chkClose(); }
     if (!keepVia && state.via && state.anime && state.anime.id !== a.id) state.via = 'auto';
     state.anime = a; state.ep = ep; state.view = 'player'; state.skip = null; hideEmbed();
     if (state.os.key !== osKey()) state.os = newOs(osKey());
@@ -1861,6 +1920,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var usedPre = false;
     if (ED_LITE && !movie) { pmsg('Not available in AniUltimatium Lite.   Back: leave', false); return; }
     if (!movie && state.via === 'capella') { capellaPlay(a, ep, startAt); return; }        // Capella (BeamCube) picked in the Source menu: its player, keyed by AniList id
+    if (!movie && !ED_LITE && (!state.via || state.via === 'auto')) chkAnimeStart(keepVia);        // Auto: the checking-sources card
     var lp = ED_LITE ? litePick() : null;
     if (ED_LITE && !lp) { pmsg('None of your add-ons gives streams yet.   Settings → Extra sources → Add-ons: add one such as Torrentio or MediaFusion, or sign in to Stremio from your phone.   Back: leave', false); return; }
     if (lp && lp.url) toast('Source: ' + lp.name);
@@ -1874,6 +1934,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     req.then(function (d) {
       if (tk !== state.token) return;
       if (!movie && d.trace) iq.recordTrace(d.trace);                             // which sources answered / failed / timed out, as seen by the backend
+      if (!movie && chk.on && chk.kind === 'anime') { chkTrace(d.trace, d.key); if (d.key) chkSet(SRC_NAMES[d.key] || d.key, 'ok'); chkDone('Found on ' + (SRC_NAMES[d.key] || d.key || 'a source'), true); }
       if (usedPre) d.pre = true;
       if (movie && d.addonError) toast('Add-on: ' + d.addonError);
       if (movie && d.thunder) {                                                       // ThunderStream: every torrent it has, best first; OK plays the one you choose
@@ -1902,6 +1963,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         state.embeds = elist; state.embedIdx = 0;
         if (OLD_ENGINE && !state.oldTry) { showOldEng(false); return; }          // this TV cannot run the hosted players: say so instead of hanging on "fetching media"
         if (tvPlayerPage(elist[0], a, ep)) return;                                // Eclipse on a TV app: the website's TV player page, with all of Streambert's players as channels
+        if (!state.mvia || state.mvia === 'auto') chkOpen('movie', 'Checking servers', elist.map(function (x) { return x.key === 'custom' ? x.name : srvName(x.name); }));
         startEmbed(elist[0].url, elist[0].key === 'custom' ? elist[0].name : null); return;
       }
       if (!d.url) throw new Error(d.error || 'No stream found');
@@ -1911,7 +1973,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (!movie && a.mal) api({ action: 'skip', mal: a.mal, ep: ep }).then(function (sk) { if (tk === state.token && sk && (sk.op || sk.ed)) state.skip = sk; }).catch(function () {});
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
-      if (tk === state.token && !movie && e.data && e.data.trace) iq.recordTrace(e.data.trace);
+      if (tk === state.token && !movie && e.data && e.data.trace) { iq.recordTrace(e.data.trace); chkTrace(e.data.trace); }
       if (tk === state.token && !movie && e.nojson && e.status >= 500 && state.srcSkip.length < 3) {   // the backend call died without an answer (e.g. Cloudflare CPU limit): drop the lead source and ask again
         var lead = iqOrder().split(',').filter(function (k) { return state.srcSkip.indexOf(k) < 0; })[0];
         if (lead && (!state.via || state.via === 'auto')) { iq.recordTrace([{ k: lead, ok: false, ms: 0, kind: 'fail' }]); return play(a, ep, startAt, true, state.srcSkip.concat([lead])); }
@@ -1925,13 +1987,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       }
       if (ED_LITE && e && e.data && e.data.perAddon) state.litePer = e.data.perAddon;
       if (tk === state.token && !movie && !ED_LITE && !state.capTried && e.status === 502 && /^\d+$/.test(String(a.id))) {   // no anime source has it: Capella (BeamCube) as the last resort, if it lists the episode
-        state.capTried = true; pmsg('Trying Capella…', true);
+        state.capTried = true; pmsg('Trying Capella…', true); chkSet('Capella', 'check');
         return fetch(BCU + '/embed/anime/' + a.id + '/' + ep + '.json').then(function (r) { return r.json(); }).then(function (j) {
           if (tk !== state.token) return;
-          if (j && j.available) { toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
-          else { state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
+          if (j && j.available) { chkSet('Capella', 'ok'); chkDone('Found on Capella', true); toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
+          else { chkDone('No source has this episode', false); state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
         }).catch(function () { if (tk === state.token) { state.playFail = true; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); } });
       }
+      if (tk === state.token) chkDone('No source has this episode', false);
       if (tk === state.token) { state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + (ED_LITE ? litePerText() : '') + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
     });
   }
@@ -2009,12 +2072,28 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if ($('pSub')) $('pSub').textContent = 'Server: ' + srvName(state.embedName);
     state.cin = { t: 0, d: 0, paused: true, stamp: performance.now(), live: false };
     state.vcNoCmd = false; state.vcChk = null; state.embedHeard = false;
+    chkMovieStart(state.embedIdx || 0);
+    if (!customName && state.embedKind === 'beamcube' && (!state.mvia || state.mvia === 'auto') && state.embeds && state.embeds[(state.embedIdx || 0) + 1]) {   // Capella in Auto: ask BeamCube first whether it has the title
+      var bt = state.token, bi = state.embedIdx || 0;
+      fetch(url.split('?')[0] + '.json').then(function (r) { return r.json(); }).then(function (j) {
+        if (bt !== state.token || !state.embed || (state.embedIdx || 0) !== bi || !j || j.available !== false) return;
+        state.embedIdx = bi + 1; startEmbed(state.embeds[bi + 1].url);
+      }).catch(function () {});
+    }
     var f = $('embedFrame');
     f.className = 'show';
     f.removeAttribute('sandbox');                                                  // never sandboxed (see above); an old attribute is cleared before the address is set
     f.src = url;
     pmsg('Loading player… (press Enter to focus it, Back to exit)', true);
-    f.onload = function () { if (state.embed) pmsg('', false); };
+    f.onload = function () {
+      if (state.embed) pmsg('', false);
+      var ot = state.token, oi = state.embedIdx || 0;
+      if (chk.on && chk.kind === 'movie' && !/^(CineSrc|VidFast|VidCore|Videasy|BeamCube)$/.test(state.embedName)) setTimeout(function () {   // this player never reports back: it cannot be checked
+        if (ot !== state.token || !chk.on || chk.kind !== 'movie' || (state.embedIdx || 0) !== oi || state.embedHeard) return;
+        var r = chk.rows[oi]; if (r) r.s = 'open';
+        chkDone(srvName(state.embedName) + ' opened. It cannot be checked from here: if it shows nothing, press Up, then Server', true);
+      }, 2500);
+    };
     $('player').setAttribute('data-embed', '1');
     $('embedCtl').className = '';                    // bottom control bar: Down opens it
     state.ebar = { open: false, idx: 2 };
@@ -3181,7 +3260,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function closePlayer() {
     if (EA.sponsor) EA.sponsor.hidePause();
-    state.token++; abortSources(); dropPrefetch(); state.menuOpen = false; $('pmenu').className = 'hidden'; $('skipBtn').className = 'skipbtn hidden'; hideEmbed();
+    state.token++; abortSources(); dropPrefetch(); chkClose(); state.menuOpen = false; $('pmenu').className = 'hidden'; $('skipBtn').className = 'skipbtn hidden'; hideEmbed();
     if (video.duration && video.currentTime > 3) setProg(state.anime, state.ep, video.currentTime, video.duration);
     stopVideo();
     state.hudIdx = -1; if (fsElement()) leaveFS();

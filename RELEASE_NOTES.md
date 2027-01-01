@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.49
+# Aniultimatium — Stable v1.50
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.49
+## What is new in v1.50
+- **Auto shows what it is checking:** with the Server (movies, TV) or Source (anime) on **Auto**, a small card lists the sources by codename while the app looks for one: a spinner on the one being checked, a cross when it does not have the title, and a tick on the one that plays. Then it fades away.
+  - Anime: the card shows what each source really answered.
+  - Movies and TV: a server gets its tick only once its player reports the film's length (so the film really loaded). A few players never report back; those are marked "opened" instead, since the app cannot check them.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.49
 - **Simkl linking fixed:** Simkl now registers new apps with its newer sign-in (AUTH V2), which the app did not speak, so linking stopped at "Simkl did not give a code (400)". The app now uses Simkl's V2 TV sign-in (the QR code opens Simkl with the code already filled in), keeps the sign-in fresh by itself (Simkl's access keys last 7 days), and still works with older Simkl apps. It also sends the app name and version Simkl now asks for on every request, and reads the plan-to-watch list the way Simkl's current API expects.
 - **Not tested with a real Simkl account;** checked against Simkl's documentation and simulated answers, with the tests and the old-TV compatibility check.
 

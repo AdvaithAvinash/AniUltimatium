@@ -1796,3 +1796,28 @@ body.lite .tg-ind{-webkit-transition:none;transition:none}
 body.ui-cine .tab.active.focused{color:#0b0b0b}
 body.ui-cine .tab.active.focused svg.ic{fill:#0b0b0b}
 #viewList[data-sx] #listGrid{padding-left:4rem;padding-right:4rem}
+
+/* Auto: the "checking sources" card (v1.50) */
+#chk{position:absolute;left:50%;top:9vh;z-index:40;width:24rem;margin-left:-12rem;padding:1rem 1.2rem;border-radius:1rem;background:rgba(12,12,18,.88);box-shadow:0 .8rem 2.4rem rgba(0,0,0,.55);pointer-events:none;opacity:0;visibility:hidden;-webkit-transform:translateY(-.8rem);transform:translateY(-.8rem);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s}
+#chk.show{opacity:1;visibility:visible;-webkit-transform:none;transform:none;transition:opacity .3s ease,transform .3s ease}
+#chk .ck-head{font-size:1.05rem;font-weight:700;margin-bottom:.6rem;letter-spacing:.02em}
+#chk .ck-row{display:flex;align-items:center;padding:.32rem 0;font-size:1rem;-webkit-animation:ckIn .35s ease both;animation:ckIn .35s ease both}
+#chk .ck-row i{position:relative;flex:0 0 1.2rem;width:1.2rem;height:1.2rem;margin-right:.7rem;border-radius:50%;border:.14rem solid rgba(255,255,255,.22)}
+#chk .ck-row span{flex:1 1 auto}
+#chk .ck-row b{font-weight:500;font-size:.85rem;opacity:.7;margin-left:.6rem}
+#chk .ck-wait{opacity:.45}
+#chk .ck-check i{border-top-color:var(--glow);-webkit-animation:sp .8s linear infinite;animation:sp .8s linear infinite}
+#chk .ck-no i,#chk .ck-slow i{border-color:#e5484d;background:rgba(229,72,77,.18)}
+#chk .ck-no i:before,#chk .ck-slow i:before{content:"\2715";position:absolute;left:0;right:0;top:50%;margin-top:-.5rem;line-height:1rem;text-align:center;font-size:.7rem;color:#ff6b70}
+#chk .ck-no span,#chk .ck-slow span{opacity:.55;text-decoration:line-through}
+#chk .ck-ok i,#chk .ck-open i{border-color:#30c46b;background:#30c46b;-webkit-animation:ckPop .4s cubic-bezier(.2,1.6,.4,1) both;animation:ckPop .4s cubic-bezier(.2,1.6,.4,1) both}
+#chk .ck-open i{border-color:#e0a030;background:#e0a030}
+#chk .ck-ok i:before,#chk .ck-open i:before{content:"\2713";position:absolute;left:0;right:0;top:50%;margin-top:-.5rem;line-height:1rem;text-align:center;font-size:.75rem;font-weight:700;color:#fff}
+#chk .ck-ok span{font-weight:700}
+#chk .ck-skip{opacity:.35}
+#chk .ck-more{font-size:.85rem;opacity:.5;margin-top:.3rem}
+#chk .ck-msg{margin-top:.6rem;font-size:.9rem;opacity:.85}
+@-webkit-keyframes ckIn{from{opacity:0;-webkit-transform:translateX(-.6rem)}to{opacity:1;-webkit-transform:none}}
+@keyframes ckIn{from{opacity:0;transform:translateX(-.6rem)}to{opacity:1;transform:none}}
+@-webkit-keyframes ckPop{0%{-webkit-transform:scale(.3)}100%{-webkit-transform:scale(1)}}
+@keyframes ckPop{0%{transform:scale(.3)}100%{transform:scale(1)}}
