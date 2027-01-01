@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.53
+# Aniultimatium — Stable v1.54
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.53
+## What is new in v1.54
+- **Movies no longer hang on a server:** with Server on Auto, a player that answers but does not find the film within 20 seconds (25 on TVs) is crossed out and the next server starts. Before, the app could wait 2.5 minutes on CineSrc (Nebula) while it showed "Fetching Media". The Auto card now counts the seconds on the server it is checking, so it never looks frozen.
+- **No more "Add-on: Unexpected token" errors:** Auto no longer asks your own add-ons (with torrents gone they only added waiting and errors). They are used only when you pick "Your add-ons" as the server, and their errors are explained in plain words there.
+- **Modern Alternate looks like AtlanticTV, not all dark:** the banner is bright and fades into the page, with only a soft shade behind the text, a transparent side bar and a light glow at the top. The Top 10 rows show the picture on the right with outlined numbers.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), including a simulated CineSrc that never finds the film, with the tests and the old-TV compatibility check.
+
+## What was new in v1.53
 - **Subtitles come up earlier:** AniUltimatium's subtitles now appear a moment before each line is spoken (0.75 s by default; Settings: Off, 0.5 s, 0.75 s or 1 s) and still go on time.
 - **Late player subtitles replaced:** on Capella the player's own subtitles are switched off whenever AniUltimatium has synced ones for the title, and Auto tries anime sources with subtitles burned into the picture last (those cannot be synced or removed). There is no AI that can erase burned-in text from a TV picture, so this is done by choosing a better source. On/off in Settings.
 - **No more P2P or torrents:** the torrent add-ons (Torrentio, Peerflix), P2P playback, the ThunderStream torrent picker and the Android app's BitTorrent engine are gone (the Android app is smaller). Auto now goes straight to the hosted players. AniUltimatium Lite keeps its add-on and P2P features.

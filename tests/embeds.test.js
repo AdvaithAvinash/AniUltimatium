@@ -51,12 +51,14 @@ test('hosted movie players are never sandboxed (they stop with a "sandbox not al
   assert.ok(!/Block popups in hosted/.test(main));
 });
 
-test('Auto: a hosted player that never gets the film moving is replaced by the next server after 1 minute (CineSrc: 2.5 minutes); a picked server is kept', () => {
+test('Auto: a player that never gets the film moving is replaced after 1 minute; one that talks but finds no video after 20 s (25 s on TVs); a picked server is kept', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
   assert.match(main, /state\.embedStall = setTimeout\(function \(\) \{/);
   assert.match(main, /if \(state\.mvia && state\.mvia !== 'auto'\) return;/);
-  assert.match(main, /var stallMs = state\.embedName === 'CineSrc' \? 150000 : 60000;/); assert.match(main, /'2\.5 minutes' : '1 minute'/); assert.match(main, /\}, stallMs\);/);
-  assert.match(main, /clearTimeout\(state\.embedStall\); clearInterval\(state\.embedMoveIv\);/, 'stopped when the player closes');
+  assert.match(main, /var stallMs = 60000;/); assert.match(main, /\}, stallMs\);/);
+  assert.match(main, /state\.embedNoVid = setTimeout\(function \(\) \{\n      if \(etk !== state\.token \|\| !state\.embed \|\| \(state\.cin && state\.cin\.d > 0\) \|\| state\.embedMoved\) return;/);
+  assert.match(main, /\}, IS_TV \? 25000 : 20000\);/);
+  assert.match(main, /clearTimeout\(state\.embedStall\); clearTimeout\(state\.embedNoVid\); clearInterval\(state\.embedMoveIv\);/, 'stopped when the player closes');
 });
 
 test('Servers: codenames only (the real player is never shown); removed and added players', () => {
