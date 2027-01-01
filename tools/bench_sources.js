@@ -2,14 +2,14 @@
 // Repeatable source-discovery benchmark: measures time until the app would have a usable stream (the same retry/skip loop the
 // app runs, one request at a time). Usage:  node tools/bench_sources.js [baseUrl] [shows=12] [reps=2]
 // Compares the old behaviour (?turbo=0) with TurboScrape on the same deployment, interleaved.
-// Scenarios: cold (fresh episode), warm (same request again), animex-down (skip=animex), two-down (skip=animex,anikoto).
+// Scenarios: cold (fresh episode), warm (same request again), polaris-down (skip=polaris), two-down (skip=polaris,aurora).
 // "down" scenarios simulate a failing primary source with ?skip=, exactly what the app sends after a source fails to play.
 const BASE = (process.argv[2] || 'https://aniultimatium.advaithavinash404.workers.dev').replace(/\/+$/, '');
 const SHOWS = parseInt(process.argv[3] || '12', 10), REPS = parseInt(process.argv[4] || '2', 10);
 const F = 'id idMal title{english romaji native} status format episodes seasonYear startDate{year month day} genres synonyms nextAiringEpisode{episode airingAt timeUntilAiring}';
 const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN; };
 const jget = async (u, to = 60000) => { const t0 = Date.now(); const r = await fetch(u, { signal: AbortSignal.timeout(to) }); const j = await r.json().catch(() => ({})); return { ms: Date.now() - t0, j, status: r.status }; };
-const ORDER = ['animex', 'anikoto', 'animeyubi', 'aniwaves'];
+const ORDER = ['polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor'];
 async function discover(m, ep, skip0, extra) {                       // emulates the app: follow retry/skip until a stream (or a final failure)
   const title = m.title.english || m.title.romaji;
   let skip = skip0 || '', calls = 0, ms = 0, key = null, ok = false, crashes = 0;
@@ -35,7 +35,7 @@ async function discover(m, ep, skip0, extra) {                       // emulates
   const media = al.data.Page.media;
   // A/B on the SAME deployment at the SAME time: `turbo=0` makes the backend behave like before TurboScrape (one source at a time,
   // full timeouts, no caching); the default is the new behaviour. Pairs alternate order so neither side is favoured by timing.
-  const SC = ['cold', 'warm', 'animex-down', 'two-down'], MODES = { old: { turbo: '0' }, new: {} };
+  const SC = ['cold', 'warm', 'polaris-down', 'two-down'], MODES = { old: { turbo: '0' }, new: {} };
   const res = {}, fails = {}, calls = {}, crash = {};
   for (const sc of SC) for (const m of ['old', 'new']) { res[sc + m] = []; fails[sc + m] = 0; calls[sc + m] = []; crash[sc + m] = 0; }
   const note = (sc, m, r) => { res[sc + m].push(r.ms); calls[sc + m].push(r.calls); crash[sc + m] += r.crashes; if (!r.ok) fails[sc + m]++; };
@@ -50,8 +50,8 @@ async function discover(m, ep, skip0, extra) {                       // emulates
         }
       };
       await pair('cold', ep, '', true);
-      await pair('animex-down', ep + 6, 'animex');
-      await pair('two-down', ep + 12, 'animex,anikoto');
+      await pair('polaris-down', ep + 6, 'polaris');
+      await pair('two-down', ep + 12, 'polaris,aurora');
     }
   }
   console.log(`bench ${BASE}  shows=${media.length} reps=${REPS}  (old = ?turbo=0, new = default; sequential requests; each sample = time until a usable stream)`);

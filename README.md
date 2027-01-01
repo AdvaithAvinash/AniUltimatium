@@ -37,7 +37,7 @@ Download the latest [`Aniultimatium.wgt`](https://github.com/AdvaithAvinash/AniU
 | **TV support** | Samsung Tizen 3.0 (2017) and newer (layout and scrolling checked against a Chromium 56 engine, the browser inside Tizen 4 TVs; Tizen 3 has its own compatibility layer, see the FAQ); Android TV / Google TV and Amazon Fire TV (Android 5+ / Fire OS 5+) |
 | **Languages** | English subtitles (OpenSubtitles auto-picked, 15+ other languages) and English dub where a source has one; Japanese audio by default |
 | **Control** | Built for the 10-key remote: arrows, OK, Return, media keys. Mouse and keyboard work on a laptop |
-| **Sources** | AnimeX (default), AniKoto, AnimeYubi, AniWaves, ranked automatically from real playback results on *your* TV (SourceIQ) |
+| **Sources** | Polaris (default), Aurora, Andromeda, Eclipse, Solaris, Meteor, ranked automatically from real playback results on *your* TV (SourceIQ) |
 | **Accounts** | Optional sync of Continue Watching / My List / History, and optional [AniList](https://anilist.co) linking |
 | **Live TV (IPTV)** | Bring your own M3U playlist or Xtream login (or pick free public channels): fast channel browser for 50,000+ channels, TV guide, zapping, favorites. No channels are included |
 | **Player engine** | Samsung AVPlay (the TV's native player) is used by default on Tizen 4 and can be chosen on any Samsung TV in Settings; it plays HLS / MPEG-TS / MP4 natively and falls back to the standard player automatically |
@@ -229,7 +229,7 @@ Time = until a usable (playlist-verified) stream is returned; 12 popular shows, 
 
 | Scenario | Old: median / slowest 10% | New: median / slowest 10% |
 |---|---|---|
-| Cold lookup (first AnimeX answer) | 760 ms / 8.6 s | 695 ms / 3.9 s |
+| Cold lookup (first answer; measured with the earlier sources) | 760 ms / 8.6 s | 695 ms / 3.9 s |
 | Same episode again | 675 ms / 1.1 s | 74 ms / 1.5 s |
 | AnimeX failing (falls to the next source) | 2.5 s / 7.0 s | 2.3 s / 6.4 s |
 | AnimeX and AniKoto failing | 2.5 s / 9.5 s | 2.1 s / 4.5 s |
@@ -254,7 +254,7 @@ Set `VERCEL_API_URL` at the top of `public/main.js` (any backend URL), then run 
 - *Hedged race*: the best source starts first; if it has not answered after a short, self-adjusting delay the next source starts too (at most two at a time), the first playable result wins and the loser is cancelled.
   A failure starts the next source immediately. Every source has its own time limit.
 - *Request budget*: each source's real number of outgoing requests is learned; heavy sources (AniKoto and AniWaves use 15-90 per call, the Workers free plan allows about 50) never overlap with others.
-- *Caching*: AniList results 5 min (a host that blocks AniList is remembered for 10 min), AnimeX show lookup 30 min, AnimeYubi searches 6 h, episode data 3 min, a verified result 45 s. Concurrent identical lookups share one execution.
+- *Caching*: AniList results 5 min (a host that blocks AniList is remembered for 10 min), mirror and site searches 6 h, episode data 3 min, a verified result 45 s. Concurrent identical lookups share one execution.
   Media links are never kept longer than that, so links do not go stale. Bounded to 300 small entries.
 - *Cancellation*: outgoing requests are tied to the client request; when the app leaves the episode (or a race is lost) the work is aborted. The app also aborts abandoned lookups where the browser supports `AbortController` (Tizen 4 does not; stale answers are ignored there).
 - Responses include a `trace` (per source: ok / failed / timeout / absent / cancelled and milliseconds, never URLs) and `ms` / `n` (time, outgoing requests). `?turbo=0` runs the pre-TurboScrape behaviour for comparison.
@@ -279,12 +279,24 @@ Laptop: open `http://localhost:3000`. TV: open the app → **Settings** → *Str
 Keep the computer on and on the same Wi-Fi as the TV while watching.
 
 ## Stream sources
-Anime streams come from four sources, tried one at a time in this order (chosen from tests on a Samsung TV):
+Anime streams come from six sources with codenames (like the movie servers), tried in this order and then re-ranked by SourceIQ from
+real playback on your TV. The code is in `lib/anisrc.js`.
 
-1. **AnimeX** (animex.one player API, keyed by AniList id) — default. HLS, sub + English dub, many subtitle languages, intro/outro times.
-2. **AniKoto** (via the bundled [Anivexa API](https://github.com/walterwhite-69/Anivexa-API), `all-api` dependency) — HLS 1080p with soft subs.
-3. **AnimeYubi** (ZokoAnime host) — HLS 1080p, sub + dub, English VTT.
-4. **AniWaves** (via Anivexa) — last resort.
+1. **Polaris** — [Ani.pm](https://ani.pm) (from the [everythingmoe](https://everythingmoe.com) list; via the bundled [Anivexa API](https://github.com/walterwhite-69/Anivexa-API)
+   `anipm` provider). Default: HLS 1080p, soft subs in about 10 languages plus a hard-sub stream, sub + English dub, plays from cloud servers.
+2. **Aurora** — Gogoanime, the site [node-anime-scraper](https://github.com/roflmuffin/node-anime-scraper) scrapes. gogoanime.io is gone; its mirrors play
+   from the AniHoshi player, which takes an AniList id and answers with one JSON document: direct MP4 (sub + dub), English VTT, intro/outro times.
+   Shows without an AniList id go the node-anime-scraper way (search → show → episode → player) on a Gogoanime mirror (`GOGO_URL`).
+3. **Andromeda** — [ReAnime](https://github.com/walterwhite-69/ReAnime.to-API) (continued as Anivexa's `reanime` provider): FlixCloud HLS 1080p, several
+   subtitle languages. Its playlists come XOR-encoded and some segments inside a PNG/WebP header; the relay (`&fx=`) turns them back into plain HLS.
+4. **Eclipse** — HiAnime's *ZokoAnime* server, the method of [Streambert](https://github.com/truelockmc/streambert): the embed is keyed by MyAnimeList id
+   (or found by title on the site, `HIANIME_URL`), HLS + English VTT, needs its Referer (relayed).
+5. **Solaris** — AllAnime, as in [Zangetsu](https://github.com/Spyou/Zangetsu)'s provider with its embed extractors (mp4upload, ok.ru, Streamlare,
+   DoodStream). When AllAnime asks for its newer client handshake the Anivexa `mkissa` provider is tried (Node server only: it needs ~250 requests).
+6. **Meteor** — AnimePahe + kwik, the scraper of [monkey-dl](https://github.com/Oshan96/monkey-dl), on the current page layout (`ANIMEPAHE_URL`). AnimePahe
+   is behind a bot check: when the check answers, the source says so and gives up (nothing is bypassed). It works where the site lets the server in.
+
+Streambert and Zangetsu are GPL-3.0: no code was copied from them, only their steps were re-implemented (see `NOTICE.md`).
 
 Streams whose CDN needs a Referer are relayed by `/api?action=proxy` (playlists rewritten); subtitle files are converted to WebVTT.
 Each stream's playlist is checked from the server before it is handed out. On **Cloudflare Workers** (free plan ≈ 50 outgoing requests
