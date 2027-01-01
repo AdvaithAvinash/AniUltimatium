@@ -18,6 +18,7 @@ try {
 
 const accounts = require('../lib/accounts');
 const movies = require('../lib/movies');
+const soon = require('../lib/soon');
 const cinemeta = require('../lib/cinemeta');
 const extras = require('../lib/extras');
 const addons = require('../lib/addons');
@@ -486,7 +487,7 @@ async function pairPut(b) {
     data = { type: 'debrid', p: prov, k: key };
   } else if (b.kind === 'stremio') {                       // add-ons the phone read from the user's own Stremio account (the sign-in happens in the phone's browser; no password or key ever reaches this server)
     const list = (Array.isArray(b.addons) ? b.addons : []).slice(0, 20).map(x => ({ url: str(x && x.url, 1500), name: str(x && x.name, 60), st: !!(x && x.st), sub: !!(x && x.sub) })).filter(x => /^https:\/\/[^\s]+$/i.test(x.url));
-    const pre = {}; for (const k of ['torrentio', 'peerflix', 'cinemeta', 'watchhub', 'opensubs', 'pubdomain']) if (b.pre && typeof b.pre[k] === 'boolean') pre[k] = b.pre[k];
+    const pre = {}; for (const k of ['cinemeta', 'watchhub', 'opensubs', 'pubdomain']) if (b.pre && typeof b.pre[k] === 'boolean') pre[k] = b.pre[k];
     data = { type: 'stremio', addons: list, pre };
   } else if (b.kind === 'addon' || b.kind === 'cinepro') {
     const url = str(b.url, 1500);
@@ -640,6 +641,8 @@ async function handle(req, res) {
       case 'title_extra':                                  // cast, trailers and fanart.tv artwork for one movie page (?id=tt..&type=movie|series)
         if (!/^tt\d{5,10}$/.test(q.id || '')) return send(res, 400, { error: 'id required' }, 'no-store');
         return send(res, 200, await turbo.cached('tx:' + q.id + (q.type || ''), 12 * 3600 * 1000, () => extras.titleExtra(q.id, q.type, process.env.FANART_KEY || '')), 's-maxage=43200');
+      case 'coming_soon':                                  // Coming Soon for movies / TV (type=series): Simkl's calendar files, kept for 3 hours
+        return send(res, 200, await turbo.cached('soon:' + (q.type === 'series' ? 'tv' : 'mv'), 3 * 3600 * 1000, () => soon.comingSoon(q.type)), 's-maxage=10800');
       case 'tv_meta':
         if (!/^tt\d+$/.test(q.id || '')) return send(res, 400, { error: 'id required' }, 'no-store');
         return send(res, 200, await turbo.cached('tvm:' + q.id, 6 * 3600 * 1000, () => cinemeta.seriesMeta(q.id)), 's-maxage=21600');
@@ -663,8 +666,6 @@ async function handle(req, res) {
         return send(res, 200, await sportsrc.find(q), 'no-store');
       case 'sportsrc':              // Live Sports source "SportSRC": matches and stream embeds through the server's licence key (lib/sportsapi.js)
         return send(res, 200, await sportsapi.call(q, { key: req.headers['x-sportsrc-key'] }), 's-maxage=60');
-      case 'thunder_status':
-        return send(res, 200, await movies.thunderStatus(), 'no-store');
       case 'addon_check':
         return send(res, 200, await addons.addonInfo(q.url), 'no-store');
       case 'subs':

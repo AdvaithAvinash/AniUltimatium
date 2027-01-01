@@ -1,9 +1,20 @@
-# Aniultimatium — Stable v1.52
+# Aniultimatium — Stable v1.53
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.52
+## What is new in v1.53
+- **Subtitles come up earlier:** AniUltimatium's subtitles now appear a moment before each line is spoken (0.75 s by default; Settings: Off, 0.5 s, 0.75 s or 1 s) and still go on time.
+- **Late player subtitles replaced:** on Capella the player's own subtitles are switched off whenever AniUltimatium has synced ones for the title, and Auto tries anime sources with subtitles burned into the picture last (those cannot be synced or removed). There is no AI that can erase burned-in text from a TV picture, so this is done by choosing a better source. On/off in Settings.
+- **No more P2P or torrents:** the torrent add-ons (Torrentio, Peerflix), P2P playback, the ThunderStream torrent picker and the Android app's BitTorrent engine are gone (the Android app is smaller). Auto now goes straight to the hosted players. AniUltimatium Lite keeps its add-on and P2P features.
+- **Auto (SourceIQ) card:** redesigned, bigger on TVs, with a progress bar and "x of y checked". For anime a source gets its tick only once the picture really plays on this TV; a source that was found but does not play here is crossed and the same card carries on.
+- **Coming Soon:** a new row on the Anime, Movies and TV Shows pages. Anime from AniList; films and season or series premieres from Simkl's release calendar (the most anticipated first). Each poster shows its date.
+- **Search:** every category tile now has two posters of its own category.
+- **Modern (top bar):** Settings is now one sheet of grouped cards with switches and a short explanation under each option (like cno's). The top banner slides between titles, and the active dash fills up until the next one.
+- **Modern Alternate:** a new look modelled on AtlanticTV: transparent icon side bar, a search pill and a bell at the top right, a centred banner (logo, stars, % score, Play and My List), the next titles as picture cards beside it, poster-only rows and the Top 10 as a panel on the right.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium, also with a Samsung TV identity and a slowed CPU), with the tests and the old-TV compatibility check. The Android app was built by the release workflow, not tested on a device.
+
+## What was new in v1.52
 - **Search works on Samsung TVs:** in the Modern looks, typing a search with the Samsung remote's on-screen keyboard did nothing, because that keyboard often hands over the text only when you press **Done** (or changes it silently). Search now runs on Done, on Cancel and whenever the text in the box changes.
 - **Modern is faster on TVs:** on TVs the app drops the effects TV graphics chips are slow at (frosted-glass bars, blurred and slowly zooming backgrounds, soft glows around the focused poster, shimmering placeholders) and keeps the layouts and animations. Scrolling with the remote is also a little shorter. Measured in a browser slowed down to TV speed, moving around the home screen went from about 19–26 to 30–39 frames per second.
 - **Not tested on a real TV;** checked in a desktop browser (Chromium) with a Samsung TV identity and a slowed CPU, with the tests and the old-TV compatibility check.

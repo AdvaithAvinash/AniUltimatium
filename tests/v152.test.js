@@ -22,7 +22,7 @@ test('TVs: no frosted glass, no blurred or zooming backgrounds, no shimmer, a pl
   assert.ok(tv, 'TV block present');
   assert.match(tv, /body\.tv \*,body\.tv \*:before,body\.tv \*:after\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
   assert.match(tv, /body\.tv #dBg\{-webkit-filter:none!important;filter:none!important/);
-  assert.match(tv, /body\.tv #heroBg,body\.tv\.ui-cine #heroBg:not\(\.swap\)\{-webkit-animation:none!important;animation:none!important\}/);
+  assert.match(tv, /body\.tv #heroBg:not\(\.slin\),body\.tv\.ui-cine #heroBg:not\(\.swap\):not\(\.slin\)\{-webkit-animation:none!important;animation:none!important\}/);
   assert.match(tv, /body\.tv \.card\.focused \.poster\{box-shadow:0 0 0 \.18rem #fff!important\}/);
   assert.match(tv, /transition:transform \.16s ease-out!important/);
   assert.match(tv, /body\.tv \.card \.poster\{-webkit-transition:none!important;transition:none!important\}/);
