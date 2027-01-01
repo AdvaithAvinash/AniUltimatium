@@ -5,14 +5,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('Torrentio, Comet and Peerflix are preinstalled, on by default, switchable', () => {
+test('Torrentio and Peerflix are preinstalled, on by default, switchable; no ElfHosted add-ons (their free copies are rate-limited)', () => {
   const m = read('public/main.js');
   assert.ok(m.includes('https://torrentio.strem.fun/qualityfilter=480p,720p,other/manifest.json'));
   assert.ok(m.includes('https://addon.peerflix.mov/manifest.json'));
-  const c = m.match(/https:\/\/comet\.elfhosted\.com\/([^/']+)\/manifest\.json/);
-  assert.ok(c); const cfg = JSON.parse(Buffer.from(c[1], 'base64').toString());
-  assert.strictEqual(cfg.removeTrash, true);
+  for (const f of ['public/main.js', 'public/add.html', 'api/index.js']) assert.ok(!/elfhosted|id: 'comet'|\['comet', 'Comet'\]|submaker/i.test(read(f)), f);
   assert.ok(/function preState\(id\)[^}]*'on'/.test(m) && /already preinstalled/.test(m));
+});
+
+test('add-on message "streams" (rate limited, obsolete configuration, [❌]) are never taken for a video', () => {
+  const { isNotice } = require('../lib/addons');
+  assert.ok(isNotice({ name: '[❌] Comet', description: '⚠️ OBSOLETE CONFIGURATION, PLEASE RE-CONFIGURE ON https://comet.elfhosted.com ⚠️' }));
+  assert.ok(isNotice({ name: 'ElfHosted', title: 'Rate limited, try again later' }));
+  assert.ok(!isNotice({ name: 'Torrentio\n1080p', title: 'Fight.Club.1999.1080p.BluRay.x264\n👤 120 💾 2.1 GB' }));
 });
 
 test('Stremio account sign-in runs in the phone browser and reaches the TV through the pairing box (no KV writes)', () => {
@@ -27,7 +32,7 @@ test('AniUltimatium Lite: own entry page and package, only non-pirate preinstall
   const m = read('public/main.js'), mv = read('lib/movies.js');
   assert.ok(/var ED_LITE = !!window\.EA_LITE/.test(m));
   const lite = m.slice(m.indexOf('var PRE = ED_LITE ? ['), m.indexOf('] : [', m.indexOf('var PRE = ED_LITE ? [')));
-  ['v3-cinemeta.strem.io', 'watchhub.strem.io', 'opensubtitles-v3.strem.io', 'submaker.elfhosted.com'].forEach(u => assert.ok(lite.includes(u), u));
+  ['v3-cinemeta.strem.io', 'watchhub.strem.io', 'opensubtitles-v3.strem.io'].forEach(u => assert.ok(lite.includes(u), u));
   ['torrentio', 'comet', 'peerflix', 'publicdomain'].forEach(u => assert.ok(!lite.includes(u), u));
   const lj = read('lib/lite.js'); assert.ok(!/require\('\.\/movies'\)|EMBEDS|vidsrc|2embed|videasy|viaArchive/i.test(lj.replace(/^\/\/.*$/mg, '')), 'lib/lite.js uses no hosted players, scrapers or built-in catalogue');
   assert.ok(m.includes("action: 'lite_sources'") && read('api/index.js').includes("case 'lite_sources'"));

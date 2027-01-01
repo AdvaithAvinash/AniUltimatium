@@ -1,9 +1,14 @@
-# Aniultimatium — Stable v1.50
+# Aniultimatium — Stable v1.51
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.50
+## What is new in v1.51
+- **ElfHosted add-ons removed:** the preinstalled **Comet** (full app) and **SubMaker** (Lite) ran on ElfHosted's free servers, which limit how often they may be used ("rate limited"). Comet also only answered "obsolete configuration" now, so it gave no videos. Both are gone; Torrentio and Peerflix stay preinstalled. An ElfHosted add-on you add yourself still works.
+- **Message "streams" ignored:** some add-ons answer with a fake entry that is only a message ("rate limited", "please re-configure"). The app no longer takes those for a video.
+- **Not tested on a real TV;** checked with the tests and the old-TV compatibility check.
+
+## What was new in v1.50
 - **Auto shows what it is checking:** with the Server (movies, TV) or Source (anime) on **Auto**, a small card lists the sources by codename while the app looks for one: a spinner on the one being checked, a cross when it does not have the title, and a tick on the one that plays. Then it fades away.
   - Anime: the card shows what each source really answered.
   - Movies and TV: a server gets its tick only once its player reports the film's length (so the film really loaded). A few players never report back; those are marked "opened" instead, since the app cannot check them.
