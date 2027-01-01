@@ -19,16 +19,17 @@ test('deploy workflow: on pushes to main, tests and the old-TV check first, toke
 
 test('Perseus: cinextma\'s players (VidLink, VidKing, VidSrc.cc first) with every player as a channel on the TV player page', async () => {
   assert.match(main, /\['cinextma', 'Perseus', 'cinextma'\]/);
-  assert.match(main, /var TV_PAGE = \{ streambert: 1, cinextma: 1 \};/);
+  assert.match(main, /var TV_PAGE = \{ streambert: 1, cinextma: 1, beamcube: 1 \};/);
   const movies = require('../lib/movies');
   const real = global.fetch; global.fetch = async () => { throw new Error('offline'); };
   try {
     const r = await movies.sources({ id: 'tt1375666', tmdb: '27205', title: 'Inception', via: 'cinextma' });
     assert.equal(r.embeds[0].key, 'cinextma');
-    assert.deepEqual(r.embeds[0].feeds.slice(0, 3).map(f => f[0]), ['VidLink', 'VidKing', 'VidSrc.cc']);
+    assert.deepEqual(r.embeds[0].feeds.slice(0, 3).map(f => f[0]), ['Perseus 1', 'Perseus 2', 'Perseus 3']);
+    assert.match(r.embeds[0].feeds[0][1], /vidlink\.pro/); assert.match(r.embeds[0].feeds[1][1], /vidking/); assert.match(r.embeds[0].feeds[2][1], /vidsrc\.cc/);
     assert.equal(r.embeds[0].feeds.length, 13);
     const tv = await movies.sources({ id: 'tt0903747', tmdb: '1396', type: 'series', s: '1', e: '2', title: 'x', via: 'cinextma' });
-    assert.equal(tv.embeds[0].feeds.find(f => f[0] === 'AutoEmbed')[1], 'https://autoembed.co/tv/tmdb/1396-1-2');
+    assert.equal(tv.embeds[0].feeds.find(f => f[0] === 'Perseus 4')[1], 'https://autoembed.co/tv/tmdb/1396-1-2');
   } finally { global.fetch = real; }
 });
 

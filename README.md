@@ -286,7 +286,7 @@ The KV store is named by id in `wrangler.jsonc`, so every deploy keeps the same 
 ## Simkl and Trakt (My List)
 In the Modern looks, **My List** has three cards: **AniList**, **Simkl** and **Trakt**. Each links with a code on the TV that you confirm on your phone, then **Import** adds that service's list (AniList *Planning*, Simkl *Plan to watch*, Trakt *Watchlist*) to My List. Tokens stay on the device; the server only relays and keeps nothing.
 Simkl and Trakt only work with the server owner's own API app (both services require one):
-- **Trakt:** create an app at https://trakt.tv/oauth/applications (redirect URI `urn:ietf:wg:oauth:2.0:oob`), then add `TRAKT_CLIENT_ID` and `TRAKT_CLIENT_SECRET`.
+- **Trakt:** create an app at https://trakt.tv/oauth/applications (redirect URI `urn:ietf:wg:oauth:2.0:oob`), then add `TRAKT_CLIENT_ID`. Add `TRAKT_CLIENT_SECRET` only if Trakt issued one: new apps sign in with PKCE and get no secret, and the app then signs in without it. If Trakt refuses that, the card says so.
 - **Simkl:** create an app at https://simkl.com/settings/developer, then add `SIMKL_CLIENT_ID`.
 
 On Cloudflare add them as Worker secrets (`npx wrangler secret put TRAKT_CLIENT_ID` …, or Workers & Pages → aniultimatium → Settings → Variables and Secrets). Until they are set, the cards say the service is not set up on this server.

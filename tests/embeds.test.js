@@ -59,13 +59,14 @@ test('Auto: a hosted player that never gets the film moving is replaced by the n
   assert.match(main, /clearTimeout\(state\.embedStall\); clearInterval\(state\.embedMoveIv\);/, 'stopped when the player closes');
 });
 
-test('Servers: codenames with the real source in small text on the right; removed and added players', () => {
+test('Servers: codenames only (the real player is never shown); removed and added players', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'public/main.js'), 'utf8');
   const list = /var SERVERS = \[([\s\S]*?)\];\n  var MOVIE_SOURCES/.exec(main)[1], rows = [...list.matchAll(/\['([^']+)', '([^']+)', '([^']+)'\]/g)].map(m => [m[1], m[2], m[3]]);
   const keys = rows.map(r => r[0]), names = rows.map(r => r[1]);
   assert.deepStrictEqual(rows.slice(0, 2).map(r => r.slice(0, 2)), [['cinesrc', 'Nebula'], ['vidfast', 'Pulsar']]);
   assert.strictEqual(new Set(names).size, names.length, 'every server has its own codename'); assert.ok(names.every(n => /^[A-Z][a-z]+$/.test(n)));
-  assert.ok(rows.every(r => r[2].length > 2), 'the real source is the small text on the right'); assert.ok(!rows.some(r => /nebula|pulsar/i.test(r[2])));
+  assert.ok(rows.every(r => r[2].length > 2), 'the real player is kept for the code'); assert.ok(!rows.some(r => /nebula|pulsar/i.test(r[2])));
+  assert.match(main, /SERVERS\.map\(function \(o\) \{ return \[o\[0\], o\[1\], \/optional\/\.test\(o\[2\]\) \? 'optional, may not work everywhere' : ''\]; \}\)/, 'the pickers show no real names');
   for (const k of ['bingeapi', 'vidsrcmov', 'vidsrcsu']) assert.ok(keys.includes(k), k); for (const k of ['vidsrcto', 'vidsrcme', 'vidsrccc']) assert.ok(!keys.includes(k), k + ' removed');
   assert.ok(!/vidsrc\.(to|me|cc|sh)/.test(main.replace(/\/\/.*$/gm, '')), 'no old VidSrc domain is referenced');
   assert.match(main, /label: 'Server', opts: MOVIE_SOURCES/); assert.match(main, /label: movie \? 'Server' : 'Source'/); assert.match(main, /srvName\(state\.embedName\) \+ ' did not start/);

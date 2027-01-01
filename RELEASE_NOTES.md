@@ -1,9 +1,16 @@
-# Aniultimatium — Stable v1.47
+# Aniultimatium — Stable v1.48
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.47
+## What is new in v1.48
+- **Capella** (BeamCube's player) for movies, TV shows and anime. Movies and shows: pick **Capella** as the Server. Anime: pick **Capella** in the player's Source menu; it is also tried by itself when none of the other anime sources has the episode (only if BeamCube lists it). The app controls it like its own player (seek, pause, the time bar and resume work); on the TV apps it opens on the TV player page.
+- **Source names hidden:** the Server and Source pickers now show only the codenames (Nebula, Eclipse, Polaris, …), not the player or site behind them. The TV player page names its channels "Eclipse 1", "Perseus 3", and so on.
+- **Fixed:** a saved Eclipse or Perseus choice went back to Auto when the app was restarted.
+- **Trakt:** the client secret is now optional (new Trakt apps sign in with PKCE and get none).
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check. Capella's video did not start from the test machine (its host refused that connection); loading, naming and its "ready" message were checked.
+
+## What was new in v1.47
 - **New Search** (Modern looks): one big search bar for films, shows and anime (with a microphone where the browser supports voice input), a "Try …" suggestion, **Top Searches** in two columns and **Browse Categories** as coloured tiles with posters. Typing searches anime, movies and TV shows at once, with a section for each.
 - **New My List** (Modern looks): a big heading, your saved titles under **Saved**, and when the list is empty a short note with **Open the Library**.
 - **Link AniList, Simkl and Trakt** from My List: each card shows a code to confirm on your phone, then **Import** adds your AniList planning list, Simkl plan-to-watch list or Trakt watchlist to My List (titles already there are skipped). Simkl and Trakt need the server owner's API app (see the README); until then the card says so.
