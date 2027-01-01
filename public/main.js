@@ -711,6 +711,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (UI_CINE || UI_ALT || ED_LITE) {                                                                  // Modern looks: one clean line, "Movie • Horror • 1h 35m • 2026 • IMDb 7.5"
         var parts = [movie ? (isTv(a) ? 'TV Show' : 'Movie') : 'Anime'].concat((a.genres || []).slice(0, 2), [movie ? runtimeOf(a.runtime) : (a.episodes ? a.episodes + ' eps' : ''), a.year]).filter(Boolean);
         $('heroTags').innerHTML = airTag;
+        if (UI_CINE) {                                                                          // Modern: cno-style chips — rating, year, length, genres
+          var len = movie ? runtimeOf(a.runtime) : (a.episodes ? a.episodes + (a.episodes === 1 ? ' Episode' : ' Episodes') : '');
+          $('heroMeta').innerHTML = (a.score ? '<span class="chip-r">★ ' + esc(a.score) + (movie ? '/10' : '') + '</span>' : '') + (a.year ? '<span class="chip-y">' + ic('cal') + esc(a.year) + '</span>' : '') +
+            (len ? '<span>' + esc(len) + '</span>' : '') + (a.genres || []).slice(0, 2).map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('');
+        } else
         $('heroMeta').innerHTML = parts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + (a.score ? '<span class="score">★ ' + esc(a.score) + (movie ? '/10' : '') + '</span>' : '');
       } else {
       $('heroTags').innerHTML = '<span class="tag hot">#' + (i + 1) + (movie ? ' Popular' : ' Trending') + '</span>' +
@@ -726,6 +731,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       var p = progOf(a);
       $('heroPlay').innerHTML = ic('play') + (isTv(a) ? (p ? 'Continue ' + epLabel(a, p.ep) : 'Play S1 E1') : movie ? (p ? 'Resume' : 'Play Movie') : (p ? 'Continue EP ' + p.ep : 'Play EP 1'));
       $('heroInfo').innerHTML = ic('info') + (UI_ALT ? 'See More' : (UI_CINE || ED_LITE) ? 'View Details' : 'More Info');
+      if ($('heroAdd')) $('heroAdd').innerHTML = inList(a) ? '<b class="hadd-on">&#10003;</b>' : ic('plus');
       var dots = $('heroDots').children;
       for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : '';
       if ($('heroCount')) $('heroCount').textContent = (i + 1) + ' / ' + dots.length;
@@ -2879,7 +2885,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
     if ((UI_CINE || ED_LITE) && isHomeTab(state.view) && state.view === state.tab) {                       // Cinematic: Left on Play = previous title, Right on View Details = next title
       if (dir === 'left' && cur === $('heroPlay')) { stepHero(-1); return; }
-      if (dir === 'right' && cur === $('heroInfo')) { stepHero(1); return; }
+      if (dir === 'right' && cur === ($('heroAdd') && $('heroAdd').offsetParent ? $('heroAdd') : $('heroInfo'))) { stepHero(1); return; }
     }
     if ((UI_CINE || ED_LITE) && state.view === 'settings' && cineMove(cur, dir)) return;
     var c = center(cur), best = null, bestScore = Infinity, nav = $('nav'), inNav = nav.contains(cur);
@@ -2927,6 +2933,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (isTv(h) && !p) { loadTvMeta(h).then(function () { play(h, tvFirst(h)); }, function () { play(h, 1001); }); return; }
       play(h, h.kind === 'movie' ? 1 : (p ? p.ep : 1)); } return; }
     if (e.id === 'heroInfo') { var h2 = state.hero[state.heroIdx]; if (h2) openDetail(h2); return; }
+    if (e.id === 'heroAdd') { var h3 = state.hero[state.heroIdx]; if (h3) e.innerHTML = toggleList(h3) ? '<b class="hadd-on">&#10003;</b>' : ic('plus'); return; }
     if (e.id === 'setSave') { store.set('ea_server', $('serverInput').value.trim()); $('setUsing').textContent = 'Currently using: ' + apiBase(); toast('Saved'); state.cache = {}; loadHome(true); return; }
     if (e.id === 'setReset') { store.set('ea_server', ''); $('serverInput').value = ''; $('setUsing').textContent = 'Currently using: ' + apiBase(); toast('Reset to default'); state.cache = {}; loadHome(true); return; }
     if (e.id === 'setTest') { testStreams(); return; }

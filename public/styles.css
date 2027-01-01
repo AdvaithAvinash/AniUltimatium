@@ -1537,3 +1537,27 @@ body.ui-alt .row.top10 .rank{-webkit-text-stroke:0}
 .evhead .btn.evf,.evq{background-color:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.06)}
 .evhead .btn.evf.focused{background:#f5f5f5;color:#18181b}
 body.ui-alt #nav{box-shadow:inset -.06rem 0 0 rgba(255,255,255,.06)}
+/* ===== v1.43 cno-style banner (Modern): full-width picture, big title logo, chips (★ rating, year, length, genres), a Play pill and round
+   (i) / (+) buttons in one glass pill, and motion: the logo settles in, chips and buttons rise in one after another ===== */
+#heroAdd{display:none}
+body.ui-cine #heroBg{left:0;background-position:center 22%}
+body.ui-cine #heroLogo{max-width:min(36rem,46vw);max-height:11.5rem;-webkit-filter:drop-shadow(0 .4rem 1.6rem rgba(0,0,0,.55));filter:drop-shadow(0 .4rem 1.6rem rgba(0,0,0,.55))}
+body.ui-cine #heroLogo:not(.hidden){-webkit-animation:neoLogo .9s var(--spring) both;animation:neoLogo .9s var(--spring) both}
+@-webkit-keyframes neoLogo{from{opacity:0;-webkit-transform:scale(.94) translateY(.8rem)}to{opacity:1;-webkit-transform:none}}
+@keyframes neoLogo{from{opacity:0;transform:scale(.94) translateY(.8rem)}to{opacity:1;transform:none}}
+body.ui-cine #heroMeta>span .ic{width:1.05rem;height:1.05rem;margin-right:.45rem;fill:currentColor}
+body.ui-cine #heroMeta .chip-r{color:#fff}
+body.ui-cine #heroMeta .chip-r:first-letter{color:#ffc53d}
+body.ui-cine #heroBody:not(.swap) #heroMeta>span{-webkit-animation:neoUp .6s var(--spring) both;animation:neoUp .6s var(--spring) both}
+body.ui-cine #heroBody:not(.swap) #heroMeta>span:nth-child(2){-webkit-animation-delay:.05s;animation-delay:.05s}
+body.ui-cine #heroBody:not(.swap) #heroMeta>span:nth-child(3){-webkit-animation-delay:.1s;animation-delay:.1s}
+body.ui-cine #heroBody:not(.swap) #heroMeta>span:nth-child(4){-webkit-animation-delay:.15s;animation-delay:.15s}
+body.ui-cine #heroBody:not(.swap) #heroMeta>span:nth-child(5){-webkit-animation-delay:.2s;animation-delay:.2s}
+body.ui-cine #heroBtns{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+body.ui-cine #heroInfo.btn,body.ui-cine #heroAdd.btn{display:-webkit-inline-flex;display:inline-flex;width:3.3rem;height:3.3rem;margin-left:.55rem;padding:0;-webkit-justify-content:center;justify-content:center;font-size:0;border-radius:50%;background:rgba(39,39,42,.72);color:#f5f5f5;box-shadow:var(--rim)}
+body.ui-cine #heroInfo.btn svg.ic,body.ui-cine #heroAdd.btn svg.ic{width:1.45rem;height:1.45rem;margin:0;fill:#f5f5f5}
+body.ui-cine #heroInfo.btn.focused,body.ui-cine #heroAdd.btn.focused{background:#f5f5f5;-webkit-transform:scale(1.1);transform:scale(1.1)}
+body.ui-cine #heroInfo.btn.focused svg.ic,body.ui-cine #heroAdd.btn.focused svg.ic{fill:#18181b}
+body.ui-cine #heroAdd .hadd-on{font-size:1.3rem;font-weight:800;color:inherit}
+body.ui-cine #heroAdd.btn.focused .hadd-on{color:#18181b}
+body.ui-cine #heroInfo.btn{margin-left:.9rem}
