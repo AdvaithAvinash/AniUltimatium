@@ -1578,9 +1578,16 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (/\{tmdb\}/.test(c.url) && !d.tmdb) return null;
     return c.url.replace(/\{imdb\}|\{id\}/g, encodeURIComponent(a.id)).replace(/\{tmdb\}/g, encodeURIComponent(d.tmdb || '')).replace(/\{s\}/g, isTv(a) ? tvS(ep) : 1).replace(/\{e\}/g, isTv(a) ? tvE(ep) : 1);
   }
+  // v1.55: a server that failed in Auto on this device goes to the end of the list for 30 minutes (CineSrc's own servers fail now and then); one that plays gets its place back
+  function srvFails() { var f = store.get('ea_srvfail', null); return f && typeof f === 'object' ? f : {}; }
+  function srvFail(key) { if (!key || key === 'custom') return; var f = srvFails(); f[key] = Date.now(); store.set('ea_srvfail', f); }
+  function srvOk(key) { var f = srvFails(); if (f[key]) { delete f[key]; store.set('ea_srvfail', f); } }
+  function srvDown(key) { var t = srvFails()[key]; return !!t && Date.now() - t < 30 * 60000; }
+  function curKey() { var e = state.embeds && state.embeds[state.embedIdx || 0]; return e ? e.key : ''; }
   function embedOrder(list) {                                                    // with "Prefer sources without ads", sources seen opening popups go last
-    if (store.get('ea_noads', false) !== true || state.mvia !== 'auto') return list;
-    return list.filter(function (x) { return !hasAds(x.key); }).concat(list.filter(function (x) { return hasAds(x.key); }));
+    if (state.mvia && state.mvia !== 'auto') return list;
+    if (store.get('ea_noads', false) === true) list = list.filter(function (x) { return !hasAds(x.key); }).concat(list.filter(function (x) { return hasAds(x.key); }));
+    return list.filter(function (x) { return !srvDown(x.key); }).concat(list.filter(function (x) { return srvDown(x.key); }));
   }
   // The movie / TV "Servers". Each has a codename (what you pick and see); the third field (the real player) is for this code only, never shown. Auto tries them in this order.
   var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'], ['cinextma', 'Perseus', 'cinextma'], ['beamcube', 'Capella', 'beamcube'],
@@ -1983,7 +1990,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function chkMovieTick() {                                                       // movies: the current player is checked until it reports the video's length
     if (!chk.on || chk.kind !== 'movie' || !state.embed) return;
     var r = chk.rows[state.embedIdx || 0]; if (!r) return;
-    if (state.cin && (state.cin.d > 0 || state.embedMoved)) { r.s = 'ok'; chkDone('Playing on ' + r.n, true); return; }
+    if (state.cin && (state.cin.d > 0 || state.embedMoved)) { r.s = 'ok'; srvOk(curKey()); chkDone('Playing on ' + r.n, true); return; }
     chk.tk2 = (chk.tk2 || 0) + 1; if (chk.tk2 % 2 === 0) chkPaint();                  // the seconds counter, once a second
   }
   function chkMovieStart(i) {                                                     // called by startEmbed: the players before this one did not have it
@@ -2212,10 +2219,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (etk !== state.token || !state.embed || state.embedHeard) return;
       if (OLD_ENGINE) { hideEmbed(); showOldEng(true); }
       else if (/^(CineSrc|VidFast|VidCore|Videasy|BeamCube)$/.test(state.embedName) && state.embeds && state.embeds[(state.embedIdx || 0) + 1]) {         // these players always report back: silence means a dead player, so move on
-        state.embedIdx = (state.embedIdx || 0) + 1; var nx = state.embeds[state.embedIdx]; toast(srvName(state.embedName) + ' did not start — trying ' + srvName(nx.name)); startEmbed(nx.url);
+        srvFail(curKey()); state.embedIdx = (state.embedIdx || 0) + 1; var nx = state.embeds[state.embedIdx]; toast(srvName(state.embedName) + ' did not load — trying ' + srvName(nx.name)); startEmbed(nx.url);
       }
       else toast('Player not responding? Press Up, then Server, to try another server');
-    }, OLD_ENGINE ? 20000 : 30000);
+    }, OLD_ENGINE ? 20000 : /^(CineSrc|VidFast|VidCore|Videasy|BeamCube)$/.test(state.embedName) && (!state.mvia || state.mvia === 'auto') ? (IS_TV ? 12000 : 10000) : 30000);      // v1.55: a talking player silent for 10 s did not load (CineSrc's 500s)
     // Auto: a player that answers but never gets the film moving (stuck on its loading circle) is replaced after 1 minute (CineSrc: 2.5 minutes, it is slow to start) by the next server in the list. This is not a failure: nothing is recorded against the server.
     // "Moving" = its playback clock went forward; players that never report their clock cannot be judged, so they are left alone (Source menu to change).
     clearTimeout(state.embedStall); clearInterval(state.embedMoveIv);
@@ -2231,7 +2238,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (etk !== state.token || !state.embed || (state.cin && state.cin.d > 0) || state.embedMoved) return;
       var nv = state.embeds && state.embeds[(state.embedIdx || 0) + 1];
       if (!nv) { if (chk.on) { var lr = chk.rows[state.embedIdx || 0]; if (lr) lr.s = 'no'; chkDone('No server has found this title yet. Press Up, then Server, to pick one', false); } return; }
-      state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not find the video — trying ' + srvName(nv.name)); startEmbed(nv.url);
+      srvFail(curKey()); state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not find the video — trying ' + srvName(nv.name)); startEmbed(nv.url);
     }, IS_TV ? 25000 : 20000);
     state.embedStall = setTimeout(function () {
       if (etk !== state.token || !state.embed || state.embedMoved || OLD_ENGINE) return;
@@ -2239,7 +2246,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (!state.embedHeard) return;                                                   // silent players: the 30 s watchdog above handles the ones that should talk
       var nx = state.embeds && state.embeds[(state.embedIdx || 0) + 1];
       if (!nx) { toast(srvName(state.embedName) + ' is still not playing — press Up, then Server, to pick another'); return; }
-      state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not start in 1 minute — trying ' + srvName(nx.name)); startEmbed(nx.url);
+      srvFail(curKey()); state.embedIdx = (state.embedIdx || 0) + 1; toast(srvName(state.embedName) + ' did not start in 1 minute — trying ' + srvName(nx.name)); startEmbed(nx.url);
     }, stallMs);
     startSubLoop();                                  // OpenSubtitles overlay, locked to the player clock
     osFetchList(function () { subAuto(); });
