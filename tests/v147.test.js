@@ -44,15 +44,39 @@ test('Trakt: device code, polling states, watchlist mapped to IMDb-keyed movies 
   });
 });
 
-test('Simkl: PIN code and polling; plan-to-watch with movies, shows and anime (anime handed to the app by AniList / MAL id)', async () => {
+test('Simkl AUTH V2: device code with the required app parameters, polling states, refresh, list per type with GET settings; V1 PIN for older apps', async () => {
   await withEnv({ SIMKL_CLIENT_ID: 'scid' }, async () => {
-    let m = mockFetch([[/oauth\/pin\?client_id=scid$/, 200, { user_code: 'XY12Z', verification_url: 'https://simkl.com/pin', expires_in: 900, interval: 5 }]]);
-    try { const r = await trackers.simklStart(); assert.deepEqual([r.code, r.device], ['XY12Z', 'XY12Z']); } finally { m.restore(); }
-    m = mockFetch([[/oauth\/pin\/XY12Z/, 200, { result: 'KO', message: 'Authorization pending' }]]); try { assert.equal((await trackers.simklPoll('XY12Z')).status, 'waiting'); } finally { m.restore(); }
-    m = mockFetch([[/oauth\/pin\/XY12Z/, 200, { result: 'OK', access_token: 'simklTOKEN123' }]]); try { assert.deepEqual(await trackers.simklPoll('XY12Z'), { status: 'ok', token: 'simklTOKEN123' }); } finally { m.restore(); }
-    m = mockFetch([[/users\/settings$/, 200, { user: { name: 'S' } }], [/plantowatch$/, 200, { movies: [{ movie: { title: 'Dune', year: 2021, ids: { imdb: 'tt1160419' } } }], shows: [{ show: { title: 'Dark', ids: { imdb: 'tt5753856' } } }],
-      anime: [{ show: { title: 'Frieren', ids: { mal: 52991 } } }, { show: { title: 'X', ids: { anilist: 21 } } }] }]]);
-    try { const r = await trackers.simklList('simklTOKEN123'); assert.equal(r.items.length, 2); assert.deepEqual(r.anime, [{ anilist: null, mal: 52991, title: 'Frieren' }, { anilist: 21, mal: null, title: 'X' }]); } finally { m.restore(); }
+    const APP = /client_id=scid&app-name=aniultimatium&app-version=[\d.]+/;
+    let m = mockFetch([[/\/oauth2\/device\?/, 200, { device_code: 'dc_123456789', user_code: 'BDWP-HQPK', verification_uri: 'https://simkl.com/pin', verification_uri_complete: 'https://simkl.com/pin?user_code=BDWP-HQPK', expires_in: 900, interval: 5 }]]);
+    try {
+      const r = await trackers.simklStart();
+      assert.deepEqual([r.code, r.device, r.qr], ['BDWP-HQPK', 'v2:dc_123456789', 'https://simkl.com/pin?user_code=BDWP-HQPK']);
+      assert.match(m.seen[0].url, APP); assert.equal(m.seen[0].init.method, 'POST'); assert.match(m.seen[0].init.headers['User-Agent'], /^aniultimatium\/[\d.]+/);
+      assert.deepEqual(JSON.parse(m.seen[0].init.body), { client_id: 'scid', scope: 'media:read' });
+    } finally { m.restore(); }
+    m = mockFetch([[/\/oauth2\/device\?/, 401, { error: 'invalid_client', error_description: 'This client_id is not enabled for OAuth 2.0' }], [/\/oauth\/pin\?/, 200, { user_code: 'XY12Z', verification_url: 'https://simkl.com/pin', expires_in: 900, interval: 5 }]]);
+    try { const r = await trackers.simklStart(); assert.deepEqual([r.code, r.device, r.qr], ['XY12Z', 'v1:XY12Z', 'https://simkl.com/pin/XY12Z'], 'an AUTH V1 app falls back to the PIN'); } finally { m.restore(); }
+    for (const [st, body, want] of [[400, { error: 'authorization_pending' }, 'waiting'], [400, { error: 'slow_down' }, 'waiting'], [400, { error: 'expired_token' }, 'expired'], [400, { error: 'access_denied' }, 'denied']]) {
+      m = mockFetch([[/\/oauth2\/token\?/, st, body]]); try { assert.equal((await trackers.simklPoll('v2:dc_123456789')).status, want); } finally { m.restore(); }
+    }
+    m = mockFetch([[/\/oauth2\/token\?/, 200, { access_token: 'simkl_at_ABCDEFG', refresh_token: 'simkl_rt_HIJKLMN', expires_in: 604800 }]]);
+    try {
+      const r = await trackers.simklPoll('v2:dc_123456789');
+      assert.deepEqual(r, { status: 'ok', token: 'simkl_at_ABCDEFG', refresh: 'simkl_rt_HIJKLMN', expiresIn: 604800 });
+      assert.deepEqual(JSON.parse(m.seen[0].init.body), { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: 'dc_123456789', client_id: 'scid' });
+    } finally { m.restore(); }
+    m = mockFetch([[/\/oauth2\/token\?/, 200, { access_token: 'simkl_at_NEW12345', refresh_token: 'simkl_rt_HIJKLMN', expires_in: 604800 }]]);
+    try { const r = await trackers.simklRefresh('simkl_rt_HIJKLMN'); assert.equal(r.token, 'simkl_at_NEW12345'); assert.equal(JSON.parse(m.seen[0].init.body).grant_type, 'refresh_token'); } finally { m.restore(); }
+    m = mockFetch([[/\/oauth\/pin\/XY12Z\?/, 200, { result: 'OK', access_token: 'simklTOKEN123' }]]); try { assert.deepEqual(await trackers.simklPoll('v1:XY12Z'), { status: 'ok', token: 'simklTOKEN123' }); } finally { m.restore(); }
+    m = mockFetch([[/\/users\/settings\?/, 200, { user: { name: 'S' } }], [/all-items\/movies\/plantowatch\?/, 200, { movies: [{ movie: { title: 'Dune', year: 2021, ids: { imdb: 'tt1160419' } } }] }],
+      [/all-items\/shows\/plantowatch\?/, 200, { shows: [{ show: { title: 'Dark', ids: { imdb: 'tt5753856' } } }] }], [/all-items\/anime\/plantowatch\?/, 200, { anime: [{ show: { title: 'Frieren', ids: { mal: 52991 } } }, { show: { title: 'X', ids: { anilist: 21 } } }] }]]);
+    try {
+      const r = await trackers.simklList('simkl_at_ABCDEFG');
+      assert.equal(r.who, 'S'); assert.equal(r.items.length, 2); assert.deepEqual(r.anime, [{ anilist: null, mal: 52991, title: 'Frieren' }, { anilist: 21, mal: null, title: 'X' }]);
+      const st = m.seen.find(x => /users\/settings/.test(x.url)); assert.equal(st.init.method, 'GET'); assert.match(st.url, APP);
+      assert.ok(m.seen.every(x => APP.test(x.url)), 'every request carries client_id, app-name and app-version');
+    } finally { m.restore(); }
+    m = mockFetch([[/./, 401, {}]]); try { await assert.rejects(trackers.simklList('simkl_at_ABCDEFG'), e => e.status === 401); } finally { m.restore(); }
   });
 });
 

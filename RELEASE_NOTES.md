@@ -1,9 +1,13 @@
-# Aniultimatium — Stable v1.48
+# Aniultimatium — Stable v1.49
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.48
+## What is new in v1.49
+- **Simkl linking fixed:** Simkl now registers new apps with its newer sign-in (AUTH V2), which the app did not speak, so linking stopped at "Simkl did not give a code (400)". The app now uses Simkl's V2 TV sign-in (the QR code opens Simkl with the code already filled in), keeps the sign-in fresh by itself (Simkl's access keys last 7 days), and still works with older Simkl apps. It also sends the app name and version Simkl now asks for on every request, and reads the plan-to-watch list the way Simkl's current API expects.
+- **Not tested with a real Simkl account;** checked against Simkl's documentation and simulated answers, with the tests and the old-TV compatibility check.
+
+## What was new in v1.48
 - **Capella** (BeamCube's player) for movies, TV shows and anime. Movies and shows: pick **Capella** as the Server. Anime: pick **Capella** in the player's Source menu; it is also tried by itself when none of the other anime sources has the episode (only if BeamCube lists it). The app controls it like its own player (seek, pause, the time bar and resume work); on the TV apps it opens on the TV player page.
 - **Source names hidden:** the Server and Source pickers now show only the codenames (Nebula, Eclipse, Polaris, …), not the player or site behind them. The TV player page names its channels "Eclipse 1", "Perseus 3", and so on.
 - **Fixed:** a saved Eclipse or Perseus choice went back to Auto when the app was restarted.
