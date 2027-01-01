@@ -555,6 +555,70 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     $('rows').appendChild(row);
   }
 
+  // ---- Modern looks: wide cards (poster + text on a dark card) and the "Everything" grid with filters ----
+  function wideCard(a) {
+    var c = el('div', 'card wcard focusable'), p = el('div', 'poster'), img = el('img'); img.alt = '';
+    img.onload = function () { img.className = 'ld'; };
+    img.onerror = function () { img.style.display = 'none'; };
+    lazyImg(img, (a.coverSm && a.coverSm !== a.cover) ? a.coverSm : a.cover, a.cover);
+    p.appendChild(img); c.appendChild(p);
+    var meta = [(a.genres || []).slice(0, 2).join(' · '), a.year, a.score ? '★ ' + a.score : ''].filter(Boolean).join('   ·   ');
+    c.appendChild(el('div', 'wtx', '<b>' + esc(tname(a)) + '</b>' + (meta ? '<i>' + esc(meta) + '</i>' : '') + (a.description ? '<p>' + esc(a.description) + '</p>' : '')));
+    c.__anime = a; return c;
+  }
+  function addWideRow(title, items) {
+    var row = el('div', 'row wide');
+    row.appendChild(el('div', 'rowhead', '<h3>' + esc(title) + '</h3><div class="rowbtns"><button class="rowbtn" data-dir="-1">&#8249;</button><button class="rowbtn" data-dir="1">&#8250;</button></div>'));
+    var track = el('div', 'track'); items.forEach(function (a) { track.appendChild(wideCard(a)); });
+    row.appendChild(track); $('rows').appendChild(row);
+  }
+  function addEverything(rows) {
+    var seen = {}, all = [];
+    rows.forEach(function (r) { (r.items || []).forEach(function (a) { if (a && a.id != null && !seen[a.id]) { seen[a.id] = 1; all.push(a); } }); });
+    if (all.length < 8) return;
+    var gs = [], ys = [];
+    all.forEach(function (a, i) { a.__ord = i; (a.genres || []).forEach(function (g) { if (gs.indexOf(g) < 0) gs.push(g); }); if (a.year && ys.indexOf(a.year) < 0) ys.push(a.year); });
+    gs.sort(); ys.sort(function (x, y) { return y - x; });
+    var f = { q: '', g: '', y: '', w: '', sort: 'pop' };
+    var sec = el('div', 'evsec'), head = el('div', 'evhead', '<h3>Everything</h3>'), grid = el('div', 'cards evgrid'), cnt = el('span', 'evcount');
+    var inp = el('input', 'focusable evq'); inp.type = 'text'; inp.placeholder = 'Find a title'; inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.addEventListener('input', function () { f.q = inp.value.trim().toLowerCase(); paint(); });
+    head.appendChild(inp);
+    function pick(key, opts) {
+      var b = el('button', 'btn evf focusable');
+      b.__lab = function () { var o = opts[0]; for (var i = 0; i < opts.length; i++) if (opts[i][0] === f[key]) o = opts[i]; b.innerHTML = esc(o[1]) + '<span class="evc">&#8645;</span>'; b.className = 'btn evf focusable' + (f[key] !== opts[0][0] ? ' on' : '') + (b.className.indexOf('focused') >= 0 ? ' focused' : ''); };
+      b.__evf = function () { var i = 0; for (var k = 0; k < opts.length; k++) if (opts[k][0] === f[key]) i = k; f[key] = opts[(i + 1) % opts.length][0]; b.__lab(); paint(); };
+      b.__lab(); head.appendChild(b); return b;
+    }
+    pick('g', [['', 'All Genres']].concat(gs.map(function (g) { return [g, g]; })));
+    pick('y', [['', 'Any Year']].concat(ys.slice(0, 15).map(function (y) { return [y, String(y)]; })));
+    pick('w', [['', 'Watched or Not'], ['no', 'Not watched'], ['yes', 'Watched']]);
+    var sb = pick('sort', [['pop', 'Popular'], ['new', 'Newest'], ['top', 'Top Rated'], ['az', 'A–Z'], ['mix', 'Shuffled']]);
+    var sh = el('button', 'btn evf evshuf focusable', '&#10542;'); sh.title = 'Shuffle';
+    sh.__evf = function () { f.sort = 'mix'; f.seed = Math.random(); sb.__lab(); paint(); };
+    head.appendChild(sh); head.appendChild(cnt);
+    function watched(a) { if (progOf(a)) return true; var k = keyOf(a), h = getHist(); for (var i = 0; i < h.length; i++) if (h[i].key === k) return true; return false; }
+    function paint() {
+      var l = all.filter(function (a) {
+        if (f.q && String(tname(a) || '').toLowerCase().indexOf(f.q) < 0) return false;
+        if (f.g && (a.genres || []).indexOf(f.g) < 0) return false;
+        if (f.y && a.year !== f.y) return false;
+        if (f.w && watched(a) !== (f.w === 'yes')) return false;
+        return true;
+      });
+      if (f.sort === 'new') l.sort(function (x, y) { return (y.year || 0) - (x.year || 0) || x.__ord - y.__ord; });
+      else if (f.sort === 'top') l.sort(function (x, y) { return (parseFloat(y.score) || 0) - (parseFloat(x.score) || 0); });
+      else if (f.sort === 'az') l.sort(function (x, y) { return String(tname(x)).localeCompare(String(tname(y))); });
+      else if (f.sort === 'mix') { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } }
+      else l.sort(function (x, y) { return x.__ord - y.__ord; });
+      grid.innerHTML = '';
+      l.slice(0, 120).forEach(function (a) { grid.appendChild(card(a)); });
+      if (!l.length) grid.appendChild(el('div', 'evempty', 'Nothing matches these filters.'));
+      cnt.textContent = l.length + (l.length === 1 ? ' title' : ' titles');
+    }
+    sec.appendChild(head); sec.appendChild(grid); $('rows').appendChild(sec);
+    paint();
+  }
   function addTopRow(title, items) {                                             // Modern looks: "Top 10" with a big number beside each poster
     addRow(title, items);
     var row = $('rows').lastChild; row.className += ' top10';
@@ -594,9 +658,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     renderContinue();
     rows = rowPrefs(rows);
     rows.forEach(function (r, i) {
-      addRow(r.title, r.items);
+      if (i === 1 && (UI_CINE || UI_ALT) && r.items.length >= 3) addWideRow(r.title, r.items); else addRow(r.title, r.items);
       if (i === 0 && (UI_CINE || UI_ALT) && r.items.length >= 5) addTopRow('Top 10 ' + (state.mode === 'anime' ? 'Anime' : state.mode === 'tv' ? 'Shows' : 'Movies') + ' Today', r.items.slice(0, 10));
     });
+    if (UI_CINE || UI_ALT) addEverything(rows);
     var feat = [];
     (rows[0] ? rows[0].items : []).forEach(function (a) { if (a.banner && feat.length < 6) feat.push(a); });
     if (!feat.length && rows[0]) feat = rows[0].items.slice(0, 5);
@@ -2848,6 +2913,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
 
   function activate(e) {
     if (e.tagName === 'INPUT') { e.focus(); return; }
+    if (e.__evf) { e.__evf(); return; }                                           // Everything grid: filter / sort / shuffle buttons
     if (e.__live && EA.live) { EA.live.activate(e); return; }
     if (e.id && /^live[A-Z]/.test(e.id) && EA.live) { EA.live.activate(e); return; }
     if (e.__sports && EA.sports) { EA.sports.activate(e); return; }

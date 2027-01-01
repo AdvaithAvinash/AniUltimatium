@@ -1,9 +1,15 @@
-# Aniultimatium — Stable v1.40
+# Aniultimatium — Stable v1.41
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.40
+## What is new in v1.41
+- **Wide cards** (Modern and Modern Alternate): the second row of Movies, TV Shows and Anime shows wide cards, with the poster on the left and the title, genres, year, rating and a short synopsis on a dark card.
+- **Everything** at the bottom of Movies, TV Shows and Anime: every title on the page in one grid, with **Find a title**, **All Genres**, **Any Year**, **Watched or Not**, a sort (Popular, Newest, Top Rated, A–Z) and **Shuffle**, plus a count of matching titles. On a remote, OK on a filter steps to its next choice; the search box works like the Search page.
+- **Smoother:** rows and pages scroll smoothly, pictures fade in, the highlighted poster's picture zooms gently, and the grid's cards rise in.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.40
 - **Fixed: dark blurred panels with a red edge on posters** that show an airing countdown ("EP 1226 · in 1d 2h"). The countdown badge was stretched over the whole poster; it is a small badge again (bottom left in Classic, top right in the Modern looks, no longer covering the rating).
 - **Fixed: the banner's title and buttons vanished** in Modern as soon as the page moved a little, leaving the left half of the banner empty. They now fade only once the banner has scrolled out of view.
 - **New look: Modern Alternate** (Settings → Look, or when a profile is first opened): a slim black icon side bar, a big banner with one meta line ("Anime · Action · 1999 · ★ 8.6"), a round white Play button and a "See More" pill, and titles with "★ rating · year · type" under the posters. Looks are now Classic, Modern (top bar) and Modern Alternate (side bar).
