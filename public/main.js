@@ -956,7 +956,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       var b = el('button', 'chip focusable' + (f === k ? ' on' : ''), (k ? ST_LABEL[k] : 'All') + ' <i>' + (cnt[k] || 0) + '</i>'); b.__lst = k; ch.appendChild(b);
     });
     var shown = l.filter(function (x) { return !f || (x.st || 'planning') === f; });
-    $('listMsg').textContent = !l.length ? 'Your list is empty. Open a title and choose “My List” to save it here.' : !shown.length ? 'Nothing here yet.' : '';
+    $('listMsg').textContent = !l.length ? (SX ? '' : 'Your list is empty. Open a title and choose “My List” to save it here.') : !shown.length ? 'Nothing here yet.' : '';
+    if (SX) { lkBuild(); lkPaint(); $('listEmpty').className = l.length ? 'hidden' : ''; ch.style.display = l.length ? '' : 'none'; }
     shown.forEach(function (a) { g.appendChild(card(a, { st: a.st || 'planning' })); });
   }
   function renderHistory() {
@@ -1127,7 +1128,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var cs = $('typeChips').children;
     for (var i = 0; i < cs.length; i++) cs[i].className = 'chip focusable' + (cs[i].__stype === state.smode ? ' on' : '') + (cs[i] === state.focusEl ? ' focused' : '');
     $('chips').style.display = state.smode !== 'anime' ? 'none' : '';
-    $('searchInput').placeholder = state.smode === 'movies' ? 'Search movies…' : state.smode === 'tv' ? 'Search TV shows…' : 'Search anime (English titles)…';
+    $('searchInput').placeholder = SX ? 'Films, shows, anime…' : state.smode === 'movies' ? 'Search movies…' : state.smode === 'tv' ? 'Search TV shows…' : 'Search anime (English titles)…';
   }
   function buildChips() {
     var tc = $('typeChips'); tc.innerHTML = '';
@@ -1145,6 +1146,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
   }
   function runSearch() {
+    if (SX) return sxRun();
     var q = $('searchInput').value.trim(), g = state.genre, movies = state.smode !== 'anime', mt = state.smode === 'tv' ? { type: 'series' } : {};
     var grid = $('searchGrid'), msg = $('searchMsg'), tk = ++state.token;
     grid.innerHTML = '';
@@ -1158,6 +1160,193 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       msg.textContent = list.length ? (q || (!movies && g) ? '' : 'Popular right now') : 'No results found.';
       list.forEach(function (a) { grid.appendChild(card(a)); });
     }).catch(function (e) { if (tk === state.token) msg.textContent = 'Search failed: ' + e.message; });
+  }
+
+  // ======================= Search, Modern looks: one bar for films, shows and anime =======================
+  // A big rounded search bar (with a microphone where the browser has voice input), "Try …" with a title to search for, Top Searches in two columns
+  // (what is trending in each catalogue right now) and Browse Categories (AniList's genres as coloured tiles with two posters each). Typing searches
+  // anime, movies and TV shows at once; the results come in one section each. Classic keeps its own search page.
+  var SX = UI_CINE || UI_ALT;
+  var SX_CATS = [['Action', '#e64a19', '#c62828'], ['Adventure', '#2e7d32', '#1b5e20'], ['Comedy', '#f9a825', '#ef6c00'], ['Drama', '#5e35b1', '#4527a0'], ['Fantasy', '#1e88e5', '#1565c0'],
+    ['Romance', '#d81b60', '#ad1457'], ['Sci-Fi', '#00838f', '#006064'], ['Slice of Life', '#7cb342', '#558b2f'], ['Mystery', '#3949ab', '#283593'], ['Horror', '#8e24aa', '#6a1b9a'],
+    ['Sports', '#f4511e', '#d84315'], ['Supernatural', '#9c27b0', '#7b1fa2'], ['Psychological', '#546e7a', '#37474f'], ['Thriller', '#e53935', '#b71c1c'], ['Mecha', '#1976d2', '#0d47a1'],
+    ['Music', '#c2185b', '#880e4f'], ['Mahou Shoujo', '#ec407a', '#d81b60']];
+  var SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function sxBuild() {
+    var v = $('viewSearch'); if (!SX || !v || $('sxBar')) return;
+    v.setAttribute('data-sx', '1');                                                 // an attribute: tab changes reset the class
+    var bar = el('div', '', ''); bar.id = 'sxBar';
+    bar.appendChild(el('span', 'sxico', ic('search')));
+    var inp = $('searchInput'); inp.placeholder = 'Films, shows, anime…'; bar.appendChild(inp);
+    if (SPEECH) { var mic = el('button', 'sxmic focusable', '<svg class="ic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>'); mic.title = 'Search by voice'; mic.__sxmic = true; bar.appendChild(mic); }
+    var head = v.querySelector('.pagehead'); head.insertBefore(bar, head.firstChild);
+    var tr = el('p', 'sxtry', ''); tr.id = 'sxTry';
+    var home = el('div', '', ''); home.id = 'sxHome';
+    var res = el('div', '', ''); res.id = 'sxRes';
+    head.parentNode.insertBefore(tr, head.nextSibling); tr.parentNode.insertBefore(home, tr.nextSibling); home.parentNode.insertBefore(res, home.nextSibling);
+  }
+  function sxPool() {                                                              // what is popular now in each catalogue the app has loaded
+    var out = [], seen = {};
+    ['anime', 'movies', 'tv'].forEach(function (m) { var d = state.cache[m]; (d && d.rows && d.rows[0] ? d.rows[0].items : []).forEach(function (a) { if (!seen[keyOf(a)]) { seen[keyOf(a)] = 1; out.push({ a: a, m: m }); } }); });
+    return out;
+  }
+  function sxTopItems() {
+    var by = { anime: [], movies: [], tv: [] }, out = [];
+    sxPool().forEach(function (x) { by[x.m].push(x.a); });
+    for (var i = 0; out.length < 10 && i < 20; i++) ['movies', 'anime', 'tv'].forEach(function (m) { if (out.length < 10 && by[m][i]) out.push(by[m][i]); });
+    return out;
+  }
+  function sxHome() {
+    var home = $('sxHome'), tr = $('sxTry'); if (!home) return;
+    var top = sxTopItems();
+    if (!top.length && !state.sxLoading) {                                        // nothing loaded yet (the app opened on Search): fetch the anime and movie charts once
+      state.sxLoading = true;
+      var done = function () { state.sxLoading = false; if (state.tab === 'search' && !$('searchInput').value.trim() && !state.genre) sxHome(); };
+      Promise.all([api({ action: 'home' }).then(function (d) { state.cache.anime = state.cache.anime || d; }).catch(function () {}),
+        api({ action: 'movies_home' }).then(function (d) { state.cache.movies = state.cache.movies || d; }).catch(function () {})]).then(done, done);
+    }
+    var t = top[Math.floor(Math.random() * Math.min(5, top.length || 1))];
+    tr.innerHTML = t ? 'Try <button class="sxtryb focusable">' + esc(tname(t)) + '</button>' : ''; if (t) tr.firstElementChild.__sxtry = tname(t);
+    home.innerHTML = '';
+    if (top.length) {
+      var sec = el('section', 'sxsec', '<h3>Top Searches</h3>'), list = el('div', 'sxtop', '');
+      top.forEach(function (a) {
+        var meta = [(a.genres || [])[0], a.year].filter(Boolean).join(' · ');
+        var b = el('button', 'sxq focusable', ic('search') + '<b>' + esc(tname(a)) + '</b><i>' + esc(meta) + '</i>'); b.__anime = a; list.appendChild(b);
+      });
+      sec.appendChild(list); home.appendChild(sec);
+    }
+    var used = {}, cs = el('section', 'sxsec', '<h3>Browse Categories</h3>'), grid = el('div', 'sxcats', ''), pool = sxPool().filter(function (x) { return x.m === 'anime'; }).map(function (x) { return x.a; });
+    SX_CATS.forEach(function (c) {
+      var t0 = el('button', 'sxcat focusable', ''); t0.style.background = 'linear-gradient(135deg,' + c[1] + ',' + c[2] + ')'; t0.__sxcat = c[0];
+      var pics = pool.filter(function (a) { return (a.genres || []).indexOf(c[0]) >= 0 && a.cover; }).sort(function (x, y) { return (used[keyOf(x)] || 0) - (used[keyOf(y)] || 0); }).slice(0, 2);      // posters not shown on another tile first
+      pics.forEach(function (a) { used[keyOf(a)] = (used[keyOf(a)] || 0) + 1; });
+      pics.forEach(function (a, i) { var im = el('img', 'sxp sxp' + i); im.alt = ''; lazyImg(im, a.coverSm || a.cover, a.cover); im.onload = function () { im.className += ' ld'; }; t0.appendChild(im); });
+      t0.appendChild(el('span', 'sxcn', esc(c[0]))); grid.appendChild(t0);
+    });
+    cs.appendChild(grid); home.appendChild(cs);
+  }
+  function sxShow(results) { var h = $('sxHome'), t = $('sxTry'), r = $('sxRes'); if (h) h.style.display = results ? 'none' : ''; if (t) t.style.display = results ? 'none' : ''; if (r) r.style.display = results ? '' : 'none'; }
+  function sxRun() {
+    var q = $('searchInput').value.trim(), g = state.genre, res = $('sxRes'), msg = $('searchMsg'), tk = ++state.token;
+    $('searchGrid').innerHTML = '';
+    if (!q && !g) { msg.textContent = ''; sxShow(false); sxHome(); return; }
+    sxShow(true); res.innerHTML = ''; msg.textContent = 'Searching…';
+    var parts = g ? [['Anime · ' + g, api({ action: 'search', genre: g })]] : [
+      ['Anime', catOn('home') ? api({ action: 'search', q: q }) : null],
+      ['Movies', catOn('movies') ? api({ action: 'movies_search', q: q }) : null],
+      ['TV Shows', catOn('tv') ? api({ action: 'movies_search', q: q, type: 'series' }) : null]].filter(function (x) { return x[1]; });
+    var secs = parts.map(function (x) { var sec = el('section', 'sxsec', '<h3>' + esc(x[0]) + '</h3>'), grid = el('div', 'cards', ''); sec.appendChild(grid); sec.style.display = 'none'; res.appendChild(sec); return { sec: sec, grid: grid }; });
+    var left = parts.length, found = 0;
+    parts.forEach(function (x, i) {
+      x[1].then(function (d) {
+        if (tk !== state.token) return;
+        var list = (d.results || []).slice(0, 18); found += list.length;
+        list.forEach(function (a) { secs[i].grid.appendChild(card(a)); });
+        if (list.length) { secs[i].sec.style.display = ''; animIn(secs[i].sec); }
+      }).catch(function () {}).then(function () { if (tk !== state.token) return; if (--left === 0) msg.textContent = found ? '' : 'No results for “' + (q || g) + '”.'; else if (found) msg.textContent = ''; });
+    });
+  }
+  function sxVoice(btn) {
+    try {
+      var r = new SPEECH(); r.lang = navigator.language || 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+      btn.className += ' on'; toast('Listening…');
+      r.onresult = function (e) { var t = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; if (t) { state.genre = null; $('searchInput').value = t; runSearch(); } };
+      r.onend = function () { btn.className = btn.className.replace(/\s*\bon\b/, ''); };
+      r.onerror = function (e) { toast('Voice search: ' + (e.error || 'not available')); };
+      r.start();
+    } catch (e) { toast('Voice search is not available here'); }
+  }
+
+  // ======================= My List, Modern looks: link cards (AniList, Simkl, Trakt) and the Saved grid =======================
+  // Each card links the service with a code on screen (confirmed on a phone) and then imports its list into My List: AniList "Planning", Simkl "Plan to watch",
+  // Trakt "Watchlist". Tokens stay on this device (Simkl / Trakt go through our server, which keeps nothing). Simkl and Trakt need the server owner's API app.
+  var LK = [['anilist', 'AniList', '#02a9ff', 'A'], ['simkl', 'Simkl', '#0b0f10', 'S'], ['trakt', 'Trakt', '#ed1c24', 'T']];
+  function lkTok(s) { return s === 'anilist' ? alAuth() : store.get('ea_' + s, null); }
+  function lkBuild() {
+    var v = $('viewList'); if (!SX || !v || $('lkCards')) return;
+    v.setAttribute('data-sx', '1');
+    var head = v.querySelector('.pagehead'); head.innerHTML = '<h2>My List</h2><p class="lksub">Your shows and films</p>';
+    var cards = el('div', '', ''); cards.id = 'lkCards';
+    var saved = el('h3', 'lksaved', 'Saved');
+    var empty = el('div', 'hidden', '<svg class="ic" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2zm0 15-5-2.18L7 18V5h10z"/></svg><h4>Nothing saved yet</h4><p>Press + on any show or film and it will wait for you here.</p>');
+    empty.id = 'listEmpty';
+    var open = el('button', 'btn focusable', '<svg class="ic" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>Open the Library'); open.id = 'listOpenLib'; empty.appendChild(open);
+    var box = el('div', 'hidden', ''); box.id = 'lkBox';
+    head.parentNode.insertBefore(cards, head.nextSibling);
+    cards.parentNode.insertBefore(saved, cards.nextSibling);
+    v.appendChild(empty); v.appendChild(box);
+    if (!state.cfg) api({ action: 'config' }).then(function (c) { state.cfg = c || {}; lkPaint(); }).catch(function () { state.cfg = {}; lkPaint(); });      // which services this server has set up
+  }
+  function lkPaint() {
+    var c = $('lkCards'); if (!c) return;
+    var on = (state.cfg && state.cfg.trackers) || {};
+    c.innerHTML = '';
+    LK.forEach(function (x) {
+      var s = x[0], t = lkTok(s), ready = s === 'anilist' ? !!(state.cfg && state.cfg.anilistClientId) || !!t : !!on[s];
+      var who = t ? (t.name || t.who || '') : '';
+      var card0 = el('div', 'lkc lk-' + s, '<span class="lkm" style="background:' + x[2] + '">' + x[3] + '</span><b>' + x[1] + '</b><i>' +
+        esc(t ? 'Linked' + (who ? ' as ' + who : '') : ready ? 'Import your ' + (s === 'trakt' ? 'watchlist' : s === 'simkl' ? 'plan-to-watch list' : 'planning list') : 'Not set up on this server yet') + '</i>');
+      var b = el('button', 'btn lkb focusable', t ? ic('plus') + 'Import' : 'Link ' + x[1]); b.__lk = { s: s, act: t ? 'import' : 'link' }; card0.appendChild(b);
+      if (t) { var u = el('button', 'btn lkx focusable', 'Unlink'); u.__lk = { s: s, act: 'unlink' }; card0.appendChild(u); }
+      c.appendChild(card0);
+    });
+  }
+  function lkAct(o) {
+    var s = o.s, name = s === 'anilist' ? 'AniList' : s === 'simkl' ? 'Simkl' : 'Trakt';
+    if (o.act === 'unlink') { if (s === 'anilist') { store.set('ea_anilist', null); renderAniList(); } else store.set('ea_' + s, null); toast(name + ' unlinked'); lkPaint(); return; }
+    if (o.act === 'import') return lkImport(s, name);
+    if (s === 'anilist') { showTab('account'); alStartLink(); return; }            // AniList has its own sign-in page (Account tab), with a QR code
+    api({ action: s + '_start' }).then(function (r) {
+      var box = $('lkBox'); box.className = '';
+      box.innerHTML = '<div class="lkin"><h3>Link ' + name + '</h3><p>On your phone or computer open</p><b class="lku">' + esc(r.url.replace(/^https?:\/\//, '')) + '</b><p>and enter</p><b class="lkcode">' + esc(r.code) + '</b><div id="lkQr"></div><p class="lkw">Waiting for you to confirm…</p><button class="btn focusable" id="lkCancel">Cancel</button></div>';
+      if (EA.qr) EA.qr($('lkQr'), r.url + (s === 'trakt' ? '' : '/' + r.code));
+      setFocus($('lkCancel'));
+      var until = Date.now() + (r.expiresIn || 600) * 1000;
+      clearInterval(state.lkPoll);
+      state.lkPoll = setInterval(function () {
+        if (Date.now() > until) { lkClose(); toast('The ' + name + ' code expired: try again'); return; }
+        api({ action: s + '_poll', device: r.device }).then(function (p) {
+          if (p.status === 'ok') { store.set('ea_' + s, { token: p.token, at: Date.now() }); lkClose(); toast(name + ' linked'); lkImport(s, name); }
+          else if (p.status === 'denied' || p.status === 'expired') { lkClose(); toast(name + ': ' + (p.status === 'denied' ? 'linking was refused' : 'the code expired')); }
+        }).catch(function () {});
+      }, Math.max(5, r.interval || 5) * 1000);
+    }).catch(function (e) { toast(e.message); });
+  }
+  function lkClose() { clearInterval(state.lkPoll); state.lkPoll = null; var b = $('lkBox'); if (b) { b.className = 'hidden'; b.innerHTML = ''; } lkPaint(); var f = document.querySelector('#lkCards .lkb'); if (f && state.tab === 'list') setFocus(f); }
+  function lkMerge(items, name) {
+    var l = store.get('ea_list', []), have = {}, n = 0;
+    l.forEach(function (x) { have[x.key || keyOf(x)] = 1; });
+    items.forEach(function (a) { var k = keyOf(a); if (have[k]) return; have[k] = 1; var it = slim(a); it.key = k; it.ts = nowTs(); it.st = 'planning'; l.push(it); n++; });
+    store.set('ea_list', l); scheduleSync(); renderList();
+    toast(n ? 'Added ' + n + ' from ' + name : 'Everything from ' + name + ' is already in My List');
+  }
+  function alIds(ids, field) {                                                    // AniList ids or MyAnimeList ids -> app titles (50 per request)
+    if (!ids.length) return Promise.resolve([]);
+    return aniQuery('query($ids:[Int]){Page(perPage:50){media(' + field + '_in:$ids,type:ANIME){' + AL_F + '}}}', { ids: ids.slice(0, 50) }).then(function (d) { return d.Page.media.map(aniMap); });
+  }
+  function lkImport(s, name) {
+    toast('Importing from ' + name + '…');
+    if (s === 'anilist') {
+      var a = alAuth();
+      (a && a.id ? Promise.resolve(a) : alLoadViewer()).then(function (v) {
+        return alGql('query($u:Int){MediaListCollection(userId:$u,type:ANIME,status:PLANNING){lists{entries{media{' + AL_F + '}}}}}', { u: v.id });
+      }).then(function (d) {
+        var out = []; ((d.MediaListCollection && d.MediaListCollection.lists) || []).forEach(function (l) { (l.entries || []).forEach(function (e) { if (e.media) out.push(aniMap(e.media)); }); });
+        lkMerge(out, name);
+      }).catch(function (e) { toast(name + ': ' + e.message); });
+      return;
+    }
+    var t = lkTok(s); if (!t) return;
+    var h = {}; h['X-' + (s === 'trakt' ? 'Trakt' : 'Simkl')] = t.token;
+    api({ action: s + '_list' }, { headers: h }).then(function (d) {
+      if (d.who) { t.who = d.who; store.set('ea_' + s, t); }
+      var an = d.anime || [];
+      return Promise.all([alIds(an.filter(function (x) { return x.anilist; }).map(function (x) { return x.anilist; }), 'id'),
+        alIds(an.filter(function (x) { return !x.anilist && x.mal; }).map(function (x) { return x.mal; }), 'idMal')]).then(function (r) {
+        lkMerge((d.items || []).concat(r[0], r[1]), name); lkPaint();
+      });
+    }).catch(function (e) { if (/expired|again|401/i.test(e.message)) { store.set('ea_' + s, null); lkPaint(); } toast(name + ': ' + e.message); });
   }
 
   // ======================= Detail =======================
@@ -3023,6 +3212,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.focusEl = e;
     if (hasCls(e, 'card')) cardInfo(e);                                    // before "focused", so its panel fades in after the pause instead of popping up
     e.className += ' focused';
+    var sxb = $('sxBar'); if (sxb) sxb.className = e.id === 'searchInput' ? 'has-focus' : '';          // the search bar lights up with its input
     if (hasCls(e, 'card')) warmNear(e);
     if ((UI_CINE || ED_LITE) && state.view === 'settings') cineFocus(e);
     if (EA.live) EA.live.onFocus(e);
@@ -3123,6 +3313,12 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.tagName === 'INPUT') { e.focus(); return; }
     if (e.__evf) { e.__evf(); return; }                                           // Everything grid: filter / sort / shuffle buttons
     if (e.__achip) { e.__achip(); return; }                                       // Airing this week: day chips
+    if (e.__sxcat) { state.genre = e.__sxcat; $('searchInput').value = ''; runSearch(); return; }        // Search: a category tile
+    if (e.__sxtry) { state.genre = null; $('searchInput').value = e.__sxtry; runSearch(); return; }      // Search: "Try …"
+    if (e.__sxmic) { sxVoice(e); return; }
+    if (e.__lk) { lkAct(e.__lk); return; }                                          // My List: link / import / unlink
+    if (e.id === 'lkCancel') { lkClose(); return; }
+    if (e.id === 'listOpenLib') { showTab('home'); return; }
     if (e.__live && EA.live) { EA.live.activate(e); return; }
     if (e.id && /^live[A-Z]/.test(e.id) && EA.live) { EA.live.activate(e); return; }
     if (e.__sports && EA.sports) { EA.sports.activate(e); return; }
@@ -3463,6 +3659,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     activate(f);
   });
   $('searchInput').addEventListener('input', function () {
+    if (SX) state.genre = null;                                                      // typing replaces a chosen category
     clearTimeout(state.searchTimer);
     state.searchTimer = setTimeout(runSearch, 450);
   });
@@ -3488,7 +3685,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   document.addEventListener('tizenhwkey', function (e) { if (e.keyName === 'back' && Date.now() - (state.lastBack || 0) > 500) { e.preventDefault && e.preventDefault(); goBack(); } });
   initPlayerIcons();
   applySubStyle(); applyAccent();
-  buildChips();
+  buildChips(); sxBuild();
   paintTabs();
   setFocus($('heroPlay'));
   (function () {                                                                               // Settings: Start on (a hidden category starts on the first shown one)

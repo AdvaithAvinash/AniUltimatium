@@ -28,7 +28,8 @@ const debrid = require('../lib/debrid');
 const kitsu = require('../lib/kitsu');
 const verify = require('../lib/verify');
 const subsLib = require('../lib/subs');
-const turbo = require('../lib/turbo');          // TurboScrape: cache + de-duplication + hedged source race + cancellation
+const turbo = require('../lib/turbo');
+const trackers = require('../lib/trackers');     // Simkl and Trakt linking for My List (device-code sign-in, watchlist import)          // TurboScrape: cache + de-duplication + hedged source race + cancellation
 turbo.installFetch();
 
 const ANILIST = 'https://graphql.anilist.co';
@@ -690,10 +691,17 @@ async function handle(req, res) {
       }
       // ---- AniList account linking (TV shows a code; a phone/laptop signs in at /link.html) ----
       case 'config':
-        return send(res, 200, { anilistClientId: alClientId(), persistentStore: accounts.store.persistent() }, 'no-store');
+        return send(res, 200, { anilistClientId: alClientId(), persistentStore: accounts.store.persistent(), trackers: trackers.configured() }, 'no-store');
       case 'pair_start': return send(res, 200, await pairStart(origin), 'no-store');
       case 'pair_poll': return send(res, 200, await pairPoll(q.code), 'no-store');
       case 'pair_put': return send(res, 200, await pairPut(await readBody(req)), 'no-store');
+      // ---- Simkl / Trakt (My List): the TV shows a code, the phone confirms it; the token goes to the TV once and comes back in a header (never stored here) ----
+      case 'trakt_start': return send(res, 200, await trackers.traktStart(), 'no-store');
+      case 'trakt_poll': return send(res, 200, await trackers.traktPoll(q.device), 'no-store');
+      case 'trakt_list': return send(res, 200, await trackers.traktList(req.headers['x-trakt']), 'no-store');
+      case 'simkl_start': return send(res, 200, await trackers.simklStart(), 'no-store');
+      case 'simkl_poll': return send(res, 200, await trackers.simklPoll(q.device), 'no-store');
+      case 'simkl_list': return send(res, 200, await trackers.simklList(req.headers['x-simkl']), 'no-store');
       case 'al_start': return send(res, 200, await alStart(origin), 'no-store');
       case 'al_poll': return send(res, 200, await alPoll(q.code), 'no-store');
       case 'al_put': return send(res, 200, await alPut(await readBody(req)), 'no-store');
