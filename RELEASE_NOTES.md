@@ -1,9 +1,16 @@
-# Aniultimatium — Stable v1.45
+# Aniultimatium — Stable v1.46
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.45
+## What is new in v1.46
+- **Anime4K:** in the player press **Up → Quality → 2160p (Anime4K)**. The picture is upscaled x2 on the TV's graphics chip with Anime4K (bloc97, MIT): sharper lines on anime. It is remembered for the next episodes. A 1080p stream becomes 2160p, a 720p one 1440p. Not available with Samsung's AVPlay engine (its picture is drawn behind the page). If your device cannot keep up (fewer than about 15 pictures a second) it turns itself off and says so.
+- **Perseus for movies and TV shows:** a new Server with cinextma's players (VidLink, VidKing, VidSrc and 10 more). Like Eclipse, the TV apps open it on the TV player page, where **CH +/−** switches between the players.
+- **Smoother:** moving with the remote now glides rows and pages into place (also on older TVs), a new screen's headings and first posters rise in one after another, the banner picture slowly zooms and its title slides in on every change, and in the Modern top bar a highlight slides to the tab you pick. Fast mode and the system's "reduce motion" turn all of this off.
+- **Automatic website updates:** the website deploys itself from GitHub every time main changes (after the tests pass). It needs one repository secret, `CLOUDFLARE_API_TOKEN` (see the README).
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.45
 - **Eclipse for movies and TV shows:** a new Server that uses Streambert's players (VidSrc first, then Vidnest, Vidfast, Vidrift and Vidlove). On the Samsung and Android TV apps it opens the TV player page, the same one Live Sports uses: players that refuse to load inside the app work there, the remote drives a pointer, and **CH +/−** (or Red/Green) switches between Streambert's players. In a web browser it plays in the normal frame.
 - **Modern look, streaming-site layout** (ideas from ShuttleTV; our own code): the top bar is now the name on the left, the main tabs in a centred pill and the tools with your profile in a second pill on the right; the banner has a white **Play** pill, a **More info** pill and the round (+), with thin dashes for the titles.
 - **Airing this week** (anime, Modern and Modern Alternate): the coming 7 days of episodes with day chips (All, Today, Tomorrow, weekdays) and wide episode cards showing the day and time, **Premiere** on a first episode and **Finale** on the last.

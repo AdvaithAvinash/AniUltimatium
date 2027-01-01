@@ -18,7 +18,8 @@ test('Streambert players: VidSrc (vsembed.su) first, all of them as channels, mo
 test('the app calls it Eclipse, and on a TV app opens the website\'s TV player page with the channels', () => {
   assert.match(main, /\['streambert', 'Eclipse', 'streambert'\]/);
   assert.match(main, /function onTvApp\(\) \{ return !\/\^https\?:\$\/\.test\(location\.protocol\); \}/);
-  assert.match(main, /if \(!e \|\| e\.key !== 'streambert' \|\| !onTvApp\(\) \|\| !\(e\.feeds && e\.feeds\.length\)\) return false;/);
+  assert.match(main, /if \(!e \|\| !TV_PAGE\[e\.key\] \|\| !onTvApp\(\) \|\| !\(e\.feeds && e\.feeds\.length\)\) return false;/);
+  assert.match(main, /var TV_PAGE = \{ streambert: 1,/);
   assert.match(main, /'\/player\.html\?f=' \+ encodeURIComponent\(JSON\.stringify\(e\.feeds\.slice\(0, 40\)\)\) \+ '&i=0&t='/);
   assert.match(main, /if \(tvPlayerPage\(elist\[0\], a, ep\)\) return;/);
 });

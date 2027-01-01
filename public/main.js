@@ -79,7 +79,9 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var UI_ALT = !ED_LITE && store.get('ea_ui', 'classic') === 'alt';         // Modern Alternate: slim icon side bar, round Play button, titles under the posters
   var UI_MODERN = store.get('ea_ui', 'classic') === 'modern' || UI_ALT;          // side rail look (its remote navigation differs)
   var UI_CINE = store.get('ea_ui', 'classic') === 'cine';              // Cinematic look: Apple TV style, floating top bar (navigates like Classic)
-  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (UI_ALT ? ' ui-alt' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (function () { var v = store.get('ea_offbar', 'show'); return v === 'hide' || v === false ? ' nobar' : v === 'scroll' ? ' barscroll' : ''; })() + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
+  // Motion (glides, reveals): off in Fast mode and when the system asks for reduced motion. The same code runs in the TV apps (no CSS smooth-scroll needed).
+  function MOTION() { return !LITE && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function bodyCls() { var pz = store.get('ea_pz', 'normal'); return (IS_TV ? 'tv' : 'desktop') + (ED_LITE ? ' ed-lite' : '') + (LITE ? ' lite' : '') + (MOTION() ? ' motion' : '') + (UI_MODERN || UI_CINE ? ' ui-modern' : '') + (UI_CINE ? ' ui-cine' : '') + (UI_ALT ? ' ui-alt' : '') + (pz === 'small' ? ' pz-s' : pz === 'large' ? ' pz-l' : '') + (function () { var v = store.get('ea_offbar', 'show'); return v === 'hide' || v === false ? ' nobar' : v === 'scroll' ? ' barscroll' : ''; })() + ((function () { var pl = document.getElementById('player'); return pl && !/(^|\s)hidden(\s|$)/.test(pl.className); })() ? ' pl-open' : ''); }
   document.body.className = bodyCls();
   (function () {                                                              // the official notice bar is hidden while the player is open (a fixed bar for hours can burn in on OLED TVs)
     var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
@@ -753,6 +755,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (!feat.length && rows[0]) feat = rows[0].items.slice(0, 5);
     setHeroList(feat);
     if (isHomeTab(state.tab) && state.view === state.tab) setFocus($('heroPlay'));
+    animIn($('viewHome'));
     if (EA.feed && state.mode === 'anime') EA.feed.enrichHome(rows);
   }
   function renderContinue() {
@@ -821,7 +824,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       var dots = $('heroDots').children;
       for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : '';
       if ($('heroCount')) $('heroCount').textContent = (i + 1) + ' / ' + dots.length;
-      body.className = ''; bg.className = '';
+      body.className = ''; bg.className = ''; if (MOTION()) { void bg.offsetWidth; bg.className = 'kb'; }      // a slow zoom on each new picture
     }
     if (instant || LITE) return paint();
     body.className = 'swap'; bg.className = 'swap';
@@ -882,6 +885,15 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     list.forEach(function (b) { (MAIN_TABS[b.getAttribute('data-tab')] ? main : tools).appendChild(b); });
     tabs.appendChild(main); tabs.appendChild(tools);
     var pb = $('navProf'); if (pb) tools.appendChild(pb);
+    main.insertBefore(el('span', 'tg-ind'), main.firstChild);                      // the highlight that slides to the active tab
+    window.addEventListener('resize', moveTabInd);
+  }
+  function moveTabInd() {
+    var ind = document.querySelector('.tg-ind'), act = ind && ind.parentNode.querySelector('.tab.active');
+    if (!ind) return;
+    if (!act || act.style.display === 'none') { ind.style.opacity = '0'; return; }
+    ind.style.opacity = '1'; ind.style.width = act.offsetWidth + 'px';
+    ind.style.webkitTransform = ind.style.transform = 'translateX(' + act.offsetLeft + 'px)';
   }
   function paintTabs() {
     groupTabs();
@@ -894,6 +906,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       tabs[i].className = 'tab' + (on ? ' focusable' : '') + (t === state.tab ? ' active' : '') + (tabs[i] === state.focusEl ? ' focused' : '');
       tabs[i].__tab = t;
     }
+    if (UI_CINE) moveTabInd();
   }
   function showTab(t, focusContent) {
     var prev = state.tab;
@@ -908,6 +921,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     });
     $('nav').className = t === 'live' || activeView().scrollTop > 40 ? 'solid' : '';
     paintTabs();
+    if (prev !== t) animIn($(shown));                                               // the new screen's headings and first cards rise in
     if (isHomeTab(t)) {
       if (state.rowsDirty && state.cache[state.mode]) { state.rowsDirty = false; renderHome(state.cache[state.mode]); }
       else if (state.hero.length && state.cache[state.mode] && prev === state.tab) { renderContinue(); showHero(state.heroIdx, true); }
@@ -1192,7 +1206,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.anime = a; state.view = 'detail'; state.epRange = 0;
     state.returnFocus = state.focusEl;
     var movie = isVid(a);
-    $('detail').className = '';
+    $('detail').className = ''; animIn($('detail'));
     $('dBg').style.backgroundImage = 'url("' + (a.banner || a.cover) + '")';
     $('dCover').src = a.cover || '';
     $('dTitle').textContent = tname(a);
@@ -1278,7 +1292,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     return list.filter(function (x) { return !hasAds(x.key); }).concat(list.filter(function (x) { return hasAds(x.key); }));
   }
   // The movie / TV "Servers". Each has a codename (what you pick and see); the real player's name is the small text on the right. Auto tries them in this order.
-  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'],
+  var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'], ['cinextma', 'Perseus', 'cinextma'],
                  ['2embed', 'Vega', '2embed'], ['superembed', 'Lyra', 'superembed'], ['vidsrcmov', 'Titan', 'vidsrc.mov'], ['vidzee', 'Rigel', 'vidzee'], ['vidrock', 'Altair', 'vidrock'],
                  ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'], ['embedsu', 'Zenith', 'embed.su'], ['moviesapi', 'Nova', 'moviesapi.club'],
                  ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere']];
@@ -1754,10 +1768,11 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   // ---- The TV player page (public/player.html, on the website): the TV apps run from a local file, where many hosted players refuse to load (frame-ancestors) or miss
   // their referrer. That page frames them over https, draws a pointer the remote drives, and CH+/CH- (or Red/Green) switches players; Back returns here.
-  // Used for Eclipse (Streambert's players) on the Samsung and Android TV apps; in a web browser Eclipse plays in the normal frame.
+  // Used for Eclipse (Streambert's players) and Perseus (cinextma's players) on the Samsung and Android TV apps; in a web browser they play in the normal frame.
+  var TV_PAGE = { streambert: 1, cinextma: 1 };                                   // Eclipse (Streambert) and Perseus (cinextma): many players, one channel list
   function onTvApp() { return !/^https?:$/.test(location.protocol); }
   function tvPlayerPage(e, a, ep) {
-    if (!e || e.key !== 'streambert' || !onTvApp() || !(e.feeds && e.feeds.length)) return false;
+    if (!e || !TV_PAGE[e.key] || !onTvApp() || !(e.feeds && e.feeds.length)) return false;
     var title = tname(a) + (isTv(a) ? ' · S' + tvS(ep) + ' E' + tvE(ep) : '');
     addHist(a, ep);                                                                 // it leaves this page: remember it in History first
     closePlayer();
@@ -1765,7 +1780,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     return true;
   }
   // Hosted embed player (iframe). Used for movies when no direct file exists; Back always exits.
-  var EMBED_NAMES = [[/vsembed\.su|vidnest|vidrift|vidlove/, 'Streambert'], [/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
+  var EMBED_NAMES = [[/vsembed\.su|vidnest|vidrift|vidlove/, 'Streambert'], [/vidking|autoembed\.co|filmku|vidsrc\.(cc|to|icu)|vidlink\.pro\/[^?]*\?primaryColor=(006fee|f5a524)/, 'Cinextma'], [/vidfast/, 'VidFast'], [/videasy/, 'Videasy'], [/cinesrc/, 'CineSrc'], [/vidlink/, 'VidLink'], [/2embed/, '2Embed'], [/multiembed|streamingnow/, 'SuperEmbed'],
                      [/vidsrc\.mov/, 'VidSrc.mov'], [/bingeapi/, 'BingeAPI'], [/vidzee/, 'VidZee'], [/vidrock/, 'VidRock'], [/111movies/, '111Movies'], [/cinemaos/, 'CinemaOS'], [/nontongo/, 'NontonGo'], [/rivestream/, 'Rive'], [/vidsrc\.su/, 'VidSrc.su'], [/embed\.su/, 'Embed.su'], [/moviesapi\.club/, 'MoviesAPI']];
   function embedNameOf(url) { for (var i = 0; i < EMBED_NAMES.length; i++) if (EMBED_NAMES[i][0].test(url)) return EMBED_NAMES[i][1]; return 'VidCore'; }
   // Hosted players run WITHOUT a sandbox: nearly all of them detect the sandbox attribute and stop with a "sandbox not allowed" message, so the popup-blocking sandbox was removed.
@@ -1840,10 +1855,50 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     h.on(Hls.Events.LEVEL_SWITCHED, function () { setQualityLabel(); });
     return h;
   }
+  // ---- Anime4K (public/a4k.js): "2160p (Anime4K)" in the Quality menu upscales the anime picture x2 on the GPU. Anime only, our own player only (not
+  // Samsung AVPlay, whose picture is behind the page, and not the hosted movie players). A picture from another site without CORS is switched to our relay
+  // (CORS-open) once; a device that cannot keep up turns it off by itself and says so. The choice is remembered with the other qualities (ea_q = 'a4k').
+  function topLevel(h) { var b = 0; h.levels.forEach(function (l, i) { if (l.height > h.levels[b].height || (l.height === h.levels[b].height && l.bitrate > h.levels[b].bitrate)) b = i; }); return b; }
+  function a4kAvail() { return !!(window.A4K && A4K.available()) && !(window.AVP && AVP.use()) && !!state.anime && !isVid(state.anime) && !state.embed; }
+  function a4kOff(keepWait) {
+    if (!keepWait) state.a4kWait = false;
+    if (state.a4k) { try { state.a4k.stop(); } catch (e) { /* ignore */ } state.a4k = null; setQualityLabel(); }
+  }
+  function a4kOn(quiet) {
+    if (!a4kAvail()) { if (!quiet) toast('Anime4K is not available with this player'); return; }
+    a4kOff(true);
+    if (video.readyState < 2 || !video.videoWidth) {                             // no picture yet: start as soon as there is one
+      state.a4kWait = true;
+      video.addEventListener('loadeddata', function once() { video.removeEventListener('loadeddata', once); if (state.a4kWait) a4kOn(quiet); });
+      return;
+    }
+    state.a4kWait = false;
+    try {
+      state.a4k = A4K.start(video, video.parentNode, { onError: function (kind, msg) { state.a4k = null; a4kFail(kind, msg); } });
+      if (state.a4k && state.a4k.stopped) state.a4k = null;
+      else if (!quiet) toast('Anime4K on · upscaling to ' + state.a4k.height + 'p');
+    } catch (e) { state.a4k = null; a4kFail(e.kind, e.message); }
+    setQualityLabel();
+  }
+  function a4kFail(kind, msg) {
+    var d = state.src;
+    if (kind === 'cors' && d && d.proxyUrl && !state.a4kRelay && !state.hls) {    // a file from another site the GPU may not read: the same file through our relay
+      state.a4kRelay = true; var at = video.currentTime;
+      video.crossOrigin = 'anonymous'; video.src = d.proxyUrl;
+      video.onloadedmetadata = function () { if (at > 1) video.currentTime = at; };
+      var pr = video.play(); if (pr && pr.catch) pr.catch(function () {});
+      a4kOn(true); return;
+    }
+    if (kind === 'slow') store.set('ea_q', 'auto');                                // never start it again by itself on a device that cannot keep up
+    toast('Anime4K is off: ' + (msg || 'it could not start on this device'));
+    setQualityLabel();
+  }
+  function a4kAuto() { if (store.get('ea_q', 'auto') === 'a4k' && !state.a4k && !state.a4kWait && a4kAvail()) a4kOn(true); }
   // saved choice: 'auto' or a height (e.g. 1080). Locks to the best level <= that height.
   function applyQualityPref() {
     var movie = isVid(state.anime);
     var pref = movie ? store.get('ea_mq', 'auto') : store.get('ea_q', 'auto'), h = state.hls;
+    if (pref === 'a4k') { if (h && h.levels && h.levels.length) h.currentLevel = topLevel(h); return; }       // Anime4K: starts on the best level once the picture plays (a4kAuto)
     if (pref !== 'auto') pref = parseInt(pref, 10) || 'auto';
     if (!h || !h.levels || pref === 'auto') return;
     var best = -1, bh = 0;
@@ -1870,9 +1925,15 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         } });
       });
     }
+    if (a4kAvail()) {                                                          // 2160p (Anime4K): x2 upscale on the GPU (a4k.js); any other choice turns it off
+      if (!out.length) out.push({ label: 'Original', pref: 'auto', apply: function () {} });
+      out.forEach(function (o) { var f = o.apply; o.apply = function () { a4kOff(); f(); }; });
+      out.push({ label: '2160p (Anime4K)', pref: 'a4k', apply: function () { if (h && h.levels && h.levels.length) h.currentLevel = topLevel(h); a4kOn(false); } });
+    }
     return out;
   }
   function curQualityIndex(opts) {
+    if (state.a4k || state.a4kWait) for (var j = 0; j < opts.length; j++) if (opts[j].pref === 'a4k') return j;
     var h = state.hls;
     if (h && h.levels && h.levels.length) {
       // hls.js: currentLevel = the level PLAYING now (changes only after the next fragment), loadLevel = the level asked for.
@@ -1887,6 +1948,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function setQualityLabel() {
     var b = document.querySelector('[data-act="menu"]'); if (!b) return;
     var opts = qualityOptions();
+    if (state.a4k) { b.textContent = 'Anime4K ' + state.a4k.height + 'p'; return; }        // the real output size (x2 of the stream)
     if (!opts.length) { b.textContent = 'HD'; return; }
     var h = state.hls;
     if (h && h.levels && h.levels.length) {
@@ -2669,6 +2731,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (state.menuOpen) renderMenu();
   }
   function startVideo(d, startAt, tk) {
+    a4kOff(); state.a4kRelay = false; try { video.removeAttribute('crossorigin'); } catch (e) { /* ignore */ }
     clearTracks();
     state.src = d; state.pPlay = { key: d.key, t0: performance.now(), ok: false, failed: false }; qInit(); state.playFail = false; guardStart(); state.triedProxy = false; state.startAt = startAt; state.qIdx = 0; state.menuOpen = false; $('pmenu').className = 'hidden';
     // Subtitle tracks from the stream are fetched through the API (CORS-open) and drawn by our overlay (exact sync)
@@ -2709,6 +2772,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   video.addEventListener('playing', function () {
     if (state.liveOn) return;
     clearTimeout(state.waitTimer); pmsg('', false); paintPlayBtn();
+    a4kAuto();                                                                        // "2160p (Anime4K)" chosen before: start it on the new picture
     if (state.pq && state.pq.waitAt) { state.pq.stallMs += Date.now() - state.pq.waitAt; state.pq.waitAt = 0; }
     var p = state.pPlay;
     if (p && !p.ok && p.key && state.anime && !isVid(state.anime)) { p.ok = true; iq.recordPlay(p.key, true, performance.now() - p.t0); }      // time to first frame
@@ -2867,6 +2931,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     play(a, state.ep + 1, 0);
   });
   function stopVideo() {
+    a4kOff(); state.a4kRelay = false; try { video.removeAttribute('crossorigin'); } catch (e) { /* ignore */ }
     guardStop(); flushQuality(false); wtStop();
     if (state.hls) { state.hls.destroy(); state.hls = null; }
     try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
@@ -2966,20 +3031,44 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function scrollRoot(e) {
     return up(e, 'view') || ($('detail').contains(e) ? $('dScroll') : null);
   }
+  // Remote moves glide: an eased scroll (about a quarter second, longer for long jumps) instead of a jump. CSS smooth scrolling is not there on Tizen 4 / 5
+  // (Chromium 56 / 63) and cannot be retargeted while a key is held, so this is done here: each new target continues from where the page is now.
+  function glide(el, prop, to) {
+    var max = prop === 'scrollLeft' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    to = Math.max(0, Math.min(max, Math.round(to)));
+    var key = '__g' + prop, from = el[prop];
+    if (!MOTION() || !window.requestAnimationFrame) { el[key] = 0; el[prop] = to; return; }
+    if (Math.abs(to - from) < 2) { el[key] = 0; el[prop] = to; return; }
+    el.style.scrollBehavior = 'auto';                                            // the browser's own smooth scroll would fight every frame
+    var id = (el[key + 'n'] || 0) + 1, t0 = performance.now(), dur = Math.min(460, 200 + Math.abs(to - from) * 0.22);
+    el[key + 'n'] = id; el[key] = to;
+    (function step(now) {
+      if (el[key + 'n'] !== id) return;
+      var k = Math.min(1, Math.max(0, (now - t0) / dur)), ease = 1 - Math.pow(1 - k, 3);
+      el[prop] = from + (to - from) * ease;
+      if (k < 1) requestAnimationFrame(step); else el[key] = 0;
+    })(t0);
+  }
+  // A screen that appears (tab change, home rows drawn, detail page): its headings and its first cards rise in one after another (CSS: .vin)
+  function animIn(el) {
+    if (!el || !MOTION()) return;
+    el.className = el.className.replace(/\s*\bvin\b/g, ''); void el.offsetWidth; el.className += ' vin';
+    clearTimeout(el.__vinT); el.__vinT = setTimeout(function () { el.className = el.className.replace(/\s*\bvin\b/g, ''); }, 1400);
+  }
   function ensureVisible(e) {
     var track = e.parentNode;
-    if (track && hasCls(track, 'track')) track.scrollLeft = e.offsetLeft - (track.clientWidth - e.offsetWidth) / 2;
+    if (track && hasCls(track, 'track')) glide(track, 'scrollLeft', e.offsetLeft - (track.clientWidth - e.offsetWidth) / 2);
     var root = scrollRoot(e);
     if (!root || up(e, 'tab') || $('nav').contains(e)) return;
-    if (up(e, 'row') === null && $('hero').contains(e)) { root.scrollTop = 0; return; }
+    if (up(e, 'row') === null && $('hero').contains(e)) { glide(root, 'scrollTop', 0); return; }
     // The "camera": scroll only as far as needed to keep the focused card (and its row heading) on screen. The top bar only exists in the Classic look;
     // in the Modern look the nav is a full-height side rail, so it must not be counted as something covering the top of the page.
     var rem = parseFloat(document.documentElement.style.fontSize) || 16;
     var anchor = up(e, 'row') || e, r = anchor.getBoundingClientRect(), er = e.getBoundingClientRect(), vr = root.getBoundingClientRect();
     var barH = root === $('dScroll') || UI_MODERN ? 0 : $('nav').offsetHeight;
     var topSafe = vr.top + barH + rem * 1.2, bottomSafe = vr.bottom - rem * 1.2;
-    if (r.top < topSafe) root.scrollTop -= topSafe - r.top;                         // the row heading is above the visible area: bring it back
-    else if (er.bottom > bottomSafe) root.scrollTop += Math.min(er.bottom - bottomSafe, Math.max(0, r.top - topSafe));     // the card is cut off below: scroll down just enough (never past the row heading)
+    if (r.top < topSafe) glide(root, 'scrollTop', root.scrollTop - (topSafe - r.top));          // the row heading is above the visible area: bring it back
+    else if (er.bottom > bottomSafe) glide(root, 'scrollTop', root.scrollTop + Math.min(er.bottom - bottomSafe, Math.max(0, r.top - topSafe)));     // the card is cut off below: scroll down just enough (never past the row heading)
   }
   function candidates() {
     var roots = state.trailerOn ? [$('trailer')] : state.view === 'gate' ? [$('gate')] : state.view === 'tour' ? [$('tour')] : state.view === 'notice' ? [$('notice')] : state.view === 'modal' ? [$('liveModal')] : state.view === 'detail' ? [$('detail')] : [$('nav'), activeView()], out = [];

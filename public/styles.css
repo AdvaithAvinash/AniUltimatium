@@ -1633,3 +1633,93 @@ body .row.airing .achip.btn.focused{color:#0b0b0b;background:#fff;box-shadow:0 .
 .acard .atx i{display:block;margin-top:.15rem;font-style:normal;font-size:.82rem;font-weight:500;color:#c9c9d3}
 .acard .cadd{right:.75rem;bottom:.8rem}
 .aempty{padding:3rem 1rem;color:#8b8b96;font-size:1rem}
+
+/* Anime4K canvas (a4k.js): over the video picture, under the subtitles and controls; clicks go through to the player */
+canvas.a4k{position:absolute;z-index:0;pointer-events:none;background:#000}
+
+/* ===== Motion (v1.46): screen reveals, banner zoom and title reveal, sliding tab highlight. Only with body.motion (off in Fast mode and with reduced motion) ===== */
+@-webkit-keyframes rvUp{from{opacity:0;-webkit-transform:translateY(1.1rem)}to{opacity:1;-webkit-transform:none}}
+@keyframes rvUp{from{opacity:0;transform:translateY(1.1rem)}to{opacity:1;transform:none}}
+@-webkit-keyframes rvTxt{from{opacity:0;-webkit-transform:translateY(.7rem);letter-spacing:.06em}to{opacity:1;-webkit-transform:none}}
+@keyframes rvTxt{from{opacity:0;transform:translateY(.7rem);letter-spacing:.06em}to{opacity:1;transform:none}}
+@-webkit-keyframes kbZoom{from{-webkit-transform:scale(1.09)}to{-webkit-transform:scale(1)}}
+@keyframes kbZoom{from{transform:scale(1.09)}to{transform:scale(1)}}
+@-webkit-keyframes tReveal{from{opacity:0;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0);-webkit-transform:translateX(-.6rem)}to{opacity:1;-webkit-clip-path:inset(0 0 0 0);clip-path:inset(0 0 0 0);-webkit-transform:none}}
+@keyframes tReveal{from{opacity:0;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0);transform:translateX(-.6rem)}to{opacity:1;-webkit-clip-path:inset(0 0 0 0);clip-path:inset(0 0 0 0);transform:none}}
+/* headings: rise with the letters settling in; "backwards" fill so a card's focus zoom is never held back after the reveal */
+body.motion .vin .rowhead h3,body.motion .vin .evhead h3,body.motion .vin>h2,body.motion .vin .sechead,body.motion #detail.vin #dTitle,body.motion #detail.vin #dLogo{-webkit-animation:rvTxt .6s cubic-bezier(.2,.8,.2,1) backwards;animation:rvTxt .6s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion #detail.vin #dMeta,body.motion #detail.vin #dDesc,body.motion #detail.vin #dBtns{-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) .12s backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) .12s backwards}
+
+body.motion .vin #rows>.row:nth-child(1) .rowhead h3{-webkit-animation-delay:0.06s;animation-delay:0.06s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(1){-webkit-animation-delay:0.110s;animation-delay:0.110s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(2){-webkit-animation-delay:0.145s;animation-delay:0.145s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(3){-webkit-animation-delay:0.180s;animation-delay:0.180s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(4){-webkit-animation-delay:0.215s;animation-delay:0.215s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(5){-webkit-animation-delay:0.250s;animation-delay:0.250s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(6){-webkit-animation-delay:0.285s;animation-delay:0.285s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(7){-webkit-animation-delay:0.320s;animation-delay:0.320s}
+body.motion .vin #rows>.row:nth-child(1) .track>.card:nth-child(8){-webkit-animation-delay:0.355s;animation-delay:0.355s}
+body.motion .vin #rows>.row:nth-child(2) .rowhead h3{-webkit-animation-delay:0.13s;animation-delay:0.13s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(1){-webkit-animation-delay:0.180s;animation-delay:0.180s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(2){-webkit-animation-delay:0.215s;animation-delay:0.215s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(3){-webkit-animation-delay:0.250s;animation-delay:0.250s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(4){-webkit-animation-delay:0.285s;animation-delay:0.285s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(5){-webkit-animation-delay:0.320s;animation-delay:0.320s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(6){-webkit-animation-delay:0.355s;animation-delay:0.355s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(7){-webkit-animation-delay:0.390s;animation-delay:0.390s}
+body.motion .vin #rows>.row:nth-child(2) .track>.card:nth-child(8){-webkit-animation-delay:0.425s;animation-delay:0.425s}
+body.motion .vin #rows>.row:nth-child(3) .rowhead h3{-webkit-animation-delay:0.20s;animation-delay:0.20s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(1){-webkit-animation-delay:0.250s;animation-delay:0.250s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(2){-webkit-animation-delay:0.285s;animation-delay:0.285s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(3){-webkit-animation-delay:0.320s;animation-delay:0.320s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(4){-webkit-animation-delay:0.355s;animation-delay:0.355s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(5){-webkit-animation-delay:0.390s;animation-delay:0.390s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(6){-webkit-animation-delay:0.425s;animation-delay:0.425s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(7){-webkit-animation-delay:0.460s;animation-delay:0.460s}
+body.motion .vin #rows>.row:nth-child(3) .track>.card:nth-child(8){-webkit-animation-delay:0.495s;animation-delay:0.495s}
+body.motion .vin #rows>.row:nth-child(4) .rowhead h3{-webkit-animation-delay:0.27s;animation-delay:0.27s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(1){-webkit-animation-delay:0.320s;animation-delay:0.320s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(2){-webkit-animation-delay:0.355s;animation-delay:0.355s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(3){-webkit-animation-delay:0.390s;animation-delay:0.390s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(4){-webkit-animation-delay:0.425s;animation-delay:0.425s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(5){-webkit-animation-delay:0.460s;animation-delay:0.460s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(6){-webkit-animation-delay:0.495s;animation-delay:0.495s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(7){-webkit-animation-delay:0.530s;animation-delay:0.530s}
+body.motion .vin #rows>.row:nth-child(4) .track>.card:nth-child(8){-webkit-animation-delay:0.565s;animation-delay:0.565s}
+body.motion .vin #rows>.row:nth-child(5) .rowhead h3{-webkit-animation-delay:0.34s;animation-delay:0.34s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(1){-webkit-animation-delay:0.390s;animation-delay:0.390s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(2){-webkit-animation-delay:0.425s;animation-delay:0.425s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(3){-webkit-animation-delay:0.460s;animation-delay:0.460s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(4){-webkit-animation-delay:0.495s;animation-delay:0.495s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(5){-webkit-animation-delay:0.530s;animation-delay:0.530s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(6){-webkit-animation-delay:0.565s;animation-delay:0.565s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(7){-webkit-animation-delay:0.600s;animation-delay:0.600s}
+body.motion .vin #rows>.row:nth-child(5) .track>.card:nth-child(8){-webkit-animation-delay:0.635s;animation-delay:0.635s}
+body.motion .vin #rows>.row:nth-child(6) .rowhead h3{-webkit-animation-delay:0.41s;animation-delay:0.41s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(1),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(2),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(3),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(4),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(5),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(6),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(7),body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(8){-webkit-animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .55s cubic-bezier(.2,.8,.2,1) backwards}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(1){-webkit-animation-delay:0.460s;animation-delay:0.460s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(2){-webkit-animation-delay:0.495s;animation-delay:0.495s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(3){-webkit-animation-delay:0.530s;animation-delay:0.530s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(4){-webkit-animation-delay:0.565s;animation-delay:0.565s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(5){-webkit-animation-delay:0.600s;animation-delay:0.600s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(6){-webkit-animation-delay:0.635s;animation-delay:0.635s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(7){-webkit-animation-delay:0.670s;animation-delay:0.670s}
+body.motion .vin #rows>.row:nth-child(6) .track>.card:nth-child(8){-webkit-animation-delay:0.705s;animation-delay:0.705s}
+body.motion .vin .cards>.card:nth-child(-n+12){-webkit-animation:rvUp .5s cubic-bezier(.2,.8,.2,1) backwards;animation:rvUp .5s cubic-bezier(.2,.8,.2,1) backwards}
+/* the banner at the top: a slow zoom on each new picture, the title revealed left to right */
+body.motion #heroBg.kb{-webkit-animation:kbZoom 9s cubic-bezier(.2,.6,.2,1) both;animation:kbZoom 9s cubic-bezier(.2,.6,.2,1) both}
+body.motion #heroBody:not(.swap) #heroTitle,body.motion #heroBody:not(.swap) #heroLogo:not(.hidden){-webkit-animation:tReveal .85s cubic-bezier(.2,.8,.2,1) both;animation:tReveal .85s cubic-bezier(.2,.8,.2,1) both}
+/* Modern top bar: one highlight slides to the active tab */
+body.ui-cine .tg-main{position:relative}
+body.ui-cine .tg-main .tab{position:relative;z-index:1}
+body.ui-cine .tg-main .tab.active{background:transparent}
+body.ui-cine .tg-main .tab.active.focused{background:#fff}
+.tg-ind{position:absolute;top:.3rem;bottom:.3rem;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.12);pointer-events:none;-webkit-transition:-webkit-transform .5s cubic-bezier(.34,1.32,.5,1),width .5s cubic-bezier(.34,1.32,.5,1),opacity .2s;transition:transform .5s cubic-bezier(.34,1.32,.5,1),width .5s cubic-bezier(.34,1.32,.5,1),opacity .2s}
+body.lite .tg-ind{-webkit-transition:none;transition:none}
+@media (prefers-reduced-motion:reduce){.tg-ind{-webkit-transition:none;transition:none}}
+
