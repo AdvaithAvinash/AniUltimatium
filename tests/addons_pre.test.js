@@ -139,3 +139,10 @@ test('v1.40: air badge keeps its corner, banner text fades only after the banner
   assert.ok(m.includes('function addTopRow') && c.includes('.row.top10 .rank{'));
   assert.ok(m.includes("var UI_ALT = !ED_LITE && store.get('ea_ui', 'classic') === 'alt'") && c.includes('body.ui-alt #heroPlay.btn{') && st.includes("card('alt', 'Modern Alternate'"));
 });
+
+test('v1.41: wide cards row and the Everything grid with search, genre, year, watched, sort and shuffle (Modern looks)', () => {
+  const m = read('public/main.js'), c = read('public/styles.css');
+  assert.ok(m.includes('function wideCard(a)') && m.includes('function addWideRow') && m.includes("if (i === 1 && (UI_CINE || UI_ALT) && r.items.length >= 3) addWideRow("));
+  assert.ok(m.includes('function addEverything(rows)') && m.includes("inp.placeholder = 'Find a title'") && m.includes("[['', 'All Genres']]") && m.includes("[['', 'Watched or Not'], ['no', 'Not watched'], ['yes', 'Watched']]"));
+  assert.ok(m.includes('if (e.__evf) { e.__evf(); return; }') && c.includes('.row.wide .card.wcard{') && c.includes('.evhead .btn.evf{') && c.includes('.track,body.ui-alt .track{scroll-behavior:smooth'));
+});
