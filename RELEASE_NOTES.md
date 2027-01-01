@@ -1,9 +1,13 @@
-# Aniultimatium — Stable v1.41
+# Aniultimatium — Stable v1.42
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.41
+## What is new in v1.42
+- **Refined Modern and Modern Alternate looks:** true-black background, softer grey text, a frosted-glass top bar with a thin light rim, a crisp white highlight ring with a springy lift, smoother fades on the banner and poster titles (no colour banding), tidier chips and buttons, and thinner outlined Top 10 numbers. Classic is unchanged.
+- **Not tested on a real TV;** checked in a desktop browser (Chromium), with the tests and the old-TV compatibility check.
+
+## What was new in v1.41
 - **Wide cards** (Modern and Modern Alternate): the second row of Movies, TV Shows and Anime shows wide cards, with the poster on the left and the title, genres, year, rating and a short synopsis on a dark card.
 - **Everything** at the bottom of Movies, TV Shows and Anime: every title on the page in one grid, with **Find a title**, **All Genres**, **Any Year**, **Watched or Not**, a sort (Popular, Newest, Top Rated, A–Z) and **Shuffle**, plus a count of matching titles. On a remote, OK on a filter steps to its next choice; the search box works like the Search page.
 - **Smoother:** rows and pages scroll smoothly, pictures fade in, the highlighted poster's picture zooms gently, and the grid's cards rise in.

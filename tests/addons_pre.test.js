@@ -146,3 +146,8 @@ test('v1.41: wide cards row and the Everything grid with search, genre, year, wa
   assert.ok(m.includes('function addEverything(rows)') && m.includes("inp.placeholder = 'Find a title'") && m.includes("[['', 'All Genres']]") && m.includes("[['', 'Watched or Not'], ['no', 'Not watched'], ['yes', 'Watched']]"));
   assert.ok(m.includes('if (e.__evf) { e.__evf(); return; }') && c.includes('.row.wide .card.wcard{') && c.includes('.evhead .btn.evf{') && c.includes('.track,body.ui-alt .track{scroll-behavior:smooth'));
 });
+
+test('v1.42: refined Modern looks (true black, glass rim, white focus ring, smooth gradients, thin Top 10 outline)', () => {
+  const c = read('public/styles.css');
+  assert.ok(c.includes('v1.42 refined Modern looks') && c.includes('body.ui-cine,body.ui-alt{--bg:#000;') && c.includes('.row.top10 .rank{-webkit-text-stroke:.14rem rgba(255,255,255,.4)}'));
+});

@@ -1502,3 +1502,38 @@ body.ui-cine .poster img,body.ui-alt .poster img{-webkit-transition:opacity .45s
 body.ui-cine .card.focused .poster img,body.ui-alt .card.focused .poster img{-webkit-transform:scale(1.04);transform:scale(1.04)}
 body.ui-alt .evhead,body.ui-alt .evgrid{padding-left:4rem}
 @media (prefers-reduced-motion:reduce){.evgrid .card{-webkit-animation:none!important;animation:none!important}body.ui-cine .track,body.ui-alt .track,body.ui-cine .view,body.ui-alt .view{scroll-behavior:auto}}
+/* ===== v1.42 refined Modern looks: true black, Apple-style label greys, frosted glass with a light rim, crisp 3px white focus ring
+   with a spring lift, smooth many-step gradients (no banding), tidy chips and buttons, thin outlined Top 10 numbers ===== */
+body.ui-cine,body.ui-alt{--bg:#000;--bg2:#0c0c0f;--card:#141418;--muted:rgba(235,235,245,.62);--label3:rgba(235,235,245,.36);--fill1:rgba(255,255,255,.06);--fill2:rgba(255,255,255,.1);--fill3:rgba(255,255,255,.16);--hair:rgba(255,255,255,.08);--rim:inset .06rem .06rem 0 -.03rem rgba(255,255,255,.3),inset -.06rem -.06rem 0 -.03rem rgba(255,255,255,.12),inset 0 0 0 .03rem rgba(255,255,255,.1);--spring:cubic-bezier(.16,1,.3,1)}
+body.ui-cine #nav{background:rgba(22,22,26,.62);box-shadow:var(--rim),0 .7rem 2rem -.7rem rgba(0,0,0,.55),0 .15rem .5rem -.15rem rgba(0,0,0,.3)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.ui-cine #nav{background:rgba(22,22,26,.5);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}}
+body.ui-cine .tab{color:rgba(235,235,245,.62)}
+body.ui-cine .tab.active{color:#fff}
+body.ui-cine #heroShade{background:linear-gradient(0deg,#000 0,rgba(0,0,0,.86) 8%,rgba(0,0,0,.6) 18%,rgba(0,0,0,.3) 32%,rgba(0,0,0,.1) 46%,rgba(0,0,0,0) 58%),linear-gradient(90deg,rgba(0,0,0,.74) 0,rgba(0,0,0,.68) 12%,rgba(0,0,0,.55) 24%,rgba(0,0,0,.4) 36%,rgba(0,0,0,.22) 48%,rgba(0,0,0,.08) 60%,rgba(0,0,0,0) 72%)}
+body.ui-alt #heroShade{background:linear-gradient(0deg,#000 0,rgba(0,0,0,.86) 8%,rgba(0,0,0,.6) 18%,rgba(0,0,0,.3) 32%,rgba(0,0,0,.1) 46%,rgba(0,0,0,0) 58%),linear-gradient(90deg,rgba(0,0,0,.8) 0,rgba(0,0,0,.72) 12%,rgba(0,0,0,.56) 26%,rgba(0,0,0,.36) 40%,rgba(0,0,0,.16) 54%,rgba(0,0,0,0) 70%)}
+body.ui-cine #heroMeta>span{height:2.25rem;padding:0 .95rem;display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;font-size:.98rem;font-weight:600;color:rgba(235,235,245,.78);background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.06)}
+body.ui-cine #heroDesc,body.ui-alt #heroDesc{color:rgba(235,235,245,.7)}
+body.ui-cine .btn,body.ui-alt .btn{-webkit-transition:-webkit-transform .45s var(--spring),background .2s,color .2s,box-shadow .3s;transition:transform .45s var(--spring),background .2s,color .2s,box-shadow .3s}
+body.ui-cine .btn:active,body.ui-alt .btn:active{-webkit-transform:scale(.97);transform:scale(.97)}
+body.ui-cine #heroInfo.btn{background:rgba(39,39,42,.7);color:#f5f5f5;box-shadow:var(--rim)}
+body.ui-cine #heroInfo.btn.focused{background:#f5f5f5;color:#18181b}
+body.ui-cine .card,body.ui-alt .card{-webkit-transition:-webkit-transform .6s var(--spring);transition:transform .6s var(--spring)}
+body.ui-cine .poster,body.ui-alt .poster{border-radius:1rem;-webkit-transition:box-shadow .45s var(--spring),-webkit-filter .35s;transition:box-shadow .45s var(--spring),filter .35s}
+body.ui-cine .card .ct{border-radius:0 0 1rem 1rem;background:linear-gradient(0deg,rgba(0,0,0,.94) 0,rgba(0,0,0,.88) 14%,rgba(0,0,0,.74) 30%,rgba(0,0,0,.52) 48%,rgba(0,0,0,.28) 68%,rgba(0,0,0,.1) 86%,rgba(0,0,0,0))}
+body.ui-cine .card.focused .poster,body.ui-alt .card.focused .poster{box-shadow:0 0 0 .2rem #fff,0 1.2rem 2.6rem -.6rem rgba(0,0,0,.8)}
+body.ui-cine .card.focused,body.ui-alt .card.focused{-webkit-transform:scale(1.045);transform:scale(1.045)}
+body.ui-alt .ct{margin-top:.75rem;font-size:1.08rem;font-weight:600;letter-spacing:-.012em;color:rgba(255,255,255,.92)}
+body.ui-alt .card.focused .ct{color:#fff}
+body.ui-alt .cm{margin-top:.15rem;font-size:.95rem;font-weight:500;color:rgba(235,235,245,.62)}
+body.ui-cine .badge,body.ui-alt .badge{background:rgba(22,22,26,.62);box-shadow:var(--rim)}
+body.ui-cine .rowhead h3,body.ui-alt .rowhead h3{font-weight:700;letter-spacing:-.02em}
+body.ui-cine .rowhead h3:after{color:rgba(235,235,245,.36)}
+.row.top10 .rank{-webkit-text-stroke:.14rem rgba(255,255,255,.4)}
+.row.top10 .card.focused .rank{-webkit-text-stroke-color:rgba(255,255,255,.9)}
+body.ui-alt .row.top10 .rank{-webkit-text-stroke:0}
+.row.wide .card.wcard{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .06rem rgba(255,255,255,.08)}
+.row.wide .card.wcard.focused{background:rgba(255,255,255,.1);box-shadow:0 0 0 .2rem #fff,0 1.2rem 2.6rem -.6rem rgba(0,0,0,.8)}
+.wtx i{color:rgba(235,235,245,.62)}.wtx p{color:rgba(235,235,245,.5)}
+.evhead .btn.evf,.evq{background-color:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .07rem rgba(255,255,255,.06)}
+.evhead .btn.evf.focused{background:#f5f5f5;color:#18181b}
+body.ui-alt #nav{box-shadow:inset -.06rem 0 0 rgba(255,255,255,.06)}
