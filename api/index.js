@@ -465,6 +465,21 @@ async function pairPoll(code) {
   await accounts.store.set('ip:' + code, { at: 0, data: null }, 60000);          // hand the playlist out once and forget it
   return { status: 'ok', playlist: v.data };
 }
+// MollyMax (v1.59): the InMax Stremio add-on lists torrents only (from TamilMV) for the films in its own list. They are ranked here:
+// AVC before HEVC (more TVs and browsers decode it), 1080p / 720p before 4K or unknown, then the most seeders.
+async function mollyStreams(id) {
+  const r = await fetch('https://inmax-tmv.onrender.com/stream/movie/' + encodeURIComponent(id) + '.json', { signal: AbortSignal.timeout(45000), headers: { 'User-Agent': 'Aniultimatium' } });   // the add-on sleeps when idle: the first call can take ~30 s
+  if (!r.ok) throw Object.assign(new Error('MollyMax did not answer (HTTP ' + r.status + ')'), { status: 502 });
+  const d = await r.json().catch(() => ({}));
+  const list = (d.streams || []).filter(x => x && /^[0-9a-f]{40}$/i.test(x.infoHash || '')).map(x => {
+    const t = String(x.title || x.name || '').replace(/\s+/g, ' ').trim(), q = (/(2160|1080|720|480)p/i.exec(t) || [])[1] || '';
+    const seeds = parseInt((/👤\s*(\d+)/.exec(t) || [])[1], 10) || 0, size = (/💾\s*([\d.]+\s*[GM]B)/i.exec(t) || [])[1] || '';
+    return { hash: x.infoHash.toLowerCase(), title: t.slice(0, 120), q: q ? q + 'p' : '', hevc: /hevc|x265|h\.?265/i.test(t), seeds, size, fileIdx: Number.isInteger(x.fileIdx) ? x.fileIdx : -1,
+      trackers: (x.sources || []).filter(s => /^tracker:/i.test(s)).map(s => s.slice(8)).slice(0, 12) };
+  });
+  const score = s => (s.hevc ? 0 : 2e6) + (s.q === '1080p' ? 1e6 : s.q === '720p' ? 9e5 : s.q === '480p' ? 5e5 : 0) + Math.min(s.seeds, 4e5);
+  return list.sort((a, b) => score(b) - score(a)).slice(0, 8);
+}
 async function pairPut(b) {
   const code = cleanCode(b && b.code), bad = m => { const e = new Error(m); e.status = 400; return e; };
   const str = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
@@ -665,6 +680,10 @@ async function handle(req, res) {
         // direct = our own player (best); embeds = hosted iframe players (used when no direct file exists or the user picks it)
         const base = r.direct ? finish(r.direct, origin) : {};
         return send(res, 200, { ...base, mode: r.direct ? 'direct' : r.torrents ? 'p2p' : r.thunder ? 'pick' : 'embed', thunder: r.thunder || undefined, embeds: r.embeds, torrents: r.torrents || undefined, ...(r.torrents ? { subtitles: r.subtitles || [] } : {}), tmdb: r.tmdb, addonError: r.addonError || undefined }, 'no-store');
+      }
+      case 'mollymax': {            // MollyMax: the InMax add-on's torrents for a film (recent Indian films), best first; played by the app's torrent engine
+        if (!/^tt\d{5,10}$/.test(q.id || '')) return send(res, 400, { error: 'id required' }, 'no-store');
+        return send(res, 200, { streams: await turbo.cached('molly:' + q.id, 10 * 60 * 1000, () => mollyStreams(q.id)) }, 'no-store');
       }
       case 'magnet_play': {         // Magnet Player: the viewer's own debrid account turns a magnet's hash into a normal video link (cached torrents only; the key is never stored)
         const auth = debrid.parseAuth(req.headers['x-debrid']); if (!auth) return send(res, 400, { error: 'No debrid service is set up' }, 'no-store');

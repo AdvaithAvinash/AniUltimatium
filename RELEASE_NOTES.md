@@ -8,7 +8,8 @@ Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`An
   - **Android TV / Fire TV:** built into the app (the APK is a bit larger again; ARM devices only).
   - **Samsung TVs (Tizen 5, 2019 and newer):** install the new **Aniultimatium-P2P.wgt** instead of Aniultimatium.wgt; it is the same app with the engine as a background service. The normal Aniultimatium.wgt stays as it was, for older TVs or if the P2P version does not install on yours.
   - **On a computer (website in a browser):** the Magnets page offers the engine as a download; run it with Node (`node ani-engine.cjs`) and set Streaming server to http://127.0.0.1:11470, and magnets play with real peer-to-peer in the browser. Without it, a browser can only reach the rare browser peers, which is why magnets usually did not play there.
-- **Solarity (VIDEM) was not added:** VIDEM refuses to play on any website it has not approved (it answers "This player is not available here"), so it cannot work inside AniUltimatium unless VIDEM allows it.
+- **MollyMax:** a new server for recent Indian films (Tamil, Telugu, Malayalam, Kannada, Hindi and multi-language), from the InMax add-on. Pick it in Server on a film's page; it chooses the best-seeded stream by itself and plays it with the torrent engine built into the Android TV app and the Samsung P2P app (or a computer running the engine; a debrid account also works). It is not used by Auto, and it has nothing for films outside its list.
+- **Solarity (VIDEM) was not added:** VIDEM refuses to play on any site or app it has not approved (it answers "This player is not available here", also inside the TV apps), so it cannot work in AniUltimatium unless VIDEM allows it.
 - **Not tested on a real TV:** the engine was tested with a real torrent transfer on a computer and played in the app in a desktop browser. The Samsung background service and the Android engine could not be run here.
 
 ## What was new in v1.58
