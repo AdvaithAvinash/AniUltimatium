@@ -32,8 +32,8 @@ test('BeamCube messages: only from its own origin and tagged player: beamcube; c
 test('Capella for anime: pickable in Source, BeamCube by AniList id with English subtitles, last resort only when BeamCube lists the episode', () => {
   assert.match(main, /var SOURCES = \['auto', 'polaris', 'aurora', 'andromeda', 'eclipse', 'solaris', 'meteor', 'capella'\];/);
   assert.match(main, /if \(!movie && state\.via === 'capella'\) \{ capellaPlay\(a, ep, startAt\); return; \}/);
-  assert.match(main, /BCU \+ '\/embed\/anime\/' \+ encodeURIComponent\(a\.id\) \+ '\/' \+ ep \+ '\?autoplay=1&sub=en&color=ff3d7f&next=0&episodes=0'/);
-  assert.match(main, /return fetch\(BCU \+ '\/embed\/anime\/' \+ a\.id \+ '\/' \+ ep \+ '\.json'\)[\s\S]{0,200}if \(j && j\.available\)/);
+  assert.match(main, /BCU \+ '\/embed\/anime\/' \+ encodeURIComponent\(cpp\.a\.id\) \+ '\/' \+ cpp\.ep \+ '\?autoplay=1&sub=en&color=ff3d7f&next=0&episodes=0'/);
+  assert.match(main, /return fetch\(BCU \+ '\/embed\/anime\/' \+ cpk\.a\.id \+ '\/' \+ cpk\.ep \+ '\.json'\)[\s\S]{0,200}if \(j && j\.available\)/);
   assert.doesNotMatch(main.split("var SRC_KEYS = ")[1].split(';')[0], /capella/, 'SourceIQ / the server never get Capella');
 });
 

@@ -2038,3 +2038,65 @@ body.ui-alt .row.top10 .card.focused .poster{box-shadow:none!important}
 body.ui-alt .row.top10 .card .rank{color:rgba(255,255,255,.14);-webkit-text-stroke:.1rem rgba(255,255,255,.9)}
 body.ui-alt .row.top10 .rowhead h3{padding-bottom:.15rem;line-height:1.35}
 body.ui-alt .row.top10 .card .rank{top:auto;bottom:auto;left:auto;right:auto;letter-spacing:0}
+/* ===== v1.56 title page, FlyStream-style (Modern looks): the picture (or the muted trailer) fills the screen, the title logo and facts sit low on the left,
+   an info panel on the right, a white Play pill with round buttons beside it, then the description and a ratings row. Cast, episodes and more follow below. */
+body.ui-cine:not(.ed-lite) #dBg,body.ui-alt #dBg{left:0;right:0;opacity:1;-webkit-filter:none;filter:none;background-position:center 20%;background-size:cover}
+body.ui-cine:not(.ed-lite) #dShade,body.ui-alt #dShade{background:linear-gradient(90deg,rgba(9,9,11,.9) 0,rgba(9,9,11,.6) 34%,rgba(9,9,11,.1) 62%,rgba(9,9,11,0) 75%),linear-gradient(0deg,var(--bg) 0,rgba(9,9,11,.6) 24%,rgba(9,9,11,0) 50%),linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 8rem)}
+#dTrailerBg{display:none}
+body.ui-cine #dTrailerBg,body.ui-alt #dTrailerBg{display:block;position:absolute;top:0;left:0;right:0;height:100vh;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+body.ui-cine #dTrailerBg.on,body.ui-alt #dTrailerBg.on{opacity:1}
+#dTrailerBg iframe{position:absolute;top:50%;left:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;border:0;-webkit-transform:translate(-50%,-50%) scale(1.15);transform:translate(-50%,-50%) scale(1.15)}
+#dMute{position:absolute;top:2rem;right:2.2rem;z-index:6;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;width:3.4rem;height:3.4rem;padding:0;border-radius:50%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.28);color:#fff}
+#dMute.hidden{display:none}
+#dMute .ic{width:1.4rem;height:1.4rem;fill:currentColor}
+#dMute.focused{background:#fff;color:#000}
+body.ui-cine:not(.ed-lite) #dBack,body.ui-alt #dBack{width:3.4rem;height:3.4rem;padding:0;border-radius:50%;font-size:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.28)}
+body.ui-cine:not(.ed-lite) #dBack .ic,body.ui-alt #dBack .ic{width:1.5rem;height:1.5rem;margin:0}
+body.ui-cine:not(.ed-lite) #dBack.focused,body.ui-alt #dBack.focused{background:#fff;color:#000}
+body.ui-cine:not(.ed-lite) #dTop,body.ui-alt #dTop{position:relative;min-height:calc(100vh - 7rem);display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;padding:0 0 2rem}
+body.ui-cine:not(.ed-lite) #dCover,body.ui-alt #dCover{display:none}
+body.ui-cine:not(.ed-lite) #dInfo,body.ui-alt #dInfo{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:flex-start;align-items:flex-start;width:46rem;max-width:56%;margin:0}
+body.ui-cine:not(.ed-lite) #dLogo,body.ui-alt #dLogo{-webkit-order:1;order:1;max-width:30rem;max-height:11rem;margin:0 0 1.2rem;object-fit:contain;object-position:left bottom}
+body.ui-cine:not(.ed-lite) #dTitle,body.ui-alt #dTitle{-webkit-order:1;order:1;font-size:3.4rem;line-height:1.05;margin:0 0 1rem}
+body.ui-cine:not(.ed-lite) #dGenres,body.ui-alt #dGenres{-webkit-order:2;order:2;margin:0 0 .5rem}
+body.ui-cine:not(.ed-lite) #dGenres span,body.ui-cine:not(.ed-lite) #dGenres .tag,body.ui-alt #dGenres span,body.ui-alt #dGenres .tag{display:inline-block;margin:0 1.1rem 0 0;padding:0;border:0;background:none;font-size:1.05rem;font-weight:700;color:#fff}
+body.ui-cine:not(.ed-lite) #dMeta,body.ui-alt #dMeta{-webkit-order:3;order:3;margin:0 0 1.3rem;font-size:1.05rem;color:#d4d6da}
+body.ui-cine:not(.ed-lite) #dMeta>*,body.ui-alt #dMeta>*{margin-right:1rem}
+body.ui-cine:not(.ed-lite) #dMeta .score,body.ui-alt #dMeta .score{color:#f5c518}
+body.ui-cine:not(.ed-lite) #dMeta .tag,body.ui-alt #dMeta .tag{padding:.1rem .45rem;border:1px solid rgba(255,255,255,.45);border-radius:.3rem;background:none;font-size:.82rem}
+body.ui-cine:not(.ed-lite) #dSrcWrap,body.ui-alt #dSrcWrap{-webkit-order:4;order:4;margin-bottom:.9rem}
+body.ui-cine:not(.ed-lite) #dBtns,body.ui-alt #dBtns{-webkit-order:5;order:5;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;margin:0 0 1.3rem}
+body.ui-cine:not(.ed-lite) #dBtns .btn,body.ui-alt #dBtns .btn{margin:0 .8rem .5rem 0}
+body.ui-cine:not(.ed-lite) #dPlay.btn,body.ui-alt #dPlay.btn{height:3.6rem;padding:0 2.4rem;border-radius:999px;background:#fff;color:#000;font-size:1.2rem;font-weight:700;box-shadow:none}
+body.ui-cine:not(.ed-lite) #dPlay .ic,body.ui-alt #dPlay .ic{fill:#000}
+body.ui-cine:not(.ed-lite) #dPlay.focused,body.ui-alt #dPlay.focused{-webkit-transform:scale(1.05);transform:scale(1.05);box-shadow:0 0 0 .2rem rgba(255,255,255,.45)}
+body.ui-cine:not(.ed-lite) #dTrailer.btn,body.ui-cine:not(.ed-lite) #dList.btn,body.ui-cine:not(.ed-lite) #dPhone.btn,body.ui-alt #dTrailer.btn,body.ui-alt #dList.btn,body.ui-alt #dPhone.btn{width:3.6rem;height:3.6rem;padding:0;border-radius:50%;font-size:0;-webkit-justify-content:center;justify-content:center;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35)}
+body.ui-cine:not(.ed-lite) #dTrailer.btn.hidden,body.ui-alt #dTrailer.btn.hidden{display:none}
+body.ui-cine:not(.ed-lite) #dBtns .btn .ic,body.ui-alt #dBtns .btn .ic{width:1.4rem;height:1.4rem;margin:0}
+body.ui-cine:not(.ed-lite) #dPlay.btn .ic,body.ui-alt #dPlay.btn .ic{margin-right:.6rem}
+body.ui-cine:not(.ed-lite) #dTrailer.focused,body.ui-cine:not(.ed-lite) #dList.focused,body.ui-cine:not(.ed-lite) #dPhone.focused,body.ui-alt #dTrailer.focused,body.ui-alt #dList.focused,body.ui-alt #dPhone.focused{background:#fff;color:#000;border-color:#fff}
+body.ui-cine:not(.ed-lite) #dTrailer.focused .ic,body.ui-cine:not(.ed-lite) #dList.focused .ic,body.ui-cine:not(.ed-lite) #dPhone.focused .ic,body.ui-alt #dTrailer.focused .ic,body.ui-alt #dList.focused .ic,body.ui-alt #dPhone.focused .ic{fill:#000}
+body.ui-cine:not(.ed-lite) #dDesc,body.ui-alt #dDesc{-webkit-order:6;order:6;max-width:44rem;margin:0 0 1.1rem;font-size:1.15rem;line-height:1.55;color:#e4e6e9;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#dRate{display:none}
+body.ui-cine:not(.ed-lite) #dRate,body.ui-alt #dRate{display:block;-webkit-order:7;order:7;margin:0 0 1rem;font-size:1.1rem;font-weight:700}
+body.ui-cine:not(.ed-lite) #dRate.hidden,body.ui-alt #dRate.hidden{display:none}
+#dRate b{display:inline-block;margin-right:.5rem;padding:.08rem .4rem;border-radius:.3rem;font-weight:900;font-size:.95rem}
+#dRate .rt-imdb b{background:#f5c518;color:#000}
+#dRate .rt-al b{background:#02a9ff;color:#fff}
+body.ui-cine:not(.ed-lite) #dCast,body.ui-alt #dCast{-webkit-order:8;order:8}
+body.ui-cine:not(.ed-lite) #dPhoneBox,body.ui-alt #dPhoneBox{-webkit-order:9;order:9}
+#dSide{display:none}
+body.ui-cine:not(.ed-lite) #dSide,body.ui-alt #dSide{display:block;position:absolute;right:0;bottom:2rem;width:22rem;padding:1.3rem 1.4rem;border-radius:1.1rem;background:rgba(18,18,22,.72);border:1px solid rgba(255,255,255,.1);box-shadow:0 1rem 2.4rem rgba(0,0,0,.4)}
+body.ui-cine:not(.ed-lite) #dSide.hidden,body.ui-alt #dSide.hidden{display:none}
+#dSide .ds-r{margin:0 0 .85rem}
+#dSide .ds-r:last-child{margin-bottom:0}
+#dSide i{display:block;font-style:normal;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9a9ca3}
+#dSide b{display:block;margin-top:.2rem;font-size:1.05rem;font-weight:600;color:#fff;line-height:1.35}
+body.tv #dSide{background:rgba(18,18,22,.9)}
+/* v1.56: posters zoom a little when the remote lands on them or the mouse rests on them (FlyStream-style), in every look */
+.card{-webkit-transition:-webkit-transform .22s cubic-bezier(.2,.8,.2,1);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.card.focused{-webkit-transform:scale(1.08);transform:scale(1.08);z-index:3}
+body.desktop .card:hover{-webkit-transform:scale(1.06);transform:scale(1.06);z-index:3}
+body.desktop .card:hover .poster img,.card.focused .poster img{-webkit-transform:scale(1.04);transform:scale(1.04)}
+.card .poster img{-webkit-transition:-webkit-transform .35s cubic-bezier(.2,.8,.2,1);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.row.top10 .card.focused,body.desktop .row.top10 .card:hover{-webkit-transform:scale(1.03);transform:scale(1.03)}

@@ -130,7 +130,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function slim(a) {
     return { id: a.id, kind: isVid(a) ? a.kind : 'anime', mal: a.mal || null, title: a.title, titleRomaji: a.titleRomaji, cover: a.cover, coverSm: a.coverSm || null, banner: a.banner, color: a.color,
              description: (a.description || '').slice(0, 500), episodes: a.episodes, format: a.format, year: a.year, runtime: a.runtime || null, cast: a.cast || [],
-             status: a.status, genres: a.genres || [], synonyms: a.synonyms || [], score: a.score };
+             status: a.status, genres: a.genres || [], synonyms: a.synonyms || [], score: a.score, parts: a.parts || undefined };
   }
   function nowTs() { return Date.now(); }
   function getDel() { return store.get('ea_del', {}); }
@@ -371,7 +371,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var apiCache = {};
   // Full AniList record, handed to the backend so it never has to reach AniList itself (Cloudflare Workers get blocked there)
   // Kept on the device (12 h; 2 h while a show is airing) so opening a show again costs no AniList request at all
-  var AM_FIELDS = 'id idMal title{english romaji native} status format episodes seasonYear startDate{year month day} genres synonyms nextAiringEpisode{episode airingAt timeUntilAiring}';
+  var AM_FIELDS = 'id idMal title{english romaji native} status format episodes seasonYear startDate{year month day} genres synonyms nextAiringEpisode{episode airingAt timeUntilAiring} duration studios(isMain:true){nodes{name}} trailer{id site} countryOfOrigin';
   var amCache = {}, amInflight = {};
   function amGet(id) {
     if (amCache[id] !== undefined) return amCache[id];
@@ -1334,6 +1334,14 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       ['Anime', catOn('home') ? api({ action: 'search', q: q }) : null],
       ['Movies', catOn('movies') ? api({ action: 'movies_search', q: q }) : null],
       ['TV Shows', catOn('tv') ? api({ action: 'movies_search', q: q, type: 'series' }) : null]].filter(function (x) { return x[1]; });
+    var aniP = !g && parts[0] && parts[0][0] === 'Anime' ? parts[0][1] : null;         // v1.56: anime found under Movies / TV Shows is left out (it is listed under Anime and plays as anime)
+    if (aniP) parts.forEach(function (x, i) {
+      if (i === 0) { x[1] = x[1].then(function (d) { return { results: sxSeasons(d.results || []) }; }); return; }
+      x[1] = Promise.all([x[1], aniP.catch(function () { return { results: [] }; })]).then(function (r) {
+        var names = {}; (r[1].results || []).forEach(function (a) { [a.title, a.titleRomaji].concat(a.synonyms || []).forEach(function (t) { if (t) (names[normK(t)] = names[normK(t)] || []).push(a.year || 0); }); });
+        return { results: (r[0].results || []).filter(function (a) { var ys = names[normK(a.title)] || []; return !(ANI_LINK[a.id] || ys.some(function (y) { return !y || !a.year || Math.abs(y - a.year) <= 1; })); }) };     // same name and year as an anime result
+      });
+    });
     var secs = parts.map(function (x) { var sec = el('section', 'sxsec', '<h3>' + esc(x[0]) + '</h3>'), grid = el('div', 'cards', ''); sec.appendChild(grid); sec.style.display = 'none'; res.appendChild(sec); return { sec: sec, grid: grid }; });
     var left = parts.length, found = 0;
     parts.forEach(function (x, i) {
@@ -1343,6 +1351,13 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         list.forEach(function (a) { secs[i].grid.appendChild(card(a)); });
         if (list.length) { secs[i].sec.style.display = ''; animIn(secs[i].sec); }
       }).catch(function () {}).then(function () { if (tk !== state.token) return; if (--left === 0) msg.textContent = found ? '' : 'No results for “' + (q || g) + '”.'; else if (found) msg.textContent = ''; });
+    });
+  }
+  function sxSeasons(list) {                                                      // "X Season 2", "X Part 2", "X 2nd Season", "X Final Season" are hidden when X itself is in the list (X opens every season)
+    var base = list.map(function (a) { return normT(a.title); });
+    return list.filter(function (a) {
+      var t = normT(a.title);
+      return !base.some(function (b) { return b && b !== t && t.indexOf(b + ' ') === 0 && /\b(season|part|\d+(st|nd|rd|th)|final|cour)\b/.test(t.slice(b.length)); });
     });
   }
   function sxVoice(btn) {
@@ -1481,15 +1496,78 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       cast.appendChild(el('div', 'cast-h', 'Cast' + (dir && dir.length ? ' <span>Directed by ' + esc(dir.join(', ')) + '</span>' : '')));
       var row = el('div', 'cast-row', ''); list.forEach(function (n) { row.appendChild(el('div', 'cast-p', '<i>' + esc(initials(n)) + '</i><b>' + esc(n) + '</b>')); }); cast.appendChild(row);
     }
-    if (!isVid(a)) { cast.className = 'hidden'; return; }
+    titleFacts(a, null);
+    if (!isVid(a)) { cast.className = 'hidden'; aniFull(a.id).then(function (m) { if (m && state.anime === a && state.view === 'detail') titleFacts(a, m); }); return; }
     castRow(names, null);
     extraFor(a).then(function (x) {
       if (!x || state.anime !== a || state.view !== 'detail') return;
       if (x.cast && x.cast.length) castRow(x.cast, x.director);
       if (x.trailers && x.trailers.length) { state.trailerId = x.trailers[0]; tr.innerHTML = ic('play') + 'Trailer'; tr.className = 'btn focusable'; }
-      if (x.logo) { logo.onload = function () { if (state.anime === a) { logo.className = ''; $('dTitle').style.display = 'none'; } }; logo.onerror = function () { logo.className = 'hidden'; }; logo.src = x.logo; }
+      var lg = x.logo || x.mlogo; if (lg) { logo.onload = function () { if (state.anime === a) { logo.className = ''; $('dTitle').style.display = 'none'; } }; logo.onerror = function () { logo.className = 'hidden'; }; logo.src = lg; }
+      titleFacts(a, x);
       if (x.bg) { var im = new Image(); im.onload = function () { if (state.anime === a && state.view === 'detail') $('dBg').style.backgroundImage = 'url("' + x.bg + '")'; }; im.src = x.bg; }
     });
+  }
+  // ---- v1.56 title page, FlyStream-style (Modern looks): an info panel on the right (length with the time it ends, release, country, status, studio / director),
+  // a ratings row, and the trailer playing muted behind the page (after 2.5 s; a round button unmutes it). Setting: Trailer behind title pages.
+  var MON_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function fmtDate(y, m, d) { return y ? (m ? MON_L[m - 1] + ' ' + (d ? d + ', ' : '') : '') + y : ''; }
+  function endsAt(min) { var t = new Date(Date.now() + min * 60000), h = t.getHours(), mm = t.getMinutes(); return (h % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (h < 12 ? ' AM' : ' PM'); }
+  function titleFacts(a, x) {
+    if (!(UI_CINE || UI_ALT)) return;
+    var side = $('dSide'), rate = $('dRate'), movie = isVid(a), rows = [], rt = '';
+    if (!side) { side = el('div', ''); side.id = 'dSide'; $('dTop').appendChild(side); }
+    if (!rate) { rate = el('div', ''); rate.id = 'dRate'; $('dInfo').insertBefore(rate, $('dCast')); }
+    if (movie) {
+      var min = x && x.runtime ? parseInt(x.runtime, 10) : parseInt(a.runtime, 10);
+      if (min > 0 && !isTv(a)) rows.push(['Runtime', runtimeOf(min + ' min') + ' · Ends ' + endsAt(min)]);
+      else if (min > 0) rows.push(['Episode length', runtimeOf(min + ' min')]);
+      if (x && x.released) { var dt = new Date(x.released); if (!isNaN(dt)) { rows.push([isTv(a) ? 'First aired' : 'Release', fmtDate(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate())]); rows.push(['Status', dt.getTime() > Date.now() ? 'Coming soon' : isTv(a) ? 'On air or ended' : 'Released']); } }
+      if (x && x.country) rows.push(['Country', x.country]);
+      if (x && x.director && x.director.length) rows.push(['Director', x.director.join(', ')]);
+      if (x && x.awards) rows.push(['Awards', x.awards]);
+      var sc = (x && x.rating) || a.score; if (sc) rt = '<span class="rt-imdb"><b>IMDb</b>' + esc(sc) + '/10</span>';
+    } else {
+      var m = x || {}, st = (m.status || a.status || '').replace(/_/g, ' ').toLowerCase();
+      if (a.episodes) rows.push(['Episodes', a.episodes + (a.parts ? ' · ' + a.parts.length + ' seasons in one' : '') + (m.duration ? ' · ' + m.duration + ' min each' : '')]);
+      if (st) rows.push(['Status', st.charAt(0).toUpperCase() + st.slice(1)]);
+      if (m.startDate && m.startDate.year) rows.push(['Started', fmtDate(m.startDate.year, m.startDate.month, m.startDate.day)]);
+      if (a.next && a.next.at) rows.push(['Next episode', 'EP ' + a.next.ep + ' ' + airIn(a.next.at)]);
+      if (m.studios && m.studios.nodes && m.studios.nodes.length) rows.push(['Studio', m.studios.nodes.map(function (s2) { return s2.name; }).slice(0, 2).join(', ')]);
+      rows.push(['Language', 'Japanese · English subtitles']);
+      if (a.score) rt = '<span class="rt-al"><b>AniList</b>' + Math.round(a.score * 10) + '%</span>';
+      if (m.trailer && m.trailer.site === 'youtube' && m.trailer.id) state.trailerId = state.trailerId || m.trailer.id;
+    }
+    side.innerHTML = rows.map(function (r) { return '<div class="ds-r"><i>' + esc(r[0]) + '</i><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    side.className = rows.length ? '' : 'hidden';
+    rate.innerHTML = rt; rate.className = rt ? '' : 'hidden';
+    if (state.trailerId) { var tb = $('dTrailer'); tb.innerHTML = ic('play') + 'Trailer'; tb.className = 'btn focusable'; trailerBg(a, state.trailerId); }
+  }
+  function trailerBgOn() { return (UI_CINE || UI_ALT) && !ED_LITE && !LITE && !OLD_ENGINE && store.get('ea_trailerbg', true) !== false; }
+  function trailerBg(a, id) {
+    if (!trailerBgOn() || state.tbId === id) return;
+    stopTrailerBg(); state.tbId = id;
+    var tk = state.anime;
+    clearTimeout(state.tbT); state.tbT = setTimeout(function () {
+      if (state.anime !== tk || state.view !== 'detail' || state.tbId !== id) return;
+      var box = $('dTrailerBg'); if (!box) { box = el('div', ''); box.id = 'dTrailerBg'; $('detail').insertBefore(box, $('dShade')); }
+      box.innerHTML = '<iframe allow="autoplay; encrypted-media" tabindex="-1" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + id + '&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&cc_load_policy=0&fs=0&enablejsapi=1"></iframe>';
+      box.className = 'on'; state.tbMuted = true;
+      var mb = $('dMute'); if (!mb) { mb = el('button', 'focusable', ''); mb.id = 'dMute'; mb.title = 'Sound'; $('detail').appendChild(mb); }
+      mb.innerHTML = muteIcon(true); mb.className = 'focusable';
+    }, 2500);
+  }
+  function muteIcon(m) { return '<svg class="ic" viewBox="0 0 24 24"><path d="' + (m ? 'M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.45 2.45c.03-.2.05-.42.05-.65zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-3-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a9 9 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z' : 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.47 4.47 0 0 0 2.5-4zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z') + '"/></svg>'; }
+  function toggleTrailerMute() {
+    var f = $('dTrailerBg') && $('dTrailerBg').querySelector('iframe'); if (!f) return;
+    state.tbMuted = !state.tbMuted;
+    try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: state.tbMuted ? 'mute' : 'unMute', args: [] }), 'https://www.youtube-nocookie.com'); } catch (e) {}
+    $('dMute').innerHTML = muteIcon(state.tbMuted);
+  }
+  function stopTrailerBg() {
+    clearTimeout(state.tbT); state.tbId = '';
+    var box = $('dTrailerBg'); if (box) { box.className = ''; box.innerHTML = ''; }
+    var mb = $('dMute'); if (mb) mb.className = 'focusable hidden';
   }
   function openTrailer() {
     if (!state.trailerId) return;
@@ -1498,7 +1576,98 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     setFocus($('trailerClose'));
   }
   function closeTrailer() { state.trailerOn = false; $('trailerFrame').src = 'about:blank'; $('trailer').className = 'hidden'; setFocus($('dTrailer').className.indexOf('hidden') < 0 ? $('dTrailer') : $('dPlay')); }
+  // ---- v1.56: anime is always anime ----
+  // 1. An anime that also sits in the movie / TV catalogue (Cinemeta: One Piece as a show split into seasons, its films) opens as its AniList entry, so it
+  //    plays from the anime sources and its episodes are one list. Matched by title (English, Romaji or a synonym) and year, only for titles tagged Animation.
+  // 2. An anime with more than 4 TV seasons on AniList (sequel / prequel chain) becomes one entry with all episodes numbered straight through; each
+  //    episode still plays as its own season's episode. 4 seasons or fewer stay as they are.
+  function normT(x) { return String(x || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function normK(x) { return normT(x).split(' ').filter(function (w) { return w && !/^(movie|film|the|gekijouban|gekijoban)$/.test(w); }).join(' '); }   // "One Piece The Movie: The Dead End Adventure" = "One Piece: Dead End Adventure"
+  function maybeAnime(a) { return !!a && isVid(a) && (a.genres || []).some(function (g) { return /^(animation|anime)$/i.test(g); }); }
+  function animeCheck(a) {                                                        // the anime entry for a movie / show, or null; genres missing (search results) are read from Cinemeta first
+    if (!a || !isVid(a)) return Promise.resolve(null);
+    if (ANI_LINK[a.id] !== undefined) return Promise.resolve(ANI_LINK[a.id]);
+    if (maybeAnime(a)) return animeFor(a);
+    if ((a.genres || []).length) return Promise.resolve(null);
+    return cmGet('/meta/' + (isTv(a) ? 'series' : 'movie') + '/' + encodeURIComponent(a.id)).then(function (d) {
+      var g = (d.meta && d.meta.genres) || [];
+      if (d.meta && d.meta.moviedb_id) CM_TMDB[a.id] = d.meta.moviedb_id;
+      if (g.some(function (x) { return /^(animation|anime)$/i.test(x); })) return animeFor(a);
+      ANI_LINK[a.id] = null; return null;
+    }, function () { return null; });
+  }
+  var ANI_LINK = store.get('ea_anilink', null) || {};
+  function animeFor(a) {                                                          // the AniList entry of a Cinemeta anime, or null (kept on the device)
+    if (ANI_LINK[a.id] !== undefined) return Promise.resolve(ANI_LINK[a.id]);
+    var movie = a.kind === 'movie', want = normK(a.title);
+    return aniQuery('query($s:String){Page(perPage:10){media(search:$s,type:ANIME,isAdult:false,sort:SEARCH_MATCH){...F startDate{year}}}} fragment F on Media{' + AL_F + '}', { s: a.title }).then(function (d) {
+      var hit = null;
+      ((d.Page && d.Page.media) || []).some(function (m) {
+        if (movie ? m.format !== 'MOVIE' : !/^(TV|TV_SHORT|ONA)$/.test(m.format || '')) return false;
+        var names = [m.title.english, m.title.romaji].concat(m.synonyms || []).map(normK).filter(Boolean);
+        if (names.indexOf(want) < 0) return false;
+        var y = m.startDate && m.startDate.year; if (y && a.year && Math.abs(y - a.year) > 1) return false;
+        hit = aniMap(m); return true;
+      });
+      var keep = hit ? slim(hit) : null; ANI_LINK[a.id] = keep;
+      var ids = Object.keys(ANI_LINK); if (ids.length > 200) delete ANI_LINK[ids[0]];
+      store.set('ea_anilink', ANI_LINK); return keep;
+    }, function () { return null; });
+  }
+  var FR_Q = 'query($id:Int){Media(id:$id,type:ANIME){id relations{edges{relationType node{id idMal type format episodes status title{romaji english} synonyms nextAiringEpisode{episode airingAt} startDate{year}}}}}}';
+  function franchise(a) {                                                         // the TV seasons of this anime, in order (cached a day); one request per season, following sequels and prequels
+    var fc = store.get('ea_fr', null) || {}, c = fc[a.id];
+    if (c && Date.now() - c.t < 86400000) return Promise.resolve(c.p);
+    var seen = {}, parts = {}, order = [];
+    parts[a.id] = { id: a.id, mal: a.mal || null, title: a.title, titleRomaji: a.titleRomaji, synonyms: (a.synonyms || []).slice(0, 3), episodes: a.episodes || 0, y: a.year || 0 };
+    function walk(id, dir, n) {
+      if (seen[id + dir] || n > 14) return Promise.resolve();
+      seen[id + dir] = 1;
+      return aniQuery(FR_Q, { id: Number(id) }).then(function (d) {
+        var ed = (d.Media && d.Media.relations && d.Media.relations.edges) || [], nx = null;
+        ed.forEach(function (e) {
+          var m = e.node; if (!m || m.type !== 'ANIME' || e.relationType !== dir || !/^(TV|TV_SHORT|ONA)$/.test(m.format || '')) return;
+          if (!nx) nx = m;
+        });
+        if (!nx || parts[nx.id]) return;
+        parts[nx.id] = { id: nx.id, mal: nx.idMal || null, title: nx.title.english || nx.title.romaji, titleRomaji: nx.title.romaji, synonyms: (nx.synonyms || []).filter(function (x) { return /^[\x20-\x7e]+$/.test(x); }).slice(0, 3),
+          episodes: nx.episodes || (nx.nextAiringEpisode ? nx.nextAiringEpisode.episode - 1 : 0), y: (nx.startDate && nx.startDate.year) || 0, next: nx.nextAiringEpisode ? { ep: nx.nextAiringEpisode.episode, at: nx.nextAiringEpisode.airingAt } : null };
+        (dir === 'PREQUEL' ? order.unshift : order.push).call(order, nx.id);
+        return walk(nx.id, dir, n + 1);
+      });
+    }
+    order.push(a.id);
+    return walk(a.id, 'PREQUEL', 0).then(function () { return walk(a.id, 'SEQUEL', 0); }).then(function () {
+      var off = 0, out = order.map(function (id) { var p = parts[id]; p.off = off; off += p.episodes || 0; return p; });
+      if (out.some(function (p) { return !p.episodes; }) && out.length > 1) out = out.filter(function (p, i) { return p.episodes || i === out.length - 1; });
+      var fc2 = store.get('ea_fr', null) || {}; out.forEach(function (p) { fc2[p.id] = { t: Date.now(), p: out }; });
+      var ks = Object.keys(fc2); while (ks.length > 300) { delete fc2[ks.shift()]; }
+      store.set('ea_fr', fc2); return out;
+    }, function () { return [parts[a.id]]; });
+  }
+  function mergedOf(a, parts) {                                                   // one entry for the whole run: the first season's page, every episode
+    var root = parts[0], last = parts[parts.length - 1], m = {};
+    Object.keys(a).forEach(function (k) { m[k] = a[k]; });
+    m.id = root.id; m.mal = root.mal; m.title = String(root.title || a.title).replace(/\s*(season\s*1|1st season)\s*$/i, ''); m.titleRomaji = root.titleRomaji; m.synonyms = root.synonyms || [];
+    m.parts = parts.map(function (p) { return { id: p.id, mal: p.mal, title: p.title, titleRomaji: p.titleRomaji, synonyms: p.synonyms, episodes: p.episodes, off: p.off }; });
+    m.episodes = last.off + (last.episodes || 0); m.next = last.next ? { ep: last.off + last.next.ep, at: last.next.at } : null;
+    if (root.y) m.year = root.y;
+    return m;
+  }
+  function partFor(a, ep) {                                                       // which season and which of its episodes an overall episode number is
+    if (!a || !a.parts || !a.parts.length) return { a: a, ep: ep };
+    var p = a.parts[a.parts.length - 1];
+    for (var i = 0; i < a.parts.length; i++) if (ep <= a.parts[i].off + (a.parts[i].episodes || 1e6)) { p = a.parts[i]; break; }
+    return { a: { id: p.id, mal: p.mal, kind: 'anime', title: p.title, titleRomaji: p.titleRomaji, synonyms: p.synonyms || [] }, ep: Math.max(1, ep - p.off) };
+  }
   function openDetail(a) {
+    if (isVid(a)) {                                                               // an anime from the movie / TV catalogue: open its anime entry instead
+      var ca = ANI_LINK[a.id];
+      if (ca) return openDetail(ca);
+      if (ca === undefined) animeCheck(a).then(function (m) { if (m && state.view === 'detail' && state.anime === a) { toast('Opening the anime entry (anime sources, all episodes)'); openDetail(m); } });
+    }
+    if (!isVid(a) && !a.parts) franchise(a).then(function (ps) { if (ps.length > 4 && state.view === 'detail' && state.anime === a) openDetail(mergedOf(a, ps)); });
+    stopTrailerBg();
     state.anime = a; state.view = 'detail'; state.epRange = 0;
     state.returnFocus = state.focusEl;
     var movie = isVid(a);
@@ -1860,6 +2029,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     });
   }
   function closeDetail() {
+    stopTrailerBg();
     state.view = state.tab;
     $('detail').className = 'hidden';
     if (isHomeTab(state.tab)) renderContinue();
@@ -2002,7 +2172,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
 
   function play(a, ep, startAt, keepVia, skip) {
+    if (!keepVia && isVid(a) && ANI_LINK[a.id]) { var an = ANI_LINK[a.id], ap = progOf(an); return play(an, ap ? ap.ep : 1, ap ? ap.time : 0); }   // v1.56: an anime from the movie / TV catalogue plays as anime
+    if (!keepVia && isVid(a) && ANI_LINK[a.id] === undefined && !a.direct) { animeCheck(a).then(function (m) { ANI_LINK[a.id] = m; play(a, ep, startAt); }); return; }
     var tk = ++state.token, movie = isVid(a);
+    if (typeof stopTrailerBg === 'function') stopTrailerBg();
     abortSources(); hideOldEng();                                                               // the previous lookup is not needed any more
     state.srcSkip = skip || [];                                                   // sources already tried for this episode
     if (!keepVia) { state.dubFailed = false; state.preRetried = false; state.oldTry = false; state.liteSkip = []; state.liteOnly = ''; state.capTried = false; state.hardFb = null; chkClose(); }
@@ -2034,7 +2207,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     var req = ED_LITE ? api(ext({ action: 'lite_sources', id: a.id, quality: state.mq !== 'auto' ? state.mq : '', addons: addonsParam(), names: addonNamesParam(), pick: lp.url, strict: String(state.mvia || '').indexOf('u:') === 0 ? 1 : 0, skip: (state.liteSkip || []).join(','), only: lonly, p2p: p2pOn() ? 1 : 0 }, isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() })
       : movie ? cmTmdb(a).then(function (tm) { return api(ext({ action: 'movie_sources', tmdb: tm, via: isTv(a) && state.mvia === 'archive' ? 'auto' : state.mvia || 'auto', id: a.id, title: a.title, year: a.year || '', quality: state.mq !== 'auto' ? state.mq : '', t: startAt > 5 ? Math.floor(startAt) : '', addons: state.mvia === 'addon' ? addonsParam() : '', cinepro: state.mvia === 'addon' ? cineproUrl() : '' },
         isTv(a) ? { type: 'series', s: tvS(ep), e: tvE(ep) } : {}), { headers: debridHdr() }); })
-      : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } return api({ action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: state.srcSkip.join(','), order: iqOrder() }, { signal: state.srcCtl && state.srcCtl.signal }); })();
+      : (function () { var pre = takePrefetch(a, ep); if (pre) { usedPre = true; return pre; } var sp = sourceParams(a, ep); sp.skip = state.srcSkip.join(','); return api(sp, { signal: state.srcCtl && state.srcCtl.signal }); })();
     req.then(function (d) {
       if (tk !== state.token) return;
       if (!movie && d.trace) iq.recordTrace(d.trace);                             // which sources answered / failed / timed out, as seen by the backend
@@ -2069,7 +2242,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       startVideo(d, startAt, tk);
       if (!(d.subtitles && d.subtitles.length) && !d.hardsub) osFetchList(function () { if (tk === state.token) subAuto(); });   // OpenSubtitles automatically
       if (d.skip) state.skip = d.skip;                                              // the source's own intro/outro times
-      if (!movie && a.mal) api({ action: 'skip', mal: a.mal, ep: ep }).then(function (sk) { if (tk === state.token && sk && (sk.op || sk.ed)) state.skip = sk; }).catch(function () {});
+      var spk = partFor(a, ep); if (!movie && spk.a.mal) api({ action: 'skip', mal: spk.a.mal, ep: spk.ep }).then(function (sk) { if (tk === state.token && sk && (sk.op || sk.ed)) state.skip = sk; }).catch(function () {});
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
       if (tk === state.token && !movie && e.data && e.data.trace) { iq.recordTrace(e.data.trace); chkTrace(e.data.trace); }
@@ -2092,7 +2265,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       }
       if (tk === state.token && !movie && !ED_LITE && !state.capTried && e.status === 502 && /^\d+$/.test(String(a.id))) {   // no anime source has it: Capella (BeamCube) as the last resort, if it lists the episode
         state.capTried = true; pmsg('Trying Capella…', true); chkSet('Capella', 'check');
-        return fetch(BCU + '/embed/anime/' + a.id + '/' + ep + '.json').then(function (r) { return r.json(); }).then(function (j) {
+        var cpk = partFor(a, ep); return fetch(BCU + '/embed/anime/' + cpk.a.id + '/' + cpk.ep + '.json').then(function (r) { return r.json(); }).then(function (j) {
           if (tk !== state.token) return;
           if (j && j.available) { chkSet('Capella', 'ok'); chkDone('Playing on Capella', true); toast('Playing with Capella'); capellaPlay(a, ep, startAt); }
           else { chkDone('No source has this episode', false); state.playFail = true; state.failAt = startAt || 0; pmsg('Could not start playback: ' + e.message + '.   OK: try again   ·   Up: choose another source   ·   Back: leave', false); }
@@ -2105,7 +2278,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   // Capella for anime: BeamCube's player by AniList id and episode (English subtitles, our accent colour, no episode list / auto-next of its own: the app moves on).
   // On the TV apps it opens on the TV player page (its "frame-ancestors *" does not cover a local page); hosted players need a 2020+ browser.
   function capellaPlay(a, ep, startAt) {
-    var url = BCU + '/embed/anime/' + encodeURIComponent(a.id) + '/' + ep + '?autoplay=1&sub=en&color=ff3d7f&next=0&episodes=0' + (startAt > 5 ? '&start=' + Math.floor(startAt) : '');
+    var cpp = partFor(a, ep), url = BCU + '/embed/anime/' + encodeURIComponent(cpp.a.id) + '/' + cpp.ep + '?autoplay=1&sub=en&color=ff3d7f&next=0&episodes=0' + (startAt > 5 ? '&start=' + Math.floor(startAt) : '');
     var e = { key: 'beamcube', name: 'BeamCube', url: url, feeds: [['Capella', url]] };
     state.embeds = [e]; state.embedIdx = 0;
     if (OLD_ENGINE && !state.oldTry) { showOldEng(false); return; }
@@ -2416,7 +2589,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (state.os.key !== k) state.os = newOs(k);
     state.os.osLoading = true;
     var req = a.kind === 'movie' ? api({ action: 'subs', imdb: a.id }) : isTv(a) ? api({ action: 'subs', imdb: a.id, season: tvS(state.ep), episode: tvE(state.ep) })
-      : api({ action: 'subs', anilist: a.id, ep: state.ep });
+      : (function () { var sb = partFor(a, state.ep); return api({ action: 'subs', anilist: sb.a.id, ep: sb.ep }); })();
     req.then(function (r) {
       if (state.os.key !== k) return;
       var cnt = {};
@@ -2764,6 +2937,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_q', 'Default quality (anime)', 'auto', QOPTS],
     ['ea_mq', 'Default quality (movies and TV)', 'auto', [['auto', 'Auto'], ['2160', '4K'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], function (v) { state.mq = v; }],
     ['ea_hero', 'Rotate the home banner', true, [[true, 'On'], [false, 'Off']]],
+    ['ea_trailerbg', 'Trailer behind title pages (Modern looks)', true, [[true, 'On'], [false, 'Off']], function (v) { if (!v) stopTrailerBg(); }],
     ['ea_adwarn', 'Show an “Ads” tag on sources with popups', true, [[true, 'Show'], [false, 'Hide']]],
     ['ea_noads', 'Movies and TV: try ad-free sources first', false, [[false, 'Off'], [true, 'On']]],
     ['ea_offbar', 'Official notice bar at the top', 'show', [['show', 'Show'], ['scroll', 'Scrolling (no fixed text)'], ['hide', 'Hide']], function () { document.body.className = bodyCls(); }]
@@ -2831,6 +3005,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ea_autonext: 'When an episode ends, the next one starts by itself after a short countdown.',
     ea_autoskip: 'Jumps over openings and endings when the player knows where they are.',
     ea_hero: 'The big banner at the top changes title every few seconds. Off keeps it still and saves power.',
+    ea_trailerbg: 'On a movie, show or anime page the trailer plays without sound behind the page after a moment. The round button at the top right turns the sound on.',
     ea_noads: 'Movies and TV try the sources with fewer popups before the others.',
     ea_sublead: 'Each subtitle line comes up a moment before it is spoken, so you can read it in time. It still goes away on time.',
     ea_subrep: 'When a player\u2019s own subtitles run late, AniUltimatium\u2019s synced subtitles are used instead: Capella\u2019s are switched off, and anime sources with subtitles burned into the picture are tried last.',
@@ -3267,7 +3442,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   video.addEventListener('volumechange', function () { store.set('ea_vol', { v: video.volume, m: video.muted }); });
   // Look up the next episode's stream while this one plays, so "next episode" starts instantly
   function sourceParams(a, ep) {
-    return { action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: a.id, mal: a.mal || '', title: a.title, alt: a.titleRomaji || '', syn: (a.synonyms || []).join('|'), ep: ep, skip: '', order: iqOrder() };
+    var r = partFor(a, ep), b = r.a;                                             // a merged anime: that season's id and titles, its own episode number
+    return { action: 'sources', via: state.via || 'auto', audio: state.audioPref === 'dub' ? 'dub' : '', id: b.id, mal: b.mal || '', title: b.title, alt: b.titleRomaji || '', syn: (b.synonyms || []).join('|'), ep: r.ep, skip: '', order: iqOrder() };
   }
   function abortSources() {                         // leaving a search / episode: stop work nobody is waiting for
     if (state.srcCtl) { try { state.srcCtl.abort(); } catch (e) {} state.srcCtl = null; }
@@ -3664,6 +3840,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.__genre !== undefined) { state.genre = state.genre === e.__genre ? '' : e.__genre; paintChips(); runSearch(); return; }
     if (e.__season !== undefined) { state.tvSeason = e.__season; renderEpisodes(); setFocus($('dRanges').children[e.__season]); return; }
     if (e.id === 'setClose') { goBack(); return; }                                  // the sheet's close button
+    if (e.id === 'dMute') { toggleTrailerMute(); return; }
     if (e.__heroGo !== undefined) { stepHero(e.__heroGo - state.heroIdx); return; }   // Alternate Modern: an up-next card
     if (e.id === 'altSearch') { showTab('search'); setFocus($('searchInput')); return; }
     if (e.id === 'altBell') { showTab(catOn('home') ? 'schedule' : 'list'); return; }
