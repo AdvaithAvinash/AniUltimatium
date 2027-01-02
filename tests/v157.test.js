@@ -10,7 +10,7 @@ const main = read('public/main.js'), html = read('public/index.html'), add = rea
 test('tab, page, "Save this magnet as" dialog and a Settings switch exist', () => {
   assert.match(html, /<button class="tab focusable" data-tab="magnet"><\/button>/);
   assert.match(html, /<main id="viewMagnet" class="view hidden">/);
-  assert.match(html, /<h3>Save this magnet as<\/h3>/);
+  assert.match(html, /<h3 id="mgAskTitle">Save this magnet as<\/h3>/);
   for (const id of ['mgPhone', 'mgType', 'mgSort', 'mgSrv', 'mgList', 'mgAskName', 'mgAskSave', 'mgAskPlay', 'mgAskCancel']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(main, /\['ea_c_magnet', 'Magnet Player', true, SHOWN, applyCats\]/);
   assert.match(main, /magnet: 'viewMagnet'/);
@@ -20,8 +20,8 @@ test('the phone sends the magnet through the pairing box (validated), the TV ask
   assert.match(add, /var TABS = \{ magnet: \['tG', 'fG'\],/);
   assert.match(add, /else if \(kind === 'magnet'\) \{ body\.magnet = \$\('mg'\)\.value\.trim\(\);/);
   assert.match(api, /if \(!\/\^magnet:\\\?\/i\.test\(magnet\) \|\| !\/xt=urn:btih:\(\[0-9a-f\]\{40\}\|\[a-z2-7\]\{32\}\)\/i\.test\(magnet\)\) throw bad/);
-  assert.match(main, /if \(r\.status !== 'ok' \|\| !r\.playlist \|\| r\.playlist\.type !== 'magnet'\) return;/);
-  assert.match(main, /magnetAsk\(r\.playlist\.magnet, r\.playlist\.name\);/);
+  assert.match(main, /if \(r\.status !== 'ok' \|\| !r\.playlist \|\| \(r\.playlist\.type !== 'magnet' && r\.playlist\.type !== 'link'\)\) return;/);
+  assert.match(main, /if \(r\.playlist\.type === 'link'\) linkAsk\(r\.playlist\.url, r\.playlist\.name\); else magnetAsk\(r\.playlist\.magnet, r\.playlist\.name\);/);
 });
 
 test('plays with debrid, then your streaming server (largest video file), then peer-to-peer in the page; says so when none is possible', () => {
