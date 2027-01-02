@@ -1,9 +1,26 @@
-# Aniultimatium — Stable v1.54
+# Aniultimatium — Stable v1.58
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.54
+## What is new in v1.58
+- **Magnet Player (AniUltimatium Special):** a new **Magnets** page. Press **Send from phone**, scan the QR code, paste a **magnet** or a **video link** on your phone and send; the TV asks **"Save this as"** (keep the phone's name or change it), then Save or Save and play. Two lists, **Your magnets** and **Your direct links**, remember where you stopped; rename, delete (OK twice) and sort them (newest, oldest, A–Z, last watched). You can also type a magnet or link on the TV.
+- **How they play:** direct links (.m3u8, .mp4 …) play in AniUltimatium's own player on every device. Magnets play with your debrid account (Real-Debrid, AllDebrid, Premiumize, TorBox; torrents the service already has ready), with your own streaming server (the free Stremio app on a computer at home, port 11470), or on the website peer-to-peer inside the page (only torrents with browser peers). On the TV apps magnets need debrid or the streaming server. The page says which way your device uses.
+- Only play videos you have the right to watch.
+
+## What was new in v1.56
+- **Anime is always anime:** One Piece (and any anime) that also appears under Movies or TV Shows opens as its anime entry: one list of all episodes, played from the anime sources instead of the movie servers. The films too. In Search, anime already under Anime no longer repeats under Movies and TV Shows.
+- **Long anime in one entry:** an anime with more than 4 seasons (My Hero Academia, Attack on Titan, Gintama …) opens as one entry with every episode numbered straight through; each episode still plays as the right season's episode. 4 seasons or fewer stay as they are.
+- **New title page (Modern looks):** the trailer plays without sound behind the page (a round button turns the sound on; Settings → Trailer behind title pages), the title logo, genres and facts on the left with a white Play button and round buttons, an IMDb or AniList rating, and an info panel on the right (running time with the time the film would end, release, status, country, director, awards; for anime episodes, status, next episode, studio).
+- **Posters zoom** a little when the remote lands on them or the mouse rests on them.
+
+## What was new in v1.55
+- **CineSrc (Nebula) down? Skipped in 10 seconds:** CineSrc's own servers fail now and then, leaving it on "Fetching Media". In Auto, a player that has not said a word after 10 seconds (12 on TVs) is skipped.
+- **A failed server waits its turn:** a server that failed in Auto goes to the end of the list on that device for 30 minutes, so the next films start on one that works; once it plays again it gets its place back. A server you pick yourself is never moved.
+
+- **Not tested on a real TV;** v1.55 to v1.58 were checked in a desktop browser, with the tests and the old-TV compatibility check.
+
+## What was new in v1.54
 - **Movies no longer hang on a server:** with Server on Auto, a player that answers but does not find the film within 20 seconds (25 on TVs) is crossed out and the next server starts. Before, the app could wait 2.5 minutes on CineSrc (Nebula) while it showed "Fetching Media". The Auto card now counts the seconds on the server it is checking, so it never looks frozen.
 - **No more "Add-on: Unexpected token" errors:** Auto no longer asks your own add-ons (with torrents gone they only added waiting and errors). They are used only when you pick "Your add-ons" as the server, and their errors are explained in plain words there.
 - **Modern Alternate looks like AtlanticTV, not all dark:** the banner is bright and fades into the page, with only a soft shade behind the text, a transparent side bar and a light glow at the top. The Top 10 rows show the picture on the right with outlined numbers.
