@@ -25,7 +25,7 @@ test('the phone sends the magnet through the pairing box (validated), the TV ask
 });
 
 test('plays with debrid, then your streaming server (largest video file), then peer-to-peer in the page; says so when none is possible', () => {
-  assert.match(main, /if \(d\) ways\.push\('debrid'\); if \(srv\) ways\.push\('server'\); if \(wtOk\(\)\) ways\.push\('page'\);/);
+  assert.match(main, /if \(d\) ways\.push\('debrid'\); if \(engineKind\(\)\) ways\.push\('engine'\); if \(srv\) ways\.push\('server'\); if \(wtOk\(\)\) ways\.push\('page'\);/);
   assert.match(main, /fetch\(srv \+ '\/' \+ x\.hash \+ '\/create'/);
   assert.match(main, /This device cannot play magnets by itself/);
   assert.match(api, /case 'magnet_play':[\s\S]{0,900}debrid\.resolve\(auth, \{ infoHash: hash/);

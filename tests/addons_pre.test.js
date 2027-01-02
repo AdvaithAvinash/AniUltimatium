@@ -79,10 +79,11 @@ test('P2P without a streaming server uses WebTorrent inside the page (https, mod
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public/webtorrent.min.js')) && fs.existsSync(path.join(__dirname, '..', 'public/sw.min.js')));
 });
 
-test('v1.53: the Android app has no BitTorrent engine any more (smaller APK)', () => {
-  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'android/app/src/main/java/com/aniultimatium/tv/TorrentServer.java')));
-  assert.ok(!read('android/app/build.gradle').includes('libtorrent4j'));
-  assert.ok(!read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java').includes('TorrentServer'));
+test('v1.59: the Android app has its BitTorrent engine again, for the Magnet Player only: started on demand, ARM builds only', () => {
+  const m = read('android/app/src/main/java/com/aniultimatium/tv/MainActivity.java'), g = read('android/app/build.gradle');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'android/app/src/main/java/com/aniultimatium/tv/TorrentServer.java')));
+  assert.ok(m.includes('@JavascriptInterface public boolean torrentEngine()') && !/onCreate[\s\S]{0,800}new TorrentServer/.test(m), 'not started with the app');
+  assert.ok(g.includes('libtorrent4j-android-arm64') && g.includes('libtorrent4j-android-arm:') && !g.includes('android-x86'));
 });
 
 test('The official notice bar hides during playback and can be switched off (burn-in)', () => {

@@ -17,5 +17,11 @@ The Modern look's v1.45 layout (split top bar, banner buttons, "Airing this week
 
 The names and artwork of third-party streaming services, anime and films shown inside the app belong to their owners. Aniultimatium hosts no media and is not affiliated with any of them.
 
+## AniUltimatium torrent engine (v1.59)
+`public/engine/ani-engine.cjs` is bundled by `tools/build_engine.js` from our own `engine/ani-engine.js` and [torrent-stream](https://github.com/mafintosh/torrent-stream) 1.2.1 (MIT, Mathias Buus) with its MIT/ISC dependencies. It runs as the Samsung P2P package's background service, or with Node on a computer. How a Tizen app carries a background torrent service was learned from Nuvio TV (GPL-3); none of its code is included.
+
+## libtorrent4j (Android app)
+The Android TV / Fire TV app's engine uses [libtorrent4j](https://github.com/aldenml/libtorrent4j) 2.1.0 (MIT) with libtorrent (BSD), ARM builds only.
+
 ## WebTorrent
 `public/webtorrent.min.js` and `public/sw.min.js` are WebTorrent 2.5.19 (MIT, https://github.com/webtorrent/webtorrent), used for in-page P2P when no streaming server is set.

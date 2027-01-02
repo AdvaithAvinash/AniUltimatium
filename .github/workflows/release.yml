@@ -27,6 +27,7 @@ jobs:
 
       - name: Tests and Tizen 4 compatibility check
         run: |
+          npm ci --no-audit --no-fund
           node --test tests/*.test.js
           python3 tools/check_compat.py
 
@@ -35,6 +36,11 @@ jobs:
           python3 tools/build_wgt.py
           unzip -l Aniultimatium.wgt
           head -1 public/main.js
+
+      - name: Build Aniultimatium-P2P.wgt (Samsung Tizen 5+, with the torrent engine for the Magnet Player)
+        run: |
+          python3 tools/build_wgt.py --p2p
+          unzip -l Aniultimatium-P2P.wgt | tail -1
 
       - name: Build AniultimatiumLite.wgt
         run: |
@@ -73,5 +79,6 @@ jobs:
           files: |
             Aniultimatium.wgt
             AniultimatiumLite.wgt
+            Aniultimatium-P2P.wgt
             Aniultimatium.apk
           body_path: RELEASE_NOTES.md
