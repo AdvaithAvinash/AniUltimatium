@@ -493,6 +493,10 @@ async function pairPut(b) {
     const magnet = str(b.magnet, 4000);
     if (!/^magnet:\?/i.test(magnet) || !/xt=urn:btih:([0-9a-f]{40}|[a-z2-7]{32})/i.test(magnet)) throw bad('Paste a magnet link (it starts with magnet:?xt=urn:btih:)');
     data = { type: 'magnet', magnet, name };
+  } else if (b.kind === 'link') {                         // Magnet Player: a direct video link (HLS .m3u8 or a video file) sent from the phone
+    const url = str(b.url, 2000);
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) throw bad('Paste the video link (starting with http:// or https://)');
+    data = { type: 'link', url, name };
   } else if (b.kind === 'addon' || b.kind === 'cinepro') {
     const url = str(b.url, 1500);
     if (!/^(https?|stremio):\/\/[^\s]+$/i.test(url)) throw bad('Enter the address (starting with https://)');
