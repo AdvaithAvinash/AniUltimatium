@@ -35,11 +35,15 @@
   <label for="code">Code from the TV</label>
   <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
   <label>What to send</label>
-  <div class="tabs"><button id="tX" class="on" type="button">Xtream login</button><button id="tM" type="button">M3U link</button><button id="tD" type="button">Debrid key</button><button id="tA" type="button">Add-on</button><button id="tC" type="button">CinePro</button><button id="tS" type="button">Stremio account</button></div>
+  <div class="tabs"><button id="tG" type="button">Magnet</button><button id="tX" class="on" type="button">Xtream login</button><button id="tM" type="button">M3U link</button><button id="tD" type="button">Debrid key</button><button id="tA" type="button">Add-on</button><button id="tC" type="button">CinePro</button><button id="tS" type="button">Stremio account</button></div>
   <div id="fX">
     <label for="srv">Server address</label><input id="srv" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="http://provider.example:8080">
     <label for="usr">Username</label><input id="usr" autocapitalize="none" autocomplete="off" spellcheck="false">
     <label for="pwd">Password</label><input id="pwd" autocapitalize="none" autocomplete="off" spellcheck="false">
+  </div>
+  <div id="fG" class="hid">
+    <label for="mg">Magnet link</label><input id="mg" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="magnet:?xt=urn:btih:…">
+    <p style="margin:.6rem 0 0;font-size:.9rem">It is saved in the Magnet Player on your TV under the name below (you can change it on the TV). Only send links to videos you have the right to watch.</p>
   </div>
   <div id="fM" class="hid">
     <label for="url">Playlist link (.m3u / .m3u8)</label><input id="url" type="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://…/playlist.m3u">
@@ -73,8 +77,8 @@
   var $ = function (i) { return document.getElementById(i); }, kind = 'xtream', got = null, PRE = [];                      // the full app has no preinstalled add-ons (v1.53)
   function say(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
   var q = new URLSearchParams(location.search); if (q.get('code')) $('code').value = q.get('code').toUpperCase();
-  var TABS = { xtream: ['tX', 'fX'], m3u: ['tM', 'fM'], debrid: ['tD', 'fD'], addon: ['tA', 'fA'], cinepro: ['tC', 'fN'], stremio: ['tS', 'fS'] };
-  function tab(k) { kind = k; Object.keys(TABS).forEach(function (x) { $(TABS[x][0]).className = x === k ? 'on' : ''; $(TABS[x][1]).className = x === k ? '' : 'hid'; }); var pl = k === 'xtream' || k === 'm3u'; $('go').style.display = k === 'stremio' && !got ? 'none' : ''; $('nm').style.display = $('nmL').style.display = pl ? '' : 'none'; }
+  var TABS = { magnet: ['tG', 'fG'], xtream: ['tX', 'fX'], m3u: ['tM', 'fM'], debrid: ['tD', 'fD'], addon: ['tA', 'fA'], cinepro: ['tC', 'fN'], stremio: ['tS', 'fS'] };
+  function tab(k) { kind = k; Object.keys(TABS).forEach(function (x) { $(TABS[x][0]).className = x === k ? 'on' : ''; $(TABS[x][1]).className = x === k ? '' : 'hid'; }); var pl = k === 'xtream' || k === 'm3u' || k === 'magnet'; $('nmL').textContent = k === 'magnet' ? 'Save as (optional)' : 'Name (optional)'; $('nm').placeholder = k === 'magnet' ? 'e.g. Big Buck Bunny' : 'My IPTV'; $('go').style.display = k === 'stremio' && !got ? 'none' : ''; $('nm').style.display = $('nmL').style.display = pl ? '' : 'none'; }
   Object.keys(TABS).forEach(function (x) { $(TABS[x][0]).onclick = function () { tab(x); }; });
   if (q.get('lite')) PRE = [['cinemeta', 'Cinemeta'], ['watchhub', 'WatchHub'], ['opensubs', 'OpenSubtitles v3']];   // AniUltimatium Lite
   if (q.get('kind') && TABS[q.get('kind')]) tab(q.get('kind'));
@@ -105,6 +109,7 @@
     else if (kind === 'debrid') { body.p = $('dp').value; body.k = $('dk').value.trim(); }
     else if (kind === 'addon') body.url = $('au').value.trim();
     else if (kind === 'cinepro') body.url = $('cu').value.trim();
+    else if (kind === 'magnet') { body.magnet = $('mg').value.trim(); if (!/^magnet:\?/i.test(body.magnet)) { say('Paste a magnet link (it starts with magnet:?).', 'bad'); return; } }
     else body.url = $('url').value.trim();
     if (kind === 'stremio') {
       if (!got) { say('Sign in to Stremio first.', 'bad'); return; }

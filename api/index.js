@@ -489,6 +489,10 @@ async function pairPut(b) {
     const list = (Array.isArray(b.addons) ? b.addons : []).slice(0, 20).map(x => ({ url: str(x && x.url, 1500), name: str(x && x.name, 60), st: !!(x && x.st), sub: !!(x && x.sub) })).filter(x => /^https:\/\/[^\s]+$/i.test(x.url));
     const pre = {}; for (const k of ['cinemeta', 'watchhub', 'opensubs', 'pubdomain']) if (b.pre && typeof b.pre[k] === 'boolean') pre[k] = b.pre[k];
     data = { type: 'stremio', addons: list, pre };
+  } else if (b.kind === 'magnet') {                       // Magnet Player: a magnet link the viewer sends from the phone (saved on the TV under the name they choose)
+    const magnet = str(b.magnet, 4000);
+    if (!/^magnet:\?/i.test(magnet) || !/xt=urn:btih:([0-9a-f]{40}|[a-z2-7]{32})/i.test(magnet)) throw bad('Paste a magnet link (it starts with magnet:?xt=urn:btih:)');
+    data = { type: 'magnet', magnet, name };
   } else if (b.kind === 'addon' || b.kind === 'cinepro') {
     const url = str(b.url, 1500);
     if (!/^(https?|stremio):\/\/[^\s]+$/i.test(url)) throw bad('Enter the address (starting with https://)');
@@ -657,6 +661,13 @@ async function handle(req, res) {
         // direct = our own player (best); embeds = hosted iframe players (used when no direct file exists or the user picks it)
         const base = r.direct ? finish(r.direct, origin) : {};
         return send(res, 200, { ...base, mode: r.direct ? 'direct' : r.torrents ? 'p2p' : r.thunder ? 'pick' : 'embed', thunder: r.thunder || undefined, embeds: r.embeds, torrents: r.torrents || undefined, ...(r.torrents ? { subtitles: r.subtitles || [] } : {}), tmdb: r.tmdb, addonError: r.addonError || undefined }, 'no-store');
+      }
+      case 'magnet_play': {         // Magnet Player: the viewer's own debrid account turns a magnet's hash into a normal video link (cached torrents only; the key is never stored)
+        const auth = debrid.parseAuth(req.headers['x-debrid']); if (!auth) return send(res, 400, { error: 'No debrid service is set up' }, 'no-store');
+        const hash = String(q.hash || '').toLowerCase(); if (!/^[0-9a-f]{40}$/.test(hash)) return send(res, 400, { error: 'bad hash' }, 'no-store');
+        const r = await debrid.resolve(auth, { infoHash: hash, title: String(q.name || 'video').slice(0, 120) });
+        if (!r || !r.url) return send(res, 404, { error: debrid.NAMES[auth.p] + ' does not have this torrent ready (only torrents it already has cached can play)' }, 'no-store');
+        return send(res, 200, finish({ url: r.url, mp4: true, headers: {}, subtitles: [], matched: debrid.NAMES[auth.p] + ': ' + (r.name || q.name || 'magnet'), provider: 'magnet' }, origin), 'no-store');
       }
       case 'debrid_check': {        // is this debrid API key good? (the key arrives in a header and is not stored)
         const a = debrid.parseAuth(req.headers['x-debrid']); if (!a) return send(res, 400, { error: 'Missing or malformed key' }, 'no-store');

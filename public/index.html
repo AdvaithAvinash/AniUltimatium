@@ -69,6 +69,7 @@
       <button class="tab focusable" data-tab="schedule"></button>
       <button class="tab focusable" data-tab="games"></button>
       <button class="tab focusable" data-tab="direct"></button>
+      <button class="tab focusable" data-tab="magnet"></button>
       <button class="tab focusable" data-tab="search"></button>
       <button class="tab focusable" data-tab="list"></button>
       <button class="tab focusable" data-tab="history"></button>
@@ -170,6 +171,26 @@
       <h3 style="margin-top:1.4rem">Saved streams</h3>
       <div id="dirList" class="msets"></div>
     </div>
+  </main>
+
+  <main id="viewMagnet" class="view hidden">
+    <div class="pagehead"><h2>Magnet Player <span class="mgtag">AniUltimatium Special</span></h2><span id="mgCount" class="mgcount"></span></div>
+    <div id="mgPanel">
+      <p class="hint">Play your own magnet links. Send one from your phone, give it a name, and it is saved here to play any time. Only play videos you have the right to watch.</p>
+      <div id="mgHow" class="mghow"></div>
+      <div class="setrow mgbtns"><button id="mgPhone" class="btn primary focusable">Send from phone</button><button id="mgType" class="btn focusable">Type a magnet</button><button id="mgSort" class="btn focusable"></button><button id="mgSrv" class="btn focusable"></button></div>
+      <div id="mgInfo" class="hint"></div><div id="mgQr"></div>
+      <div id="mgTypeBox" class="hidden"><input id="mgUrl" class="focusable" type="text" placeholder="magnet:?xt=urn:btih:…" autocomplete="off" spellcheck="false"><div class="setrow"><button id="mgUrlGo" class="btn primary focusable">Add</button></div></div>
+      <div id="mgSrvBox" class="hidden"><p class="hint">Your own streaming server, for example the free Stremio service on a computer at home: its address and port 11470.</p><input id="mgSrvUrl" class="focusable" type="text" placeholder="http://192.168.1.20:11470" autocomplete="off" spellcheck="false"><div class="setrow"><button id="mgSrvSave" class="btn primary focusable">Save</button><button id="mgSrvClear" class="btn focusable">Remove</button></div></div>
+      <h3 class="mgh">Your magnets</h3>
+      <div id="mgList"></div>
+      <p id="mgEmpty" class="hint">Nothing saved yet. Press “Send from phone”.</p>
+    </div>
+    <div id="mgAsk" class="hidden"><div class="mgask-card">
+      <h3>Save this magnet as</h3><p id="mgAskInfo" class="hint"></p>
+      <input id="mgAskName" class="focusable" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+      <div class="setrow"><button id="mgAskSave" class="btn primary focusable">Save</button><button id="mgAskPlay" class="btn focusable">Save and play</button><button id="mgAskCancel" class="btn focusable">Cancel</button></div>
+    </div></div>
   </main>
 
   <main id="viewGames" class="view hidden">

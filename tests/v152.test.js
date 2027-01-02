@@ -8,7 +8,7 @@ const main = fs.readFileSync(path.join(__dirname, '..', 'public', 'main.js'), 'u
 const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
 
 test('Samsung keyboard: Done (65376) searches like OK, Cancel (65385) closes it; change events and a light check catch text sent without events', () => {
-  assert.match(main, /if \(k === KEY\.ENTER \|\| k === 65376\) \{ e\.preventDefault\(\); ae\.blur\(\); if \(ae\.id === 'searchInput'\) \{ clearTimeout\(state\.searchTimer\); sxKick\(true\); \} return; \}/);
+  assert.match(main, /if \(k === KEY\.ENTER \|\| k === 65376\) \{ e\.preventDefault\(\); ae\.blur\(\); if \(ae\.id === 'searchInput'\) \{ clearTimeout\(state\.searchTimer\); sxKick\(true\); \}/);
   assert.match(main, /k === KEY\.BACK \|\| k === KEY\.ESC \|\| k === 65385\)/);
   assert.match(main, /\$\('searchInput'\)\.addEventListener\('change', function \(\) \{ sxKick\(true\); \}\);/);
   assert.match(main, /addEventListener\('focus', function \(\) \{ clearInterval\(state\.sxPoll\); state\.sxPoll = setInterval\(function \(\) \{ sxKick\(false\); \}, 600\); \}\);/);

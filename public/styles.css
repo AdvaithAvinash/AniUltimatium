@@ -2100,3 +2100,33 @@ body.desktop .card:hover{-webkit-transform:scale(1.06);transform:scale(1.06);z-i
 body.desktop .card:hover .poster img,.card.focused .poster img{-webkit-transform:scale(1.04);transform:scale(1.04)}
 .card .poster img{-webkit-transition:-webkit-transform .35s cubic-bezier(.2,.8,.2,1);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .row.top10 .card.focused,body.desktop .row.top10 .card:hover{-webkit-transform:scale(1.03);transform:scale(1.03)}
+
+/* ===== Magnet Player (v1.57) ===== */
+#mgPanel{padding:1rem 3rem 4rem;max-width:62rem}
+.mgtag{display:inline-block;vertical-align:middle;margin-left:.8rem;padding:.2rem .7rem;border-radius:999px;font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--accent)}
+.mgcount{margin-left:1rem;color:var(--muted);font-size:1rem}
+.mghow{margin:.4rem 0 1rem;padding:.9rem 1.1rem;border-radius:.9rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:1.02rem;line-height:1.45}
+.mghow .mgwarn{color:#ffb347}
+.mgbtns .btn{margin:0 .7rem .7rem 0}
+#mgQr{margin:.6rem 0}
+#mgQr canvas,#mgQr img,#mgQr svg{width:11rem;height:11rem;border-radius:.6rem;background:#fff;padding:.5rem}
+#mgTypeBox,#mgSrvBox{margin:.4rem 0 1rem}
+#mgTypeBox input,#mgSrvBox input{width:100%;max-width:40rem}
+.mgh{margin:1.6rem 0 .7rem}
+.mgrow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin:0 0 .6rem}
+.mgplay{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding:.9rem 1.1rem;border-radius:.9rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left}
+.mgplay .ic{-webkit-flex:none;flex:none;width:1.5rem;height:1.5rem;margin-right:.9rem;fill:currentColor}
+.mgplay span{min-width:0}
+.mgplay b{display:block;font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgplay i{display:block;margin-top:.2rem;font-style:normal;font-size:.85rem;color:var(--muted)}
+.mgact{-webkit-flex:none;flex:none;margin-left:.6rem;padding:.75rem 1rem;border-radius:.8rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#ddd;font-size:.95rem}
+.mgplay.focused,.mgact.focused{background:#fff;color:#000;border-color:#fff}
+.mgdel.focused{background:#e5484d;color:#fff;border-color:#e5484d}
+#mgAsk{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:rgba(0,0,0,.7)}
+#mgAsk.hidden{display:none}
+.mgask-card{width:36rem;max-width:90%;padding:1.6rem 1.8rem;border-radius:1.2rem;background:#17171c;border:1px solid rgba(255,255,255,.1);box-shadow:0 1.5rem 3rem rgba(0,0,0,.6)}
+.mgask-card h3{margin:0 0 .3rem;font-size:1.5rem}
+.mgask-card input{width:100%;margin:.6rem 0 1rem}
+.mgask-card .btn{margin-right:.6rem}
+body #mgAskName,body #mgUrl,body #mgSrvUrl{box-sizing:border-box;padding:.85rem 1.1rem;border-radius:.8rem;border:2px solid rgba(255,255,255,.18);background:#0d0d11;color:#fff;font-size:1.15rem;-webkit-text-fill-color:#fff}
+body #mgAskName.focused,body #mgUrl.focused,body #mgSrvUrl.focused,body #mgAskName:focus,body #mgUrl:focus,body #mgSrvUrl:focus{border-color:var(--accent);background:#0d0d11;color:#fff;box-shadow:0 0 0 .2rem rgba(var(--accent-rgb),.3);outline:none}

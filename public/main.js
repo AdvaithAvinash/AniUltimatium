@@ -16,6 +16,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     pip: 'M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z',
     sports: 'M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z',
     cal: 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z', bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+    magnet: 'M3 7v6a9 9 0 0 0 18 0V7h-5v6a4 4 0 0 1-8 0V7H3zm0-5h5v4H3V2zm13 0h5v4h-5V2z',
     play: 'M8 5v14l11-7z', pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
     back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
     info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
@@ -138,6 +139,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function getProg() { return store.get('ea_progress', {}); }
   function progOf(a) { return getProg()[keyOf(a)]; }
   function setProg(a, ep, time, dur) {
+    if (a && a.magnet) { magnetTime(a.magnet.hash, time, dur); return; }        // Magnet Player: the time is kept with the saved magnet
     var p = getProg();
     p[keyOf(a)] = { anime: slim(a), ep: ep, time: time, dur: dur, ts: nowTs() };
     store.set('ea_progress', p); scheduleSync();
@@ -949,8 +951,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
 
   // ======================= Tabs =======================
-  var VIEW_OF = { home: 'viewHome', movies: 'viewHome', tv: 'viewHome', live: 'viewLive', sports: 'viewSports', dream: 'viewDream', schedule: 'viewSchedule', games: 'viewGames', direct: 'viewDirect', search: 'viewSearch', list: 'viewList', history: 'viewHistory', account: 'viewAccount', settings: 'viewSettings' };
-  var TAB_ICON = { home: 'home', movies: 'film', tv: 'tv', live: 'live', sports: 'sports', dream: 'star', schedule: 'cal', games: 'game', direct: 'play', search: 'search', list: 'list', history: 'history', account: 'person', settings: 'gear' };
+  var VIEW_OF = { home: 'viewHome', movies: 'viewHome', tv: 'viewHome', live: 'viewLive', sports: 'viewSports', dream: 'viewDream', schedule: 'viewSchedule', games: 'viewGames', direct: 'viewDirect', magnet: 'viewMagnet', search: 'viewSearch', list: 'viewList', history: 'viewHistory', account: 'viewAccount', settings: 'viewSettings' };
+  var TAB_ICON = { home: 'home', movies: 'film', tv: 'tv', live: 'live', sports: 'sports', dream: 'star', schedule: 'cal', games: 'game', direct: 'play', magnet: 'magnet', search: 'search', list: 'list', history: 'history', account: 'person', settings: 'gear' };
   // Modern: the top bar in three parts, the way streaming sites lay it out: the name on the left, the main tabs in a centred pill, the tools and the profile
   // in a second pill on the right. Only the grouping changes (same buttons, same keys); the other looks keep one bar.
   var MAIN_TABS = { home: 1, movies: 1, tv: 1, live: 1, sports: 1 };
@@ -972,7 +974,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function paintTabs() {
     groupTabs();
-    var tabs = document.querySelectorAll('.tab'), names = { direct: 'Direct stream', home: 'Anime', movies: 'Movies', tv: 'TV Shows', live: 'Live TV', sports: 'Sports', dream: 'DreamStream', schedule: 'Schedule', games: 'Gamehub', search: 'Search', list: 'My List', history: 'History', account: auth() ? auth().username : 'Account', settings: 'Settings' };
+    var tabs = document.querySelectorAll('.tab'), names = { magnet: 'Magnets', direct: 'Direct stream', home: 'Anime', movies: 'Movies', tv: 'TV Shows', live: 'Live TV', sports: 'Sports', dream: 'DreamStream', schedule: 'Schedule', games: 'Gamehub', search: 'Search', list: 'My List', history: 'History', account: auth() ? auth().username : 'Account', settings: 'Settings' };
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i].getAttribute('data-tab');
       tabs[i].innerHTML = ic(TAB_ICON[t]) + '<span class="tl">' + esc(names[t]) + '</span>';
@@ -991,8 +993,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (t === 'movies') state.mode = 'movies';
     if (t === 'tv') state.mode = 'tv';
     var shown = VIEW_OF[t];
-    ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewLive', 'viewSports', 'viewDream', 'viewSchedule', 'viewGames', 'viewDirect'].forEach(function (id) {
-      $(id).className = 'view' + (id === shown ? '' : ' hidden');
+    ['viewHome', 'viewSearch', 'viewList', 'viewHistory', 'viewAccount', 'viewSettings', 'viewLive', 'viewSports', 'viewDream', 'viewSchedule', 'viewGames', 'viewDirect', 'viewMagnet'].forEach(function (id) {
+      var vw = $(id); if (vw) vw.className = 'view' + (id === shown ? '' : ' hidden');           // Lite's page has no Magnets view
     });
     $('nav').className = t === 'live' || activeView().scrollTop > 40 ? 'solid' : '';
     paintTabs();
@@ -1014,6 +1016,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (t === 'list') renderList();
     if (t === 'history') renderHistory();
     if (t === 'direct') { renderDirect(focusContent); }
+    if (t === 'magnet') { renderMagnets(focusContent); }
     if (t === 'games') { renderGames(); if (focusContent) { var g0 = $('gamesGrid').querySelector('.focusable'); if (g0) setFocus(g0); } }
     if (t === 'account') renderAccount();
     if (t === 'settings') { paintTipsBtn(); paintSetSubs(); paintSettingsApp(); paintExtras(); paintProf(); $('serverInput').value = store.get('ea_server', ''); $('setUsing').textContent = 'Currently using: ' + apiBase(); $('setSave').innerHTML = ic('check') + 'Save'; $('setTest').innerHTML = ic('play') + 'Test streams'; $('setReset').innerHTML = 'Reset'; cineSettings(); if (focusContent !== false) setFocus((SHEET() ? $('setAcct').querySelector('.btn') : UI_CINE || ED_LITE ? $('setCustomize').firstChild : $('setApp').firstChild) || $('serverInput')); }
@@ -1846,7 +1849,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (tk !== state.token) return;
       var client = new lib.WebTorrent(); state.wtc = client;
       try { client.createServer({ controller: lib.reg }); } catch (e) { throw new Error('Your browser cannot serve the P2P video here (service worker)'); }
-      var magnet = 'magnet:?xt=urn:btih:' + t.infoHash + '&dn=' + encodeURIComponent(t.name || 'video') + WT_TRACKERS.map(function (x) { return '&tr=' + encodeURIComponent(x); }).join('');
+      var magnet = (t.magnet ? t.magnet : 'magnet:?xt=urn:btih:' + t.infoHash + '&dn=' + encodeURIComponent(t.name || 'video')) + WT_TRACKERS.map(function (x) { return '&tr=' + encodeURIComponent(x); }).join('');
       var tor = client.add(magnet), t0 = Date.now(), started = false;
       function fail(m, noPeers) { if (tk !== state.token || started) return; wtStop();
         if (noPeers && ti + 1 < list.length) { toast('No in-browser peers for that torrent: trying the next one'); wtStart(list, ti + 1, subs, tk, startAt); return; } state.playFail = true; state.failAt = startAt || 0; pmsg(m + '   OK: try again   ·   Up: choose another source/torrent   ·   Back: leave', false); }
@@ -1964,6 +1967,120 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
         }).catch(function () {});
       }, 3000);
     }).catch(function (e) { $('dirInfo').textContent = e.message; });
+  }
+  // ======================= AniUltimatium Special: Magnet Player (v1.57) =======================
+  // Your own magnet links, saved under names you choose, played on this device. Send one from the phone (QR code), give it a name, then Play.
+  // How it plays, in this order: your debrid account (Real-Debrid, AllDebrid, Premiumize, TorBox: the torrent becomes a normal video link, any device),
+  // your own streaming server (the Stremio service on a computer at home, port 11470), or peer-to-peer inside this page (websites in a modern browser).
+  function parseMagnet(m) {
+    m = String(m || '').trim(); if (!/^magnet:\?/i.test(m)) return null;
+    var x = /xt=urn:btih:([0-9a-f]{40}|[a-z2-7]{32})/i.exec(m); if (!x) return null;
+    var h = x[1].toLowerCase();
+    if (h.length === 32) { var A = 'abcdefghijklmnopqrstuvwxyz234567', bits = '', hex = ''; for (var i = 0; i < 32; i++) { var v = A.indexOf(h.charAt(i)); bits += ('00000' + v.toString(2)).slice(-5); } for (var j = 0; j < 160; j += 4) hex += parseInt(bits.slice(j, j + 4), 2).toString(16); h = hex; }   // base32 hash -> hex
+    var dn = /[?&]dn=([^&]*)/i.exec(m), name = '';
+    if (dn) { try { name = decodeURIComponent(dn[1].replace(/\+/g, ' ')); } catch (e) { name = dn[1]; } }
+    return { hash: h, dn: name.slice(0, 80), magnet: m };
+  }
+  function magnets() { var l = store.get('ea_magnets', null); return Array.isArray(l) ? l.filter(function (x) { return x && /^[0-9a-f]{40}$/.test(x.hash || ''); }) : []; }
+  function saveMagnets(l) { store.set('ea_magnets', l.slice(0, 100)); }
+  function magnetTime(hash, t, d) { var l = magnets(); l.forEach(function (x) { if (x.hash === hash) { x.t = t > 5 && (!d || t < d - 30) ? Math.floor(t) : 0; x.d = d || x.d || 0; x.seen = Date.now(); } }); saveMagnets(l); }
+  function magnetServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : ''; }
+  function magnetHow() {                                                          // what this device will use
+    var d = debridCfg(), srv = magnetServer();
+    if (d) return debridName(d.p) + (srv ? ', then your streaming server' : '') + (wtOk() ? ', then peer-to-peer in this page' : '');
+    if (srv) return 'your streaming server (' + hostOf(srv) + ')' + (wtOk() ? ', then peer-to-peer in this page' : '');
+    if (wtOk()) return 'peer-to-peer in this page (works for torrents with browser peers; a debrid service or streaming server plays everything)';
+    return '';
+  }
+  var MG_SORT = [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'Name A–Z'], ['recent', 'Last watched']];
+  function magnetSorted() {
+    var l = magnets(), by = store.get('ea_mgsort', 'new');
+    return l.sort(function (a, b) { return by === 'old' ? a.at - b.at : by === 'az' ? String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1 : by === 'recent' ? (b.seen || 0) - (a.seen || 0) : b.at - a.at; });
+  }
+  function renderMagnets(focusIt) {
+    var how = magnetHow();
+    $('mgHow').innerHTML = how ? 'Plays with: <b>' + esc(how) + '</b>' : '<b class="mgwarn">This device cannot play magnets by itself.</b> Add a debrid service (Settings → Extra sources) or your own streaming server (button below).';
+    var sb = $('mgSort'); sb.innerHTML = 'Sort: ' + esc((MG_SORT.filter(function (o) { return o[0] === store.get('ea_mgsort', 'new'); })[0] || MG_SORT[0])[1]);
+    $('mgSrv').innerHTML = 'Streaming server: ' + esc(magnetServer() ? hostOf(magnetServer()) : 'none');
+    var box = $('mgList'); box.innerHTML = '';
+    var l = magnetSorted();
+    l.forEach(function (x) {
+      var row = el('div', 'mgrow');
+      var pl = el('button', 'mgplay focusable', ic('play') + '<span><b>' + esc(x.name) + '</b><i>' + (x.t ? 'Resume from ' + fmt(x.t) + ' · ' : '') + 'added ' + esc(new Date(x.at).toLocaleDateString()) + ' · ' + x.hash.slice(0, 8) + '…</i></span>');
+      pl.__mgplay = x.hash; row.appendChild(pl);
+      var rn = el('button', 'mgact focusable', 'Rename'); rn.__mgren = x.hash; row.appendChild(rn);
+      var dl = el('button', 'mgact mgdel focusable', 'Delete'); dl.__mgdel = x.hash; row.appendChild(dl);
+      box.appendChild(row);
+    });
+    $('mgEmpty').style.display = l.length ? 'none' : '';
+    $('mgCount').textContent = l.length ? l.length + ' saved' : '';
+    if (focusIt !== false) setFocus((l.length ? box.querySelector('.mgplay') : null) || $('mgPhone'));
+  }
+  function magnetAsk(m, name) {                                                   // a magnet arrived: "Save this as…"
+    var p = parseMagnet(m); if (!p) { toast('That is not a magnet link'); return; }
+    state.mgPending = p;
+    $('mgAskName').value = (name || p.dn || 'Magnet ' + p.hash.slice(0, 6)).slice(0, 60);
+    $('mgAskInfo').textContent = (p.dn ? p.dn + ' · ' : '') + p.hash.slice(0, 12) + '…';
+    $('mgAsk').className = ''; setFocus($('mgAskName'));
+  }
+  function magnetAskDone(go) {
+    var p = state.mgPending; if (!p) return;
+    var n = $('mgAskName').value.trim() || p.dn || 'Magnet ' + p.hash.slice(0, 6);
+    if (p.rename) { saveMagnets(magnets().map(function (y) { if (y.hash === p.hash) y.name = n.slice(0, 60); return y; })); state.mgPending = null; $('mgAsk').className = 'hidden'; toast('Renamed'); renderMagnets(false); if (go) magnetPlay(p.hash); else setFocus($('mgList').querySelector('.mgplay') || $('mgPhone')); return; }
+    var l = magnets().filter(function (x) { return x.hash !== p.hash; }), x = { hash: p.hash, magnet: p.magnet, name: n.slice(0, 60), at: Date.now(), t: 0 };
+    l.unshift(x); saveMagnets(l); state.mgPending = null; $('mgAsk').className = 'hidden';
+    toast('Saved as “' + x.name + '”'); renderMagnets(false);
+    if (go) magnetPlay(x.hash); else { var b = $('mgList').querySelector('.mgplay'); setFocus(b || $('mgPhone')); }
+  }
+  function magnetPlay(hash) {
+    var x = magnets().filter(function (y) { return y.hash === hash; })[0]; if (!x) return;
+    x.seen = Date.now(); var l = magnets().map(function (y) { return y.hash === hash ? x : y; }); saveMagnets(l);
+    play({ id: 'magnet:' + hash, kind: 'movie', title: x.name, magnet: x }, 1, x.t || 0);
+  }
+  function magnetStart(a, tk, startAt) {
+    var x = a.magnet, d = debridCfg(), srv = magnetServer(), ways = [];
+    if ($('pSub')) $('pSub').textContent = 'Magnet Player';
+    if (d) ways.push('debrid'); if (srv) ways.push('server'); if (wtOk()) ways.push('page');
+    if (!ways.length) { state.playFail = true; pmsg('This device cannot play magnets by itself. Add a debrid service (Settings → Extra sources) or your own streaming server (Magnets page).   Back: leave', false); return; }
+    function next(i, why) {
+      if (tk !== state.token) return;
+      if (i >= ways.length) { state.playFail = true; state.failAt = startAt; pmsg('Could not play this magnet' + (why ? ': ' + why : '') + '.   OK: try again   ·   Back: leave', false); return; }
+      if (why) toast(why + ' — trying the next way');
+      var w = ways[i];
+      if (w === 'debrid') {
+        pmsg('Asking ' + debridName(d.p) + ' for this torrent…', true);
+        api({ action: 'magnet_play', hash: x.hash, name: x.name }, { headers: debridHdr() }).then(function (r) { if (tk === state.token) startVideo(r, startAt, tk); }, function (e) { next(i + 1, e.message); });
+      } else if (w === 'server') {
+        pmsg('Starting the torrent on your streaming server…', true);
+        var pick = function (idx) { if (tk === state.token) startVideo({ url: srv + '/' + x.hash + '/' + idx, proxyUrl: '', type: 'mp4', mp4: true, headers: {}, subtitles: [], quality: 'P2P', matched: 'Streaming server: ' + x.name, provider: 'magnet' }, startAt, tk); };
+        fetch(srv + '/' + x.hash + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ torrent: { infoHash: x.hash } }) }).then(function (r) { return r.json(); }).then(function (info) {
+          var best = -1, size = -1; (info.files || []).forEach(function (f, k) { if (wtVideo({ name: f.path || f.name }) && (f.length || 0) > size) { size = f.length || 0; best = k; } });
+          pick(best >= 0 ? best : 0);
+        }, function () { pick(0); });
+      } else wtStart([{ infoHash: x.hash, fileIdx: -1, name: x.name, magnet: x.magnet }], 0, [], tk, startAt);
+    }
+    next(0, '');
+  }
+  function magnetPhone() {
+    clearInterval(state.mgPoll); $('mgInfo').textContent = 'Getting a code…';
+    api({ action: 'pair_start' }).then(function (p) {
+      $('mgInfo').innerHTML = 'Scan the QR code with your phone (or open <b>' + esc(p.url.replace(/^https?:\/\//, '')) + '</b> and enter <b>' + esc(p.code) + '</b>), paste the magnet link and send.';
+      if (EA.qr) EA.qr($('mgQr'), p.url + '?code=' + p.code + '&kind=magnet');
+      var until = Date.now() + p.expiresIn * 1000;
+      state.mgPoll = setInterval(function () {
+        if (Date.now() > until || state.tab !== 'magnet') { clearInterval(state.mgPoll); if (state.tab === 'magnet') { $('mgQr').innerHTML = ''; $('mgInfo').textContent = 'The code expired. Press “Send from phone” again.'; } return; }
+        api({ action: 'pair_poll', code: p.code }).then(function (r) {
+          if (r.status !== 'ok' || !r.playlist || r.playlist.type !== 'magnet') return;
+          clearInterval(state.mgPoll); $('mgQr').innerHTML = ''; $('mgInfo').textContent = 'Received from your phone.';
+          magnetAsk(r.playlist.magnet, r.playlist.name);
+        }).catch(function () {});
+      }, 3000);
+    }).catch(function (e) { $('mgInfo').textContent = e.message; });
+  }
+  function magnetRename(hash) {
+    var x = magnets().filter(function (y) { return y.hash === hash; })[0]; if (!x) return;
+    state.mgPending = { hash: x.hash, magnet: x.magnet, dn: x.name, rename: true, at: x.at, t: x.t };
+    $('mgAskName').value = x.name; $('mgAskInfo').textContent = 'Rename · ' + x.hash.slice(0, 12) + '…'; $('mgAsk').className = ''; setFocus($('mgAskName'));
   }
   function paintDetailButtons() {
     var a = state.anime, p = progOf(a), movie = isVid(a);
@@ -2173,7 +2290,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
 
   function play(a, ep, startAt, keepVia, skip) {
     if (!keepVia && isVid(a) && ANI_LINK[a.id]) { var an = ANI_LINK[a.id], ap = progOf(an); return play(an, ap ? ap.ep : 1, ap ? ap.time : 0); }   // v1.56: an anime from the movie / TV catalogue plays as anime
-    if (!keepVia && isVid(a) && ANI_LINK[a.id] === undefined && !a.direct) { animeCheck(a).then(function (m) { ANI_LINK[a.id] = m; play(a, ep, startAt); }); return; }
+    if (!keepVia && isVid(a) && ANI_LINK[a.id] === undefined && !a.direct && !a.magnet) { animeCheck(a).then(function (m) { ANI_LINK[a.id] = m; play(a, ep, startAt); }); return; }
     var tk = ++state.token, movie = isVid(a);
     if (typeof stopTrailerBg === 'function') stopTrailerBg();
     abortSources(); hideOldEng();                                                               // the previous lookup is not needed any more
@@ -2190,9 +2307,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     stopVideo();
     var pr = progOf(a);
     if (startAt == null) startAt = pr && pr.ep === ep ? pr.time : 0;
-    if (!keepVia && !a.direct) { addHist(a, ep); autoStatus(a, ep, false); }
+    if (!keepVia && !a.direct && !a.magnet) { addHist(a, ep); autoStatus(a, ep, false); }
     if (window.AVP && AVP.prefer) AVP.prefer(!!a.direct);                                  // a typed-in address: the Samsung player first (it has no cross-origin limits and plays HLS, TS, MP4, MKV)
     $('player').setAttribute('data-direct', a.direct ? '1' : '');
+    if (a.magnet) { state.liteList = []; state.liteChosen = null; magnetStart(a, tk, startAt || 0); return; }       // Magnet Player
     if (a.direct) { state.liteList = []; state.liteChosen = null; if ($('pSub')) $('pSub').textContent = 'Direct stream'; pmsg('Opening the stream…', true); startVideo(directSrc(a.direct, a.directRef), startAt || 0, tk); return; }
     pmsg(movie ? 'Finding a stream…' : state.srcSkip.length ? 'Trying more sources… (' + state.srcSkip.length + ' checked)' : 'Finding an English-subbed stream…', true);
     state.srcCtl = !movie && window.AbortController ? new AbortController() : null;                  // Tizen 4 has no AbortController: stale answers are ignored instead
@@ -2947,6 +3065,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var CATS = [['home', 'ea_c_anime'], ['movies', 'ea_c_movies'], ['tv', 'ea_c_tv'], ['live', 'ea_c_live'], ['sports', 'ea_c_sports'], ['dream', 'ea_c_dream'], ['games', 'ea_c_games']];
   function catOn(tab) {
     if (tab === 'direct') return ED_LITE;
+    if (tab === 'magnet') return !ED_LITE && !!$('viewMagnet') && store.get('ea_c_magnet', true) !== false;             // Magnet Player (v1.57), full app
     if (tab === 'dream') return !ED_LITE && store.get('ea_c_dream', true) !== false;                      // opens an outside website: not in Lite
     if (tab === 'sports') return !ED_LITE && store.get('ea_c_sports', true) !== false;                  // Lite has no hosted players: Matchora's player is one
     if (ED_LITE && (tab === 'home' || tab === 'schedule')) return false;
@@ -2966,6 +3085,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     ['ea_accent', 'Accent colour', 'coral', [['coral', 'Coral'], ['pink', 'Pink'], ['red', 'Red'], ['orange', 'Orange'], ['gold', 'Gold'], ['green', 'Green'], ['teal', 'Teal'], ['cyan', 'Cyan'], ['blue', 'Blue'], ['violet', 'Violet'], ['white', 'White']], applyAccent],
     ['ea_c_anime', 'Anime (and its Schedule)', true, SHOWN, applyCats],
     ['ea_c_movies', 'Movies', true, SHOWN, applyCats],
+    ['ea_c_magnet', 'Magnet Player', true, SHOWN, applyCats],
     ['ea_c_tv', 'TV Shows', true, SHOWN, applyCats],
     ['ea_c_live', 'Live TV (IPTV)', true, SHOWN, applyCats],
     ['ea_c_sports', 'Live Sports', true, SHOWN, applyCats],
@@ -2982,7 +3102,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     return '<span>' + esc(row[1]) + (d ? '<em>' + esc(d) + '</em>' : '') + '</span>' + (isBoolRow(row) ? '<i class="stg' + (on ? ' on' : '') + '"></i>' : '<b>' + esc(setLabel(row)) + '</b>');
   }
   function paintSettingsApp() {
-    var cbx = $('setCustomize'); if (cbx) { cbx.innerHTML = ''; CUSTOMSET.forEach(function (row, i) { if (ED_LITE && (row[0] === 'ea_c_anime' || row[0] === 'ea_ads')) return; var b = el('button', 'setr focusable', setRowHtml(row)); b.__set = 'c' + i; cbx.appendChild(b); }); }
+    var cbx = $('setCustomize'); if (cbx) { cbx.innerHTML = ''; CUSTOMSET.forEach(function (row, i) { if (ED_LITE && (row[0] === 'ea_c_anime' || row[0] === 'ea_ads' || row[0] === 'ea_c_magnet')) return; var b = el('button', 'setr focusable', setRowHtml(row)); b.__set = 'c' + i; cbx.appendChild(b); }); }
     var box = $('setApp'); if (!box) return; box.innerHTML = '';
     var LHIDE = { ea_tlang: 1, ea_airbadge: 1, ea_alerts: 1, ea_audio: 1, ea_q: 1, ea_adwarn: 1, ea_noads: 1, ea_autoskip: 1 };
     APPSET.forEach(function (row, i) { if (ED_LITE && LHIDE[row[0]]) return; var b = el('button', 'setr focusable', setRowHtml(row)); b.__set = i; box.appendChild(b); });
@@ -3841,6 +3961,22 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     if (e.__season !== undefined) { state.tvSeason = e.__season; renderEpisodes(); setFocus($('dRanges').children[e.__season]); return; }
     if (e.id === 'setClose') { goBack(); return; }                                  // the sheet's close button
     if (e.id === 'dMute') { toggleTrailerMute(); return; }
+    if (e.__mgplay) { magnetPlay(e.__mgplay); return; }                              // Magnet Player
+    if (e.__mgren) { magnetRename(e.__mgren); return; }
+    if (e.__mgdel) {                                                                   // Delete: OK twice (the first press asks)
+      if (!e.__mgsure) { e.__mgsure = 1; e.textContent = 'OK again to delete'; setTimeout(function () { e.__mgsure = 0; if (e.parentNode) e.textContent = 'Delete'; }, 3000); return; }
+      var dn = magnets().filter(function (y) { return y.hash === e.__mgdel; })[0]; saveMagnets(magnets().filter(function (y) { return y.hash !== e.__mgdel; })); toast('Deleted' + (dn ? ' “' + dn.name + '”' : '')); renderMagnets(); return;
+    }
+    if (e.id === 'mgPhone') { magnetPhone(); return; }
+    if (e.id === 'mgType') { $('mgTypeBox').className = ''; setFocus($('mgUrl')); return; }
+    if (e.id === 'mgUrlGo') { var mu = $('mgUrl').value.trim(); if (!parseMagnet(mu)) { toast('Paste a magnet link (magnet:?xt=urn:btih:…)'); setFocus($('mgUrl')); return; } $('mgUrl').value = ''; $('mgTypeBox').className = 'hidden'; magnetAsk(mu, ''); return; }
+    if (e.id === 'mgSort') { var cur = store.get('ea_mgsort', 'new'), ix = 0; MG_SORT.forEach(function (o, i) { if (o[0] === cur) ix = i; }); store.set('ea_mgsort', MG_SORT[(ix + 1) % MG_SORT.length][0]); renderMagnets(false); setFocus($('mgSort')); return; }
+    if (e.id === 'mgSrv') { $('mgSrvBox').className = ''; $('mgSrvUrl').value = store.get('ea_p2psrv', ''); setFocus($('mgSrvUrl')); return; }
+    if (e.id === 'mgSrvSave') { var su = $('mgSrvUrl').value.trim(); store.set('ea_p2psrv', su); $('mgSrvBox').className = 'hidden'; toast(su ? 'Streaming server saved' : 'Streaming server removed'); renderMagnets(false); setFocus($('mgSrv')); return; }
+    if (e.id === 'mgSrvClear') { store.set('ea_p2psrv', ''); $('mgSrvBox').className = 'hidden'; toast('Streaming server removed'); renderMagnets(false); setFocus($('mgSrv')); return; }
+    if (e.id === 'mgAskSave') { magnetAskDone(false); return; }
+    if (e.id === 'mgAskPlay') { magnetAskDone(true); return; }
+    if (e.id === 'mgAskCancel') { state.mgPending = null; $('mgAsk').className = 'hidden'; setFocus($('mgPhone')); return; }
     if (e.__heroGo !== undefined) { stepHero(e.__heroGo - state.heroIdx); return; }   // Alternate Modern: an up-next card
     if (e.id === 'altSearch') { showTab('search'); setFocus($('searchInput')); return; }
     if (e.id === 'altBell') { showTab(catOn('home') ? 'schedule' : 'list'); return; }
@@ -3981,6 +4117,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function paintTipsBtn() { var off = store.get('ea_notice_off', false); $('setTips').innerHTML = (off ? '✕ Startup tips: Off' : '✔ Startup tips: On'); }
   function goBack() {
     if (EA.sports && EA.sports.back()) return;                                              // Live Sports: the match sheet and its embedded player have their own Back
+    if ($('mgAsk') && $('mgAsk').className === '') { state.mgPending = null; $('mgAsk').className = 'hidden'; setFocus($('mgPhone')); return; }     // Magnet Player: Back closes "Save this as"
     if (state.view === 'game') { gameBack(); return; }                                      // Gamehub: Back pauses the game, Back again leaves it
     if (state.liveOn && EA.live) { EA.live.back(); return; }                           // Live TV player: its own Back
     if (state.trailerOn) { closeTrailer(); return; }
@@ -4083,7 +4220,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     }
     var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT';
     if (typing) {
-      if (k === KEY.ENTER || k === 65376) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') { clearTimeout(state.searchTimer); sxKick(true); } return; }     // 65376: the Samsung keyboard's Done
+      if (k === KEY.ENTER || k === 65376) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') { clearTimeout(state.searchTimer); sxKick(true); } if (ae.id === 'mgAskName') setFocus($('mgAskSave')); if (ae.id === 'mgUrl') setFocus($('mgUrlGo')); if (ae.id === 'mgSrvUrl') setFocus($('mgSrvSave')); return; }     // 65376: the Samsung keyboard's Done
       if (k === KEY.BACK || k === KEY.ESC || k === 65385) { e.preventDefault(); ae.blur(); if (ae.id === 'searchInput') sxKick(true); return; }                      // 65385: its Cancel
       if (k === KEY.DOWN) { e.preventDefault(); ae.blur(); move('down'); }
       else if (k === KEY.UP) { e.preventDefault(); ae.blur(); move('up'); }
