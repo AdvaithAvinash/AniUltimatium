@@ -27,7 +27,7 @@ test('anime Auto: rows in SourceIQ order, marked from the backend trace; the win
 
 test('movie Auto: one row per server (codenames); a server gets the tick only when it reports the video length; silent players are "opened", not "found"', () => {
   assert.match(main, /if \(!state\.mvia \|\| state\.mvia === 'auto'\) chkOpen\('movie', 'Checking servers', elist\.map\(function \(x\) \{ return x\.key === 'custom' \? x\.name : srvName\(x\.name\); \}\)\);/);
-  assert.match(main, /if \(state\.cin && \(state\.cin\.d > 0 \|\| state\.embedMoved\)\) \{ r\.s = 'ok'; chkDone\('Playing on ' \+ r\.n, true\); return; \}/);
+  assert.match(main, /if \(state\.cin && \(state\.cin\.d > 0 \|\| state\.embedMoved\)\) \{ r\.s = 'ok'; srvOk\(curKey\(\)\); chkDone\('Playing on ' \+ r\.n, true\); return; \}/);
   assert.match(main, /chk\.rows\.forEach\(function \(r, j\) \{ if \(j < i && r\.s !== 'ok'\) r\.s = 'no'; \}\);/, 'servers passed over are crossed');
   assert.match(main, /var r = chk\.rows\[oi\]; if \(r\) r\.s = 'open';/);
   assert.match(main, /fetch\(url\.split\('\?'\)\[0\] \+ '\.json'\)[\s\S]{0,200}j\.available !== false\) return;/, 'Capella in Auto: BeamCube is asked first');
