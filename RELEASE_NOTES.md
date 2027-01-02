@@ -1,9 +1,18 @@
-# Aniultimatium — Stable v1.58
+# Aniultimatium — Stable v1.59
 
 Files: **`Aniultimatium.wgt`** (Samsung Tizen, install with Apps2Samsung), **`AniultimatiumLite.wgt`** (Samsung, the Lite edition) and **`Aniultimatium.apk`** (Android TV / Fire TV / Android 5+, install with Downloader or Send Files to TV).
 **Redeploy the Cloudflare Worker** (`npx wrangler deploy`) and add the secret **`SPORTSRC_KEY`** (`npx wrangler secret put SPORTSRC_KEY`) if you want the SportSRC source: the licence key stays on the server, never in the app. The hosted TV player page (`/player.html`) is part of the same deploy.
 
-## What is new in v1.58
+## What is new in v1.59
+- **Magnets play peer-to-peer inside the app:** AniUltimatium now has its own torrent engine, like Nuvio and the Stremio app. It starts only when you play a magnet and stops when you are done; nothing else in the app uses it.
+  - **Android TV / Fire TV:** built into the app (the APK is a bit larger again; ARM devices only).
+  - **Samsung TVs (Tizen 5, 2019 and newer):** install the new **Aniultimatium-P2P.wgt** instead of Aniultimatium.wgt; it is the same app with the engine as a background service. The normal Aniultimatium.wgt stays as it was, for older TVs or if the P2P version does not install on yours.
+  - **On a computer (website in a browser):** the Magnets page offers the engine as a download; run it with Node (`node ani-engine.cjs`) and set Streaming server to http://127.0.0.1:11470, and magnets play with real peer-to-peer in the browser. Without it, a browser can only reach the rare browser peers, which is why magnets usually did not play there.
+- **MollyMax:** a new server for recent Indian films (Tamil, Telugu, Malayalam, Kannada, Hindi and multi-language), from the InMax add-on. Pick it in Server on a film's page; it chooses the best-seeded stream by itself and plays it with the torrent engine built into the Android TV app and the Samsung P2P app (or a computer running the engine; a debrid account also works). It is not used by Auto, and it has nothing for films outside its list.
+- **Solarity (VIDEM) was not added:** VIDEM refuses to play on any site or app it has not approved (it answers "This player is not available here", also inside the TV apps), so it cannot work in AniUltimatium unless VIDEM allows it.
+- **Not tested on a real TV:** the engine was tested with a real torrent transfer on a computer and played in the app in a desktop browser. The Samsung background service and the Android engine could not be run here.
+
+## What was new in v1.58
 - **Magnet Player (AniUltimatium Special):** a new **Magnets** page. Press **Send from phone**, scan the QR code, paste a **magnet** or a **video link** on your phone and send; the TV asks **"Save this as"** (keep the phone's name or change it), then Save or Save and play. Two lists, **Your magnets** and **Your direct links**, remember where you stopped; rename, delete (OK twice) and sort them (newest, oldest, A–Z, last watched). You can also type a magnet or link on the TV.
 - **How they play:** direct links (.m3u8, .mp4 …) play in AniUltimatium's own player on every device. Magnets play with your debrid account (Real-Debrid, AllDebrid, Premiumize, TorBox; torrents the service already has ready), with your own streaming server (the free Stremio app on a computer at home, port 11470), or on the website peer-to-peer inside the page (only torrents with browser peers). On the TV apps magnets need debrid or the streaming server. The page says which way your device uses.
 - Only play videos you have the right to watch.

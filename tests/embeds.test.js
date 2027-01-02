@@ -66,9 +66,9 @@ test('Servers: codenames only (the real player is never shown); removed and adde
   const list = /var SERVERS = \[([\s\S]*?)\];\n  var MOVIE_SOURCES/.exec(main)[1], rows = [...list.matchAll(/\['([^']+)', '([^']+)', '([^']+)'\]/g)].map(m => [m[1], m[2], m[3]]);
   const keys = rows.map(r => r[0]), names = rows.map(r => r[1]);
   assert.deepStrictEqual(rows.slice(0, 2).map(r => r.slice(0, 2)), [['cinesrc', 'Nebula'], ['vidfast', 'Pulsar']]);
-  assert.strictEqual(new Set(names).size, names.length, 'every server has its own codename'); assert.ok(names.every(n => /^[A-Z][a-z]+$/.test(n)));
+  assert.strictEqual(new Set(names).size, names.length, 'every server has its own codename'); assert.ok(names.every(n => /^[A-Z][A-Za-z]+$/.test(n)));
   assert.ok(rows.every(r => r[2].length > 2), 'the real player is kept for the code'); assert.ok(!rows.some(r => /nebula|pulsar/i.test(r[2])));
-  assert.match(main, /SERVERS\.map\(function \(o\) \{ return \[o\[0\], o\[1\], \/optional\/\.test\(o\[2\]\) \? 'optional, may not work everywhere' : ''\]; \}\)/, 'the pickers show no real names');
+  assert.match(main, /SERVERS\.map\(function \(o\) \{ return \[o\[0\], o\[1\], o\[0\] === 'mollymax' \? 'Indian films · plays with the built-in torrent engine' : \/optional\/\.test\(o\[2\]\) \? 'optional, may not work everywhere' : ''\]; \}\)/, 'the pickers show no real names');
   for (const k of ['bingeapi', 'vidsrcmov', 'vidsrcsu']) assert.ok(keys.includes(k), k); for (const k of ['vidsrcto', 'vidsrcme', 'vidsrccc']) assert.ok(!keys.includes(k), k + ' removed');
   assert.ok(!/vidsrc\.(to|me|cc|sh)/.test(main.replace(/\/\/.*$/gm, '')), 'no old VidSrc domain is referenced');
   assert.match(main, /label: 'Server', opts: MOVIE_SOURCES/); assert.match(main, /label: movie \? 'Server' : 'Source'/); assert.match(main, /srvName\(state\.embedName\) \+ ' did not start/);

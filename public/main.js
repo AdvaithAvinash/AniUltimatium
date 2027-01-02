@@ -101,7 +101,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     view: 'home', tab: 'home', focusEl: null, anime: null, ep: 1, hls: null, token: 0,
     hero: [], heroIdx: 0, heroTimer: null, hudTimer: null, lastSave: 0, returnFocus: null,
     genre: '', epRange: 0, searchTimer: null, trackUrls: [],
-    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|streambert|cinextma|beamcube|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
+    mode: 'anime', smode: 'anime', speed: 1, audioPref: store.get('ea_audio', 'sub'), srcAudio: 'sub', cache: {}, skip: null, mvia: (function () { var v = store.get('ea_msrc', 'auto'); return /^(auto|vidcore|vidfast|videasy|cinesrc|archive|custom|addon|streambert|cinextma|beamcube|mollymax|2embed|superembed|vidsrcmov|bingeapi|vidzee|vidrock|111movies|cinemaos|nontongo|rive|vidsrcsu|embedsu|moviesapi|vidlink)$/.test(v) ? v : 'auto'; })(), mq: store.get('ea_mq', 'auto')
   };
 
   // ======================= Persistence =======================
@@ -1766,8 +1766,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   var SERVERS = [['cinesrc', 'Nebula', 'cinesrc'], ['vidfast', 'Pulsar', 'vidfast'], ['vidcore', 'Orion', 'vidcore'], ['videasy', 'Quasar', 'videasy'], ['bingeapi', 'Helios', 'bingeapi'], ['streambert', 'Eclipse', 'streambert'], ['cinextma', 'Perseus', 'cinextma'], ['beamcube', 'Capella', 'beamcube'],
                  ['2embed', 'Vega', '2embed'], ['superembed', 'Lyra', 'superembed'], ['vidsrcmov', 'Titan', 'vidsrc.mov'], ['vidzee', 'Rigel', 'vidzee'], ['vidrock', 'Altair', 'vidrock'],
                  ['111movies', 'Sirius', '111movies'], ['cinemaos', 'Cosmos', 'cinemaos'], ['nontongo', 'Draco', 'nontongo'], ['rive', 'Cygnus', 'rive'], ['vidsrcsu', 'Atlas', 'vidsrc.su'], ['embedsu', 'Zenith', 'embed.su'], ['moviesapi', 'Nova', 'moviesapi.club'],
-                 ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere']];
-  var MOVIE_SOURCES = [['auto', 'Auto (best)', 'public domain, else Nebula']].concat(SERVERS.map(function (o) { return [o[0], o[1], /optional/.test(o[2]) ? 'optional, may not work everywhere' : '']; }), [['archive', 'Public domain', 'our own player']]);      // codenames only in the pickers (the real player is not named; Comet keeps its note)
+                 ['vidlink', 'Comet', 'vidlink · optional, may not work everywhere'], ['mollymax', 'MollyMax', 'mollymax']];
+  var MOVIE_SOURCES = [['auto', 'Auto (best)', 'public domain, else Nebula']].concat(SERVERS.map(function (o) { return [o[0], o[1], o[0] === 'mollymax' ? 'Indian films · plays with the built-in torrent engine' : /optional/.test(o[2]) ? 'optional, may not work everywhere' : '']; }), [['archive', 'Public domain', 'our own player']]);      // codenames only in the pickers (the real player is not named; Comet keeps its note)
   var SERVER_NAME = {}; SERVERS.forEach(function (o) { SERVER_NAME[o[0]] = o[1]; });
   function srvName(realName) { var n = SERVER_NAME[embedKey(realName).replace(/[^a-z0-9]/g, '')]; return n || realName; }          // "CineSrc" -> "Nebula" (names of a custom player stay as they are)
   var MOVIE_QUALITIES = [['auto', 'Auto (default)', 'best available'], ['2160', '4K (2160p)', ''], ['1440', '1440p', ''], ['1080', '1080p', ''], ['720', '720p', ''], ['480', '480p', '']];
@@ -1880,7 +1880,7 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   function p2pServer() { if (!ED_LITE) return ''; var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : BUILTIN_P2P; }
   function srcOpts() {
     if (ED_LITE) return [['best', 'Best source', 'asks all your add-ons, checks the best ones'], ['rand', 'Random add-on', 'a different one of your add-ons each time'], ['first', 'First in list', 'your first add-on']].concat(liteStreamList().map(function (x) { return ['u:' + x.url, x.name, 'only this add-on']; }));
-    var base = isTv(state.anime) ? MOVIE_SOURCES.filter(function (o) { return o[0] !== 'archive'; }).map(function (o) { return o[0] === 'auto' ? ['auto', 'Auto (best)', 'Nebula first'] : o; }) : MOVIE_SOURCES.slice();
+    var base = isTv(state.anime) ? MOVIE_SOURCES.filter(function (o) { return o[0] !== 'archive' && o[0] !== 'mollymax'; }).map(function (o) { return o[0] === 'auto' ? ['auto', 'Auto (best)', 'Nebula first'] : o; }) : MOVIE_SOURCES.slice();
     var c = customSrc(); if (c) base.push(['custom', 'Custom: ' + c.name, 'your own player address']);
     if (hasExtra()) base.unshift(['addon', 'Your add-ons' + (debridCfg() ? ' + ' + debridName(debridCfg().p) : ''), 'plays in our own player · works on every TV']);
     return base.map(function (o) { return hasAds(o[0]) && adWarnOn() ? [o[0], o[1] + '  ⚠ Ads', 'may open popup ads' + (o[2] ? ' · ' + o[2] : '')] : o; });
@@ -1997,8 +1997,28 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     play({ id: 'link:' + id, kind: 'movie', title: x.name, direct: x.url, linkId: id }, 1, x.t || 0);
   }
   function magnetServer() { var u = (store.get('ea_p2psrv', '') || '').trim(); return u ? (/^https?:\/\//i.test(u) ? u : 'http://' + u).replace(/\/+$/, '') : ''; }
+  // v1.59: the torrent engine built into the app: Android TV / Fire TV (native, started on demand) and the Samsung P2P package (a Tizen background service).
+  // Both answer on 127.0.0.1:11470 like the Stremio service; the app starts them only when a magnet plays.
+  function engineKind() {
+    if (window.AniNative && typeof window.AniNative.torrentEngine === 'function') return 'android';
+    if (window.tizen && window.tizen.application && window.tizen.ApplicationControl && /^file:|^app:|^wgt:/i.test(location.protocol)) return 'tizen';
+    return '';
+  }
+  function engineStart() {                                                        // resolves with the engine's address, or '' when this device has none
+    var base = 'http://127.0.0.1:11470', k = engineKind();
+    if (!k) return Promise.resolve('');
+    try {
+      if (k === 'android') window.AniNative.torrentEngine();
+      else { var id = tizen.application.getCurrentApplication().appInfo.packageId + '.AniEngine'; tizen.application.launchAppControl(new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default'), id, function () {}, function () {}); }
+    } catch (e) { return Promise.resolve(''); }
+    return new Promise(function (ok) {                                             // ready when it answers (any answer), 12 s at most
+      var n = 0; (function ping() { fetch(base + '/health', { cache: 'no-store' }).then(function () { ok(base); }, function () { if (++n > 24) ok(''); else setTimeout(ping, 500); }); })();
+    });
+  }
   function magnetHow() {                                                          // what this device will use
     var d = debridCfg(), srv = magnetServer();
+    if (engineKind() === 'android') return (d ? debridName(d.p) + ', then ' : '') + 'the torrent engine built into this app';
+    if (engineKind() === 'tizen') return (d ? debridName(d.p) + ', then ' : '') + 'the torrent engine built into this app (AniUltimatium P2P for Samsung)' + (srv ? ', then your streaming server' : '');
     if (d) return debridName(d.p) + (srv ? ', then your streaming server' : '') + (wtOk() ? ', then peer-to-peer in this page' : '');
     if (srv) return 'your streaming server (' + hostOf(srv) + ')' + (wtOk() ? ', then peer-to-peer in this page' : '');
     if (wtOk()) return 'peer-to-peer in this page (works for torrents with browser peers; a debrid service or streaming server plays everything)';
@@ -2011,7 +2031,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
   }
   function renderMagnets(focusIt) {
     var how = magnetHow();
-    $('mgHow').innerHTML = how ? 'Plays with: <b>' + esc(how) + '</b>' : '<b class="mgwarn">This device cannot play magnets by itself.</b> Add a debrid service (Settings → Extra sources) or your own streaming server (button below).';
+    $('mgHow').innerHTML = (how ? 'Plays with: <b>' + esc(how) + '</b>' : '<b class="mgwarn">This device cannot play magnets by itself.</b> Add a debrid service (Settings → Extra sources) or your own streaming server (button below).')
+      + (!IS_TV && !engineKind() && !magnetServer() ? '<div class="mgpc">On a computer, real peer-to-peer: download the <a href="engine/ani-engine.cjs" download>AniUltimatium engine</a>, run it with Node (<code>node ani-engine.cjs</code>), then set Streaming server to <b>http://127.0.0.1:11470</b>.</div>' : '');
     var sb = $('mgSort'); sb.innerHTML = 'Sort: ' + esc((MG_SORT.filter(function (o) { return o[0] === store.get('ea_mgsort', 'new'); })[0] || MG_SORT[0])[1]);
     $('mgSrv').innerHTML = 'Streaming server: ' + esc(magnetServer() ? hostOf(magnetServer()) : 'none');
     var box = $('mgList'); box.innerHTML = '';
@@ -2074,10 +2095,10 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     x.seen = Date.now(); var l = magnets().map(function (y) { return y.hash === hash ? x : y; }); saveMagnets(l);
     play({ id: 'magnet:' + hash, kind: 'movie', title: x.name, magnet: x }, 1, x.t || 0);
   }
-  function magnetStart(a, tk, startAt) {
-    var x = a.magnet, d = debridCfg(), srv = magnetServer(), ways = [];
-    if ($('pSub')) $('pSub').textContent = 'Magnet Player';
-    if (d) ways.push('debrid'); if (srv) ways.push('server'); if (wtOk()) ways.push('page');
+  function magnetStart(a, tk, startAt) { if ($('pSub')) $('pSub').textContent = 'Magnet Player'; torrentStart(a.magnet, tk, startAt); }
+  function torrentStart(x, tk, startAt) {                                          // a torrent { hash, magnet, name }: debrid, the built-in engine, your streaming server, in-page
+    var d = debridCfg(), srv = magnetServer(), ways = [];
+    if (d) ways.push('debrid'); if (engineKind()) ways.push('engine'); if (srv) ways.push('server'); if (wtOk()) ways.push('page');
     if (!ways.length) { state.playFail = true; pmsg('This device cannot play magnets by itself. Add a debrid service (Settings → Extra sources) or your own streaming server (Magnets page).   Back: leave', false); return; }
     function next(i, why) {
       if (tk !== state.token) return;
@@ -2087,16 +2108,41 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
       if (w === 'debrid') {
         pmsg('Asking ' + debridName(d.p) + ' for this torrent…', true);
         api({ action: 'magnet_play', hash: x.hash, name: x.name }, { headers: debridHdr() }).then(function (r) { if (tk === state.token) startVideo(r, startAt, tk); }, function (e) { next(i + 1, e.message); });
+      } else if (w === 'engine') {                                              // the engine built into this app
+        pmsg('Starting the torrent engine…', true);
+        engineStart().then(function (base) {
+          if (tk !== state.token) return;
+          if (!base) { next(i + 1, 'The built-in torrent engine did not start'); return; }
+          var go = function () { if (tk === state.token) startVideo({ url: base + '/' + x.hash + '/auto', proxyUrl: '', type: 'mp4', mp4: true, headers: {}, subtitles: [], quality: 'P2P', matched: 'Built-in engine: ' + x.name, provider: 'magnet' }, startAt, tk); };
+          if (engineKind() === 'android') { pmsg('Finding peers… (the first start of a torrent can take up to a minute)', true); go(); return; }
+          pmsg('Finding peers and the torrent details… (up to a minute)', true);
+          fetch(base + '/' + x.hash + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ magnet: x.magnet }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); })
+            .then(go, function (e) { next(i + 1, e.message); });
+        });
       } else if (w === 'server') {
         pmsg('Starting the torrent on your streaming server…', true);
         var pick = function (idx) { if (tk === state.token) startVideo({ url: srv + '/' + x.hash + '/' + idx, proxyUrl: '', type: 'mp4', mp4: true, headers: {}, subtitles: [], quality: 'P2P', matched: 'Streaming server: ' + x.name, provider: 'magnet' }, startAt, tk); };
-        fetch(srv + '/' + x.hash + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ torrent: { infoHash: x.hash } }) }).then(function (r) { return r.json(); }).then(function (info) {
+        fetch(srv + '/' + x.hash + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ torrent: { infoHash: x.hash }, magnet: x.magnet }) }).then(function (r) { return r.json(); }).then(function (info) {
           var best = -1, size = -1; (info.files || []).forEach(function (f, k) { if (wtVideo({ name: f.path || f.name }) && (f.length || 0) > size) { size = f.length || 0; best = k; } });
           pick(best >= 0 ? best : 0);
         }, function () { pick(0); });
       } else wtStart([{ infoHash: x.hash, fileIdx: -1, name: x.name, magnet: x.magnet }], 0, [], tk, startAt);
     }
     next(0, '');
+  }
+  // ---- MollyMax (v1.59): films from the InMax add-on (recent Indian films, several languages), played by the torrent engine built into the app ----
+  function mollyStart(a, tk, startAt) {
+    if ($('pSub')) $('pSub').textContent = 'Server: MollyMax';
+    pmsg('Asking MollyMax for this film… (the first request can take half a minute)', true);
+    api({ action: 'mollymax', id: a.id }).then(function (d) {
+      if (tk !== state.token) return;
+      var s = (d.streams || [])[0];
+      if (!s) { state.playFail = true; pmsg('MollyMax has no stream for this film (it lists recent Indian films).   Up: choose another server   ·   Back: leave', false); return; }
+      if (!debridCfg() && !engineKind() && !magnetServer() && !wtOk()) { state.playFail = true; pmsg('MollyMax plays with the torrent engine built into the Android TV app and the Samsung P2P app (or on a computer running the AniUltimatium engine). This device has none.   Up: choose another server   ·   Back: leave', false); return; }
+      toast('MollyMax: ' + [s.q, s.size, s.seeds ? s.seeds + ' seeders' : ''].filter(Boolean).join(' · '));
+      var mg = 'magnet:?xt=urn:btih:' + s.hash + '&dn=' + encodeURIComponent(a.title) + (s.trackers || []).map(function (t) { return '&tr=' + encodeURIComponent(t); }).join('');
+      torrentStart({ hash: s.hash, magnet: mg, name: a.title }, tk, startAt);
+    }, function (e) { if (tk === state.token) { state.playFail = true; pmsg('MollyMax: ' + e.message + '.   OK: try again   ·   Up: choose another server   ·   Back: leave', false); } });
   }
   function magnetPhone() {
     clearInterval(state.mgPoll); $('mgInfo').textContent = 'Getting a code…';
@@ -2353,7 +2399,8 @@ const VERCEL_API_URL = "https://aniultimatium.advaithavinash404.workers.dev";
     state.srcCtl = !movie && window.AbortController ? new AbortController() : null;                  // Tizen 4 has no AbortController: stale answers are ignored instead
     var usedPre = false;
     if (ED_LITE && !movie) { pmsg('Not available in AniUltimatium Lite.   Back: leave', false); return; }
-    if (!movie && state.via === 'capella') { capellaPlay(a, ep, startAt); return; }        // Capella (BeamCube) picked in the Source menu: its player, keyed by AniList id
+    if (!movie && state.via === 'capella') { capellaPlay(a, ep, startAt); return; }
+    if (movie && !ED_LITE && state.mvia === 'mollymax' && !isTv(a)) { mollyStart(a, tk, startAt); return; }     // MollyMax: films only        // Capella (BeamCube) picked in the Source menu: its player, keyed by AniList id
     if (!movie && !ED_LITE && (!state.via || state.via === 'auto')) chkAnimeStart(keepVia);        // Auto: the checking-sources card
     var lp = ED_LITE ? litePick() : null;
     if (ED_LITE && !lp) { pmsg('None of your add-ons gives streams yet.   Settings → Extra sources → Add-ons: add one such as Torrentio or MediaFusion, or sign in to Stremio from your phone.   Back: leave', false); return; }

@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private volatile boolean dreamShown;                                // flystream.net is the current page (DreamStream)
     private volatile boolean playerShown;                              // the hosted player page is the current page (read on WebView's network thread)
     private WebView web;
+    private volatile TorrentServer torrents;                           // v1.59: BitTorrent engine for the Magnet Player on 127.0.0.1:11470, started only when a magnet plays
     private FrameLayout root;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -316,6 +317,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (torrents != null) { try { torrents.stop(); } catch (Throwable ignored) { } }
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
         super.onDestroy();
     }
@@ -345,6 +347,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean adBlock() { return adBlockOn; }
         @JavascriptInterface public void setAdBlock(boolean on) { adBlockOn = on; getSharedPreferences("aniu", MODE_PRIVATE).edit().putBoolean("adblock", on).apply(); }
+        @JavascriptInterface public boolean torrentEngine() {                          // the Magnet Player asks for the engine; starting twice is harmless
+            synchronized (MainActivity.this) { if (torrents == null) torrents = new TorrentServer(getCacheDir()); }
+            final TorrentServer t = torrents;
+            new Thread(new Runnable() { public void run() { try { t.start(); } catch (Throwable ignored) { } } }, "torrent-start").start();
+            return true;
+        }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 }
